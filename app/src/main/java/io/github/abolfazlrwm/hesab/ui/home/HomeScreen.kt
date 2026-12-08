@@ -1,0 +1,165 @@
+package io.github.abolfazlrwm.hesab.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.abolfazlrwm.hesab.data.AccountBalance
+import io.github.abolfazlrwm.hesab.domain.formatToman
+import io.github.abolfazlrwm.hesab.domain.formatTomanShort
+import io.github.abolfazlrwm.hesab.ui.AppCard
+import io.github.abolfazlrwm.hesab.ui.EmptyState
+import io.github.abolfazlrwm.hesab.ui.HesabViewModels
+import io.github.abolfazlrwm.hesab.ui.HomeState
+import io.github.abolfazlrwm.hesab.ui.HomeViewModel
+import io.github.abolfazlrwm.hesab.ui.SectionTitle
+import io.github.abolfazlrwm.hesab.ui.TransactionRow
+import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
+import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
+
+@Composable
+fun HomeRoute(onOpenTransaction: (Long) -> Unit, onOpenSettings: () -> Unit, onSeeAll: () -> Unit) {
+    val viewModel: HomeViewModel = viewModel(factory = HesabViewModels.Factory)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    state: HomeState,
+    onOpenTransaction: (Long) -> Unit,
+    onOpenSettings: () -> Unit,
+    onSeeAll: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("حساب", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = "تنظیمات") }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item { MonthCard(state) }
+            if (state.balances.isNotEmpty()) {
+                item { SectionTitle("موجودی حساب‌ها") }
+                item { BalancesRow(state.balances) }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SectionTitle("آخرین تراکنش‌ها")
+                    if (state.recent.isNotEmpty()) TextButton(onClick = onSeeAll) { Text("همه") }
+                }
+            }
+            if (state.loaded && state.recent.isEmpty()) {
+                item {
+                    EmptyState(
+                        emoji = "📭",
+                        title = "هنوز تراکنشی نیست",
+                        body = "با رسیدن پیامک بانک، تراکنش‌ها خودکار اینجا می‌آیند.",
+                    )
+                }
+            }
+            items(state.recent, key = { it.id }) { row -> TransactionRow(row) { onOpenTransaction(row.id) } }
+        }
+    }
+}
+
+@Composable
+private fun MonthCard(state: HomeState) {
+    val summary = state.summary
+    AppCard {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "خرج ${state.month.format()}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = formatToman(summary.expense),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = ExpenseRed,
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Stat("واریزی", formatTomanShort(summary.income), IncomeGreen)
+                Stat("خالص", formatTomanShort(summary.net), MaterialTheme.colorScheme.onSurface)
+                Stat("کارمزد", formatTomanShort(summary.fees), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
+    Column {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = color)
+    }
+}
+
+@Composable
+private fun BalancesRow(balances: List<AccountBalance>) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(balances, key = { it.accountKey }) { account ->
+            Column(
+                Modifier
+                    .width(180.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(14.dp),
+            ) {
+                Text(
+                    text = account.bankName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    text = account.last4?.let { "…$it" } ?: " ",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = formatTomanShort(account.balance),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+    }
+}
