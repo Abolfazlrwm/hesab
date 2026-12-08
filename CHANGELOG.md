@@ -1,0 +1,24 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-08
+
+### Added
+- Reads the SMS inbox once and every new bank SMS automatically; only verified bank senders are stored (parser: [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir)).
+- Home: this Jalali month's spending, income, net and fees; latest balance of every account; recent transactions.
+- Transactions: search (bank, category, amount, note), income/expense filters, grouped by Jalali day.
+- Detail: category picker that can be remembered per counterparty (applies to past and future messages), notes, original SMS.
+- Monthly report by category with Jalali month navigation.
+- AES-256-GCM encrypted backup and restore with a user password.
+- Demo data mode for trying the app without granting SMS access.
+- Persian, right-to-left Material 3 UI with the Vazirmatn font; dark and light themes.
+
+### Security & privacy
+- No `INTERNET` / `ACCESS_NETWORK_STATE` permission — enforced in the manifest and verified on every CI build.
+- Android cloud backup and device-to-device transfer disabled for app data.
+
+[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.1.0
