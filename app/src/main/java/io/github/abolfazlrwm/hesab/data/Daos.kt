@@ -1,0 +1,63 @@
+package io.github.abolfazlrwm.hesab.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TransactionDao {
+    /** Returns the new row ids; -1 for duplicates (same SMS ingested twice). */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(rows: List<TransactionEntity>): List<Long>
+
+    @Query("SELECT * FROM transactions ORDER BY timestamp DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<TransactionEntity>>
+
+    @Query("SELECT * FROM transactions ORDER BY timestamp DESC")
+    fun observeAll(): Flow<List<TransactionEntity>>
+
+    @Query("SELECT * FROM transactions WHERE jalaliYear = :year AND jalaliMonth = :month ORDER BY timestamp DESC")
+    fun observeMonth(year: Int, month: Int): Flow<List<TransactionEntity>>
+
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    fun observeById(id: Long): Flow<TransactionEntity?>
+
+    @Query("SELECT * FROM transactions WHERE balance IS NOT NULL AND accountKey IS NOT NULL ORDER BY timestamp DESC")
+    fun observeWithBalance(): Flow<List<TransactionEntity>>
+
+    @Query("SELECT * FROM transactions ORDER BY timestamp ASC")
+    suspend fun getAll(): List<TransactionEntity>
+
+    @Query("SELECT COUNT(*) FROM transactions")
+    suspend fun count(): Int
+
+    @Query("UPDATE transactions SET category = :category WHERE id = :id")
+    suspend fun updateCategory(id: Long, category: String)
+
+    @Query("UPDATE transactions SET category = :category WHERE counterpartyLast4 = :last4 AND direction = :direction")
+    suspend fun recategorizeCounterparty(last4: String, direction: String, category: String)
+
+    @Query("UPDATE transactions SET note = :note WHERE id = :id")
+    suspend fun updateNote(id: Long, note: String)
+
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface CategoryRuleDao {
+    @Upsert
+    suspend fun upsert(rule: CategoryRule)
+
+    @Upsert
+    suspend fun upsertAll(rules: List<CategoryRule>)
+
+    @Query("SELECT * FROM category_rules")
+    suspend fun getAll(): List<CategoryRule>
+
+    @Query("DELETE FROM category_rules")
+    suspend fun deleteAll()
+}
