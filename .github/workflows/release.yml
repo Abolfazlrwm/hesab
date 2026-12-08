@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HESAB_KEYSTORE_BASE64: ${{ secrets.HESAB_KEYSTORE_BASE64 }}
+      HESAB_KEYSTORE_PASSWORD: ${{ secrets.HESAB_KEYSTORE_PASSWORD }}
+      HESAB_KEY_ALIAS: ${{ secrets.HESAB_KEY_ALIAS }}
+      HESAB_KEY_PASSWORD: ${{ secrets.HESAB_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Require signing secrets
+        run: |
+          if [ -z "$HESAB_KEYSTORE_BASE64" ] || [ -z "$HESAB_KEYSTORE_PASSWORD" ] || [ -z "$HESAB_KEY_ALIAS" ] || [ -z "$HESAB_KEY_PASSWORD" ]; then
+            echo "::error::Set HESAB_KEYSTORE_BASE64, HESAB_KEYSTORE_PASSWORD, HESAB_KEY_ALIAS and HESAB_KEY_PASSWORD repository secrets (see docs/RELEASING.md)"
+            exit 1
+          fi
+          echo "$HESAB_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hesab.jks"
+          echo "HESAB_KEYSTORE_PATH=$RUNNER_TEMP/hesab.jks" >> "$GITHUB_ENV"
+
+      - name: Check versionName matches the tag
+        run: grep -q "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
+
+      - name: Test and build signed release
+        run: ./gradlew testDebugUnitTest lintDebug assembleRelease
+
+      - name: Verify signature and permissions
+        run: |
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
+          if "$BUILD_TOOLS/aapt2" dump permissions "$APK" | grep -Eq "android.permission.(INTERNET|ACCESS_NETWORK_STATE)"; then
+            echo "::error::release APK requests network access"; exit 1
+          fi
+          mkdir dist
+          cp "$APK" "dist/hesab-${GITHUB_REF_NAME}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+
+      - name: Release notes from CHANGELOG
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          awk -v tag="$TAG" '$0 ~ "^## \\[" tag "\\]" {found=1; next} found && /^## \[/ {exit} found {print}' CHANGELOG.md > notes.md
+          cat notes.md
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "حساب $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
