@@ -1,0 +1,142 @@
+package io.github.abolfazlrwm.hesab.domain
+
+import io.github.abolfazlrwm.banksms.BankSms
+import io.github.abolfazlrwm.hesab.data.Category
+import io.github.abolfazlrwm.hesab.sms.DemoData
+import io.github.abolfazlrwm.hesab.sms.RawSms
+import io.github.abolfazlrwm.hesab.sms.SmsIngestor
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZonedDateTime
+
+class MoneyTest {
+    @Test
+    fun persianDigitsAndGrouping() {
+        assertEquals("۱٬۲۳۴٬۵۶۷", 1_234_567L.groupedPersian())
+        assertEquals("۰", 0L.groupedPersian())
+        assertEquals("−۱٬۰۰۰", (-1_000L).groupedPersian())
+    }
+
+    @Test
+    fun rialIsShownAsToman() {
+        assertEquals("۱۲٬۵۰۰٬۰۰۰ تومان", formatToman(125_000_000L))
+    }
+
+    @Test
+    fun shortForms() {
+        assertEquals("۴۵ میلیون تومان", formatTomanShort(450_000_000L))
+        assertEquals("۱٫۲ میلیون تومان", formatTomanShort(12_000_000L))
+        assertEquals("۳۵۰ هزار تومان", formatTomanShort(3_500_000L))
+        assertEquals("۲ میلیارد تومان", formatTomanShort(20_000_000_000L))
+    }
+}
+
+class JalaliCalendarTest {
+    @Test
+    fun knownDays() {
+        assertEquals(JalaliDate(1405, 9, 17), JalaliCalendar.fromLocalDate(LocalDate.of(2026, 12, 8)))
+        assertEquals(JalaliDate(1405, 1, 1), JalaliCalendar.fromLocalDate(LocalDate.of(2026, 3, 21)))
+    }
+
+    @Test
+    fun tehranMidnightDecidesTheDay() {
+        // 21:00 UTC on 7 Dec is already 00:30 on 8 Dec in Tehran (UTC+3:30).
+        val millis = ZonedDateTime.parse("2026-12-07T21:00:00Z").toInstant().toEpochMilli()
+        assertEquals(JalaliDate(1405, 9, 17), JalaliCalendar.fromEpochMillis(millis))
+    }
+
+    @Test
+    fun monthNavigation() {
+        assertEquals(JalaliMonth(1404, 12), JalaliMonth(1405, 1).previous())
+        assertEquals(JalaliMonth(1406, 1), JalaliMonth(1405, 12).next())
+        assertEquals("آذر ۱۴۰۵", JalaliMonth(1405, 9).format())
+    }
+}
+
+class CategorizerTest {
+    private fun guess(body: String, sender: String, rules: Map<String, Category> = emptyMap()): Category =
+        Categorizer.guess(BankSms.parse(body, sender)!!, body, rules)
+
+    @Test
+    fun channelsMapToCategories() {
+        assertEquals(Category.PURCHASE, guess("کارت:7731\nخرید شتابي:3,400,000\nمانده:40,718,902", "98700719"))
+        assertEquals(Category.CASH, guess("بانک خاورمیانه\nبرداشت وجه از خودپرداز\n-2,010,000\nمانده 215,700,410", "+9820004861"))
+        assertEquals(Category.INTEREST, guess("ملت\nواریز سود کوتاه مدت\nحساب6620318\nمبلغ3,215,870", "6104"))
+        assertEquals(Category.FEES, guess("بانک خاورمیانه\n-660,000\nکارمزد اطلاع رسانی پیامکی", "+9820004861"))
+        assertEquals(Category.BILLS, guess("بانك سامان\nپرداخت قبض برق\nمبلغ 4,120,000 ریال", "0999 992 0000"))
+    }
+
+    @Test
+    fun rememberedCounterpartyWins() {
+        val body = "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000"
+        val rules = mapOf(Categorizer.ruleKey("out", "8820") to Category.HOUSING)
+        assertEquals(Category.HOUSING, guess(body, "+9820004861", rules))
+        assertEquals(Category.TRANSFER_OUT, guess(body, "+9820004861"))
+    }
+}
+
+class SmsIngestorTest {
+    private val now = ZonedDateTime.parse("2026-12-08T09:00:00+03:30").toInstant().toEpochMilli()
+
+    @Test
+    fun verifiedBankSmsBecomesARow() {
+        val row = SmsIngestor.toEntity(RawSms("Bank Mellat", "حساب3184402917\nبرداشت250,000,000\nمانده86,410,552", now))
+        assertNotNull(row)
+        row!!
+        assertEquals("MELLAT", row.bankId)
+        assertEquals("out", row.direction)
+        assertEquals(250_000_000L, row.amount)
+        assertEquals(86_410_552L, row.balance)
+        assertEquals("MELLAT:2917", row.accountKey)
+        assertEquals(Triple(1405, 9, 17), Triple(row.jalaliYear, row.jalaliMonth, row.jalaliDay))
+    }
+
+    @Test
+    fun strangersOtpsAndAdvertsAreIgnored() {
+        assertNull(SmsIngestor.toEntity(RawSms("+989121234567", "بانک سامان\nواریز مبلغ 300,000,000 ریال", now)))
+        assertNull(SmsIngestor.toEntity(RawSms("0999 992 0000", "رمز یکبار مصرف شما: 48213", now)))
+        assertNull(SmsIngestor.toEntity(RawSms("6037", "رمز پویا: 739214\nمبلغ: 1,200,000 ریال", now)))
+    }
+
+    @Test
+    fun hashIsStableAndDistinguishesMessages() {
+        val a = RawSms("6104", "body", 1L)
+        assertEquals(SmsIngestor.hash(a), SmsIngestor.hash(a.copy()))
+        assertNotEquals(SmsIngestor.hash(a), SmsIngestor.hash(a.copy(timestamp = 2L)))
+    }
+
+    @Test
+    fun everyDemoMessageIsAccepted() {
+        val messages = DemoData.messages(now)
+        val rows = messages.mapNotNull { SmsIngestor.toEntity(it) }
+        assertEquals(messages.size, rows.size)
+        assertTrue(rows.all { it.bankId != null })
+    }
+}
+
+class SummaryTest {
+    private val now = ZonedDateTime.parse("2026-12-08T09:00:00+03:30").toInstant().toEpochMilli()
+    private val rows = DemoData.messages(now).mapNotNull { SmsIngestor.toEntity(it) }.sortedByDescending { it.timestamp }
+
+    @Test
+    fun totalsAddUp() {
+        val summary = summarize(rows)
+        assertEquals(summary.income - summary.expense, summary.net)
+        assertEquals(summary.expense, summary.expenseByCategory.sumOf { it.total })
+        assertEquals(summary.income, summary.incomeByCategory.sumOf { it.total })
+        assertTrue(summary.expenseByCategory.zipWithNext().all { (a, b) -> a.total >= b.total })
+    }
+
+    @Test
+    fun latestBalancePerAccount() {
+        val balances = latestBalances(rows)
+        assertEquals(balances.size, balances.map { it.accountKey }.toSet().size)
+        val blu = balances.first { it.accountKey.startsWith("BLU") }
+        assertEquals(593_900_000L, blu.balance)
+    }
+}
