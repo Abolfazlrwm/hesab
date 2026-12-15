@@ -6,13 +6,13 @@
 Reads your bank messages, builds a Jalali ledger in Toman — and has **no internet permission at all**.
 
 [![CI](https://github.com/Abolfazlrwm/hesab/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/hesab/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Abolfazlrwm/hesab?include_prereleases&sort=semver)](https://github.com/Abolfazlrwm/hesab/releases)
+[![Build from source](https://img.shields.io/badge/Android-build%20from%20source-147d64)](#build)
 ![No INTERNET permission](https://img.shields.io/badge/permission-no%20INTERNET-0f766e)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff)
 ![minSdk](https://img.shields.io/badge/Android-8.0%2B-3ddc84)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[فارسی](#فارسی) · [Privacy](PRIVACY.md) · [Download](https://github.com/Abolfazlrwm/hesab/releases)
+[فارسی](#فارسی) · [Privacy](PRIVACY.md) · [Build from source](#build) · [Release history](https://github.com/Abolfazlrwm/hesab/releases)
 
 ![Hesab screens](docs/screenshots/overview.png)
 
@@ -111,7 +111,7 @@ Signed releases are produced by the *Release* workflow on version tags — see [
 - **پشتیبان رمزدار** با رمز خودتان.
 - **حالت نمونه** برای امتحان برنامه بدون دادن دسترسی پیامک.
 
-دانلود: [صفحه‌ی ریلیزها](https://github.com/Abolfazlrwm/hesab/releases) · [سیاست حریم خصوصی](PRIVACY.md)
+[ساخت از روی کد](#build) · [تاریخچهٔ انتشار](https://github.com/Abolfazlrwm/hesab/releases) · [سیاست حریم خصوصی](PRIVACY.md)
 
 بانک شما درست خوانده نمی‌شود؟ نمونه‌ی ناشناس‌شده را در [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir) بفرستید.
 
