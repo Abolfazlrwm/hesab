@@ -11,7 +11,8 @@ fun String.toPersianDigits(): String = buildString(length) {
 
 /** 1234567 → "۱٬۲۳۴٬۵۶۷" */
 fun Long.groupedPersian(): String {
-    val digits = abs(this).toString()
+    // abs(Long.MIN_VALUE) is still negative. Strip the sign before grouping.
+    val digits = toString().removePrefix("-")
     val grouped = buildString {
         digits.forEachIndexed { index, ch ->
             if (index > 0 && (digits.length - index) % 3 == 0) append('٬')
@@ -29,8 +30,9 @@ fun formatToman(rial: Long): String = "${rial.rialToToman().groupedPersian()} ت
 
 /** Compact form for charts and cards: "۱٫۲ میلیون", "۳۵۰ هزار". */
 fun formatTomanShort(rial: Long): String {
-    val toman = abs(rial.rialToToman())
-    val sign = if (rial < 0) "−" else ""
+    val wholeToman = rial.rialToToman()
+    val toman = abs(wholeToman)
+    val sign = if (wholeToman < 0) "−" else ""
     fun oneDecimal(value: Double): String {
         val rounded = Math.round(value * 10) / 10.0
         val text = if (rounded % 1.0 == 0.0) rounded.toLong().toString() else rounded.toString().replace('.', '٫')
