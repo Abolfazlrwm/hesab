@@ -18,6 +18,11 @@ Reads your bank messages, builds a Jalali ledger in Toman — and has **no inter
 
 </div>
 
+**Preview without your inbox:** [see the sample screens](docs/screenshots/overview.png).
+For example, a fictional 125,000,000-rial entry is displayed as 12,500,000 toman.
+The [money and Jalali tests](app/src/test/java/io/github/abolfazlrwm/hesab/domain/DomainTest.kt) check the display and date boundaries.
+The [APK permission check](.github/workflows/ci.yml) inspects the built app, not just its manifest source.
+
 ## Why
 
 Every Iranian bank texts you after each transaction — but every bank formats it differently, and existing expense
@@ -92,6 +97,10 @@ Signed releases are produced by the *Release* workflow on version tags — see [
 <div dir="rtl">
 
 ## فارسی
+
+**بدون دسترسی به پیامک‌های شخصی:** [تصاویر نمونه](docs/screenshots/overview.png) را ببینید.
+مثلاً مبلغ فرضی ۱۲۵٬۰۰۰٬۰۰۰ ریال به صورت ۱۲٬۵۰۰٬۰۰۰ تومان نمایش داده می‌شود.
+[آزمون واحد پول و تقویم شمسی](app/src/test/java/io/github/abolfazlrwm/hesab/domain/DomainTest.kt) · [بررسی مجوزهای فایل نصب‌شدنی](.github/workflows/ci.yml)
 
 **«حساب»** پیامک‌های بانکی شما را می‌خواند و هزینه‌ها و واریزی‌ها را خودکار، با تاریخ شمسی و به تومان ثبت می‌کند.
 
