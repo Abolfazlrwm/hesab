@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Added
+- Tap a compact account balance to toggle its exact toman value. Clear the search text without losing the direction filter.
+- Search copied prices in toman or rial, including signed amounts, balance notices and Persian, Arabic or Latin digits.
+
+### Fixed
+- Preserve single rials on full amounts, including negative sub-toman values. Round compact thousands consistently with larger units.
+- Keep the words in a mixed query such as `قسط ۱۲۵` instead of matching unrelated amounts just because they contain those digits.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

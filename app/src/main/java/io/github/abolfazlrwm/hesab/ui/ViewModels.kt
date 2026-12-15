@@ -17,6 +17,7 @@ import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.domain.LedgerQuery
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
@@ -92,24 +93,15 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
 
     companion object {
         fun applyFilter(rows: List<TransactionEntity>, query: String, filter: DirectionFilter): List<TransactionEntity> {
-            val needle = query.trim()
+            val search = LedgerQuery(query)
             return rows.filter { row ->
                 val directionOk = when (filter) {
                     DirectionFilter.ALL -> true
                     DirectionFilter.INCOME -> row.isTransaction && row.isIncome
                     DirectionFilter.EXPENSE -> row.isTransaction && !row.isIncome
                 }
-                directionOk && (needle.isEmpty() || matches(row, needle))
+                directionOk && search.matches(row)
             }
-        }
-
-        private fun matches(row: TransactionEntity, needle: String): Boolean {
-            val digits = needle.filter { it.isDigit() }.map { if (it in '۰'..'۹') '0' + (it - '۰') else it }.joinToString("")
-            return row.categoryEnum.fa.contains(needle) ||
-                (row.bankName?.contains(needle) == true) ||
-                row.note.contains(needle) ||
-                row.body.contains(needle) ||
-                (digits.isNotEmpty() && (row.amount?.div(10)?.toString()?.contains(digits) == true))
         }
     }
 }

@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -55,8 +57,16 @@ fun TransactionsScreen(
                     value = state.query,
                     onValueChange = onQuery,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    placeholder = { Text("جستجو: بانک، دسته، مبلغ، یادداشت…") },
+                    label = { Text("جست‌وجوی تراکنش‌ها") },
+                    placeholder = { Text("بانک، دسته، یادداشت یا ۱۲٬۵۰۰ تومان") },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (state.query.isNotEmpty()) {
+                            IconButton(onClick = { onQuery("") }) {
+                                Icon(Icons.Outlined.Clear, contentDescription = "پاک کردن جست‌وجو")
+                            }
+                        }
+                    },
                     singleLine = true,
                 )
             }
