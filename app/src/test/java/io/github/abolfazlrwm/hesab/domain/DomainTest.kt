@@ -23,6 +23,21 @@ class MoneyTest {
     }
 
     @Test
+    fun groupingHandlesBothLongLimitsWithOneSign() {
+        assertEquals("−۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۸", Long.MIN_VALUE.groupedPersian())
+        assertEquals("۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷", Long.MAX_VALUE.groupedPersian())
+    }
+
+    @Test
+    fun compactAndFullAmountsAgreeAroundZero() {
+        for (rial in -10L..10L) {
+            assertEquals(formatToman(rial), formatTomanShort(rial))
+        }
+        assertEquals("۰ تومان", formatTomanShort(-9L))
+        assertEquals("−۱ تومان", formatTomanShort(-10L))
+    }
+
+    @Test
     fun rialIsShownAsToman() {
         assertEquals("۱۲٬۵۰۰٬۰۰۰ تومان", formatToman(125_000_000L))
     }
