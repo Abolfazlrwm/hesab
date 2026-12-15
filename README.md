@@ -19,7 +19,10 @@ Reads your bank messages, builds a Jalali ledger in Toman — and has **no inter
 </div>
 
 **Preview without your inbox:** [see the sample screens](docs/screenshots/overview.png).
-For example, a fictional 125,000,000-rial entry is displayed as 12,500,000 toman.
+For example, a fictional 125,004-rial purchase is shown as 12,500.4 toman.
+Tap a compact balance on Home to see every rial. On Transactions, paste `۱۲٬۵۰۰٫۴ تومان`
+or `125,004 ریال` for an exact match. Bare digits also match parts of a number.
+Clearing the search keeps the income/expense filter.
 The [money and Jalali tests](app/src/test/java/io/github/abolfazlrwm/hesab/domain/DomainTest.kt) check the display and date boundaries.
 The [APK permission check](.github/workflows/ci.yml) inspects the built app, not just its manifest source.
 
@@ -99,7 +102,10 @@ Signed releases are produced by the *Release* workflow on version tags — see [
 ## فارسی
 
 **بدون دسترسی به پیامک‌های شخصی:** [تصاویر نمونه](docs/screenshots/overview.png) را ببینید.
-مثلاً مبلغ فرضی ۱۲۵٬۰۰۰٬۰۰۰ ریال به صورت ۱۲٬۵۰۰٬۰۰۰ تومان نمایش داده می‌شود.
+مثلاً خرید فرضی ۱۲۵٬۰۰۴ ریالی به صورت ۱۲٬۵۰۰٫۴ تومان نمایش داده می‌شود.
+برای دیدن مبلغ دقیق، کارت موجودی را لمس کنید. در تراکنش‌ها برای جست‌وجوی دقیق،
+«۱۲٬۵۰۰٫۴ تومان» یا «۱۲۵٬۰۰۴ ریال» را وارد کنید. جست‌وجو با رقم‌های فارسی، عربی و لاتین کار می‌کند.
+با پاک‌کردن عبارت، فیلتر واریز یا برداشت تغییر نمی‌کند.
 [آزمون واحد پول و تقویم شمسی](app/src/test/java/io/github/abolfazlrwm/hesab/domain/DomainTest.kt) · [بررسی مجوزهای فایل نصب‌شدنی](.github/workflows/ci.yml)
 
 **«حساب»** پیامک‌های بانکی شما را می‌خواند و هزینه‌ها و واریزی‌ها را خودکار، با تاریخ شمسی و به تومان ثبت می‌کند.

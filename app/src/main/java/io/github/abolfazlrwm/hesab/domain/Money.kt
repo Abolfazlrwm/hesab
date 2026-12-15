@@ -22,26 +22,32 @@ fun Long.groupedPersian(): String {
     return (if (this < 0) "−" else "") + grouped.toPersianDigits()
 }
 
-/** Amounts are stored in Rial (what banks print); people think in Toman. */
+/** Whole toman only, truncated toward zero. Use formatToman for ledger values. */
 fun Long.rialToToman(): Long = this / 10
 
-/** "۱٬۲۵۰٬۰۰۰ تومان" from an amount in Rial. */
-fun formatToman(rial: Long): String = "${rial.rialToToman().groupedPersian()} تومان"
+/** Toman with the final rial retained as a tenth. Works even for Long.MIN_VALUE. */
+fun formatToman(rial: Long): String = "${formatTenths(rial)} تومان"
 
-/** Compact form for charts and cards: "۱٫۲ میلیون", "۳۵۰ هزار". */
+private fun formatTenths(value: Long): String {
+    val sign = if (value < 0) "−" else ""
+    val whole = abs(value / 10).groupedPersian()
+    val digit = abs(value % 10).toInt()
+    val fraction = if (digit == 0) "" else "٫${PERSIAN_DIGITS[digit]}"
+    return "$sign$whole$fraction"
+}
+
+/** Compact values round to a tenth of the displayed unit, including thousands. */
 fun formatTomanShort(rial: Long): String {
-    val wholeToman = rial.rialToToman()
-    val toman = abs(wholeToman)
-    val sign = if (wholeToman < 0) "−" else ""
-    fun oneDecimal(value: Double): String {
-        val rounded = Math.round(value * 10) / 10.0
-        val text = if (rounded % 1.0 == 0.0) rounded.toLong().toString() else rounded.toString().replace('.', '٫')
-        return text.toPersianDigits()
+    val toman = abs(rial.rialToToman())
+    if (toman < 1_000) return formatToman(rial)
+    // Promote at the rounding boundary rather than printing “1000 thousand”.
+    val (unit, label) = when {
+        toman >= 999_950_000L -> 1_000_000_000L to "میلیارد"
+        toman >= 999_950L -> 1_000_000L to "میلیون"
+        else -> 1_000L to "هزار"
     }
-    return sign + when {
-        toman >= 1_000_000_000 -> "${oneDecimal(toman / 1_000_000_000.0)} میلیارد"
-        toman >= 1_000_000 -> "${oneDecimal(toman / 1_000_000.0)} میلیون"
-        toman >= 1_000 -> "${(toman / 1_000).groupedPersian()} هزار"
-        else -> toman.groupedPersian()
-    } + " تومان"
+    val step = unit / 10
+    val tenths = (toman + step / 2) / step
+    val signed = if (rial < 0) -tenths else tenths
+    return "${formatTenths(signed)} $label تومان"
 }

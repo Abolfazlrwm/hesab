@@ -33,13 +33,32 @@ class MoneyTest {
         for (rial in -10L..10L) {
             assertEquals(formatToman(rial), formatTomanShort(rial))
         }
-        assertEquals("۰ تومان", formatTomanShort(-9L))
+        assertEquals("−۰٫۹ تومان", formatTomanShort(-9L))
         assertEquals("−۱ تومان", formatTomanShort(-10L))
     }
 
     @Test
     fun rialIsShownAsToman() {
         assertEquals("۱۲٬۵۰۰٬۰۰۰ تومان", formatToman(125_000_000L))
+    }
+
+    @Test
+    fun finalRialIsNeverLostOnTheFullAmount() {
+        assertEquals("۰٫۱ تومان", formatToman(1L))
+        assertEquals("−۱٫۱ تومان", formatToman(-11L))
+        assertEquals("۹۰٬۵۳۳٬۰۲۱٫۴ تومان", formatToman(905_330_214L))
+        assertEquals("۹۲۲٬۳۳۷٬۲۰۳٬۶۸۵٬۴۷۷٬۵۸۰٫۷ تومان", formatToman(Long.MAX_VALUE))
+        assertEquals("−۹۲۲٬۳۳۷٬۲۰۳٬۶۸۵٬۴۷۷٬۵۸۰٫۸ تومان", formatToman(Long.MIN_VALUE))
+    }
+
+    @Test
+    fun compactAmountsPromoteOnlyAtTheRoundingBoundary() {
+        assertEquals("۹۹۹٫۹ تومان", formatTomanShort(9_999L))
+        assertEquals("۱ هزار تومان", formatTomanShort(10_000L))
+        assertEquals("−۱٫۵ هزار تومان", formatTomanShort(-15_000L))
+        assertEquals("۹۹۹٫۹ هزار تومان", formatTomanShort(9_999_499L))
+        assertEquals("۱ میلیون تومان", formatTomanShort(9_999_500L))
+        assertEquals("۱ میلیارد تومان", formatTomanShort(9_999_500_000L))
     }
 
     @Test

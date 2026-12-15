@@ -1,6 +1,7 @@
 package io.github.abolfazlrwm.hesab.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +28,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -135,11 +139,18 @@ private fun Stat(label: String, value: String, color: androidx.compose.ui.graphi
 private fun BalancesRow(balances: List<AccountBalance>) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(balances, key = { it.accountKey }) { account ->
+            var exact by rememberSaveable { mutableStateOf(false) }
+            val fullAmount = formatToman(account.balance)
+            val compact = formatTomanShort(account.balance)
             Column(
                 Modifier
                     .width(180.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable(
+                        enabled = fullAmount != compact,
+                        onClickLabel = if (exact) "نمایش کوتاه" else "نمایش مبلغ دقیق",
+                    ) { exact = !exact }
                     .padding(14.dp),
             ) {
                 Text(
@@ -154,11 +165,18 @@ private fun BalancesRow(balances: List<AccountBalance>) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = formatTomanShort(account.balance),
+                    text = if (exact) fullAmount else compact,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
+                if (fullAmount != compact) {
+                    Text(
+                        text = if (exact) "نمایش کوتاه" else "نمایش مبلغ دقیق",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             }
         }
     }
