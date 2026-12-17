@@ -1,0 +1,19 @@
+name: Feature request / پیشنهاد قابلیت
+description: Suggest an improvement for Hesab.
+labels: ["feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy impact
+      description: Does the feature need new permissions, network access or more personal data? Hesab works offline by default.
