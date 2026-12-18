@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 - Tap a compact account balance to toggle its exact toman value. Clear the search text without losing the direction filter.
 - Search copied prices in toman or rial, including signed amounts, balance notices and Persian, Arabic or Latin digits.
@@ -28,5 +30,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - No `INTERNET` / `ACCESS_NETWORK_STATE` permission — enforced in the manifest and verified on every CI build.
 - Android cloud backup and device-to-device transfer disabled for app data.
 
-[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.1.0
