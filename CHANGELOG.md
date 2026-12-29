@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Changed
+- Parser updated to [bank-sms-ir 0.3.2](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2): an overdrawn account now shows a negative balance instead of a positive one, and impossible Esfand dates are rejected.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
