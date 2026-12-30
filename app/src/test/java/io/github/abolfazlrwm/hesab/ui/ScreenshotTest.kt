@@ -85,6 +85,11 @@ class ScreenshotTest {
     }
 
     @Test
+    fun emptyLedger() = shot("8-empty-ledger") {
+        HomeScreen(HomeState(month, loaded = true), {}, {}, {})
+    }
+
+    @Test
     fun transactions() = shot("3-transactions") {
         TransactionsScreen(TransactionsState(rows = rows, loaded = true), {}, {}, {})
     }
