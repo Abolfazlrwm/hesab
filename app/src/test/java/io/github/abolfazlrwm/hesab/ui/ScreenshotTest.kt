@@ -1,11 +1,16 @@
 package io.github.abolfazlrwm.hesab.ui
 
 import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.latestBalances
@@ -15,9 +20,11 @@ import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import io.github.abolfazlrwm.hesab.ui.home.HomeScreen
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
+import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,10 +32,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZonedDateTime
 
-/**
- * Renders every screen with demo data. `./gradlew recordRoborazziDebug` writes the PNGs to
- * app/build/outputs/roborazzi; CI uploads them and the README uses them.
- */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [34], qualifiers = RobolectricDeviceQualifiers.Pixel7)
@@ -44,13 +47,37 @@ class ScreenshotTest {
     private val month = JalaliCalendar.fromEpochMillis(now).let { JalaliMonth(it.year, it.month) }
     private val monthRows = rows.filter { it.jalaliYear == month.year && it.jalaliMonth == month.month }
 
-    private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
-        compose.setContent { HesabTheme(darkTheme = true, content = content) }
+    private fun shot(name: String, darkTheme: Boolean = true, content: @Composable () -> Unit) {
+        compose.setContent { HesabTheme(darkTheme = darkTheme, content = content) }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
     @Test
-    fun onboarding() = shot("1-onboarding") { OnboardingScreen(busy = false, denied = false, onGrant = {}, onDemo = {}) }
+    fun onboardingExplainsAccessAndOffersDemoWithoutPermission() {
+        var requests = 0
+        var demoStarts = 0
+        shot("1-onboarding") {
+            OnboardingScreen(
+                busy = false,
+                denied = false,
+                onGrant = { requests++ },
+                onDemo = { demoStarts++ },
+            )
+        }
+        compose.onNodeWithText("همهٔ پیامک‌های صندوق ورودی", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("پیامک‌های دیگر ذخیره نمی‌شوند", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
+        compose.runOnIdle {
+            assertEquals(1, demoStarts)
+            assertEquals(0, requests)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun smsPermissionDenied() = shot("7-onboarding-denied", darkTheme = false) {
+        OnboardingScreen(busy = false, denied = true, onGrant = {}, onDemo = {})
+    }
 
     @Test
     fun home() = shot("2-home") {
@@ -69,4 +96,8 @@ class ScreenshotTest {
 
     @Test
     fun reports() = shot("5-reports") { ReportsScreen(ReportsState(month, summarize(monthRows), loaded = true), {}, {}) }
+
+    @Test
+    @Config(application = HesabApp::class)
+    fun settings() = shot("6-settings") { SettingsRoute(onBack = {}) }
 }

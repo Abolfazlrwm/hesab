@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.BuildConfig
+import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
@@ -110,7 +112,11 @@ fun SettingsRoute(onBack: () -> Unit) {
         ) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             SectionTitle("داده‌ها")
-            SettingRow(Icons.Outlined.Sms, "خواندن دوباره‌ی صندوق پیامک", "تراکنش‌های تکراری دوباره ثبت نمی‌شوند") {
+            SettingRow(
+                Icons.Outlined.Sms,
+                "ثبت تراکنش‌ها از روی پیامک",
+                "همهٔ پیامک‌های صندوق ورودی بررسی می‌شوند",
+            ) {
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
                     PackageManager.PERMISSION_GRANTED
                 if (granted) {
@@ -133,10 +139,11 @@ fun SettingsRoute(onBack: () -> Unit) {
             }
             SectionTitle("حریم خصوصی")
             AppCard {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("🔒 «حساب» مجوز اینترنت ندارد؛ هیچ داده‌ای از گوشی شما خارج نمی‌شود.")
-                    Text("🏦 فقط پیامک فرستنده‌های بانکی تأییدشده خوانده می‌شود.")
-                    Text("☁️ پشتیبان ابری اندروید برای این برنامه خاموش است.")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.sms_access_scope), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.sms_retention), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.sms_local_processing), style = MaterialTheme.typography.bodyMedium)
+                    Text("پشتیبان‌گیری ابری اندروید برای «حساب» خاموش است.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             SectionTitle("درباره")
