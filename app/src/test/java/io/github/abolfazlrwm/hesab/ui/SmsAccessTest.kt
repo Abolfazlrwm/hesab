@@ -47,6 +47,11 @@ class SmsAccessTest {
         compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
+    // Robolectric only runs what the import posts to the UI thread while Compose waits for idle.
+    private fun waitOnUiThread(condition: () -> Boolean) = compose.waitUntil(timeoutMillis = 10_000) {
+        compose.runOnIdle(condition)
+    }
+
     @Suppress("DEPRECATION")
     private fun refusePermission() = compose.runOnIdle {
         val request = shadowOf(compose.activity).lastRequestedPermission
@@ -79,7 +84,7 @@ class SmsAccessTest {
         assertFalse(finished)
 
         returnWithPermissions(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
-        compose.waitUntil(timeoutMillis = 10_000) { finished }
+        waitOnUiThread { finished }
         assertEquals(1, runBlocking { app.container.repository.count() })
     }
 
@@ -96,7 +101,7 @@ class SmsAccessTest {
 
         Robolectric.buildContentProvider(OneBankMessage::class.java).create("sms")
         compose.onNodeWithText("تلاش دوباره").performClick()
-        compose.waitUntil(timeoutMillis = 10_000) { finished }
+        waitOnUiThread { finished }
         assertEquals(1, runBlocking { app.container.repository.count() })
     }
 
