@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [TransactionEntity::class, CategoryRule::class], version = 2, exportSchema = true)
+@Database(entities = [TransactionEntity::class, CategoryRule::class], version = 3, exportSchema = true)
 abstract class HesabDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun categoryRuleDao(): CategoryRuleDao
@@ -20,9 +20,16 @@ abstract class HesabDatabase : RoomDatabase() {
             }
         }
 
+        private val migration2To3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN alternateSmsHash TEXT")
+                db.execSQL("CREATE INDEX index_transactions_alternateSmsHash ON transactions(alternateSmsHash)")
+            }
+        }
+
         fun create(context: Context, name: String = "hesab.db"): HesabDatabase =
             Room.databaseBuilder(context, HesabDatabase::class.java, name)
-                .addMigrations(migration1To2)
+                .addMigrations(migration1To2, migration2To3)
                 .build()
 
         fun inMemory(context: Context): HesabDatabase =
