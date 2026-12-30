@@ -14,6 +14,8 @@ Hesab records deposits and withdrawals from Iranian bank SMS. It shows amounts i
 
 **Install on Android 8 or newer.** Choose the signed APK under **Assets** in the [latest release][download], not a source archive. Back up your ledger in Settings before upgrading.
 
+**Android 15 or newer** can block SMS access for an APK downloaded in a browser. If that happens, open App info, [allow restricted settings][restricted] from the three-dot menu, then allow SMS.
+
 **Try it without SMS access.** Choose **ادامه با دادهٔ نمونه، بدون مجوز** on the [first screen][start]. The [demo][demo] uses a separate ledger. Its entries and edits disappear on exit and stay out of your reports and backups. On a fresh install, exit to the [empty ledger][empty] to restore a backup from Settings before importing SMS.
 
 ### Follow a purchase
@@ -43,6 +45,8 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 «حساب» واریز و برداشت را از روی پیامک‌های بانکی ایران ثبت می‌کند، مبلغ‌ها را به تومان نشان می‌دهد و برای هر ماه شمسی گزارش می‌سازد. رابط «حساب» فارسی است. پیامک‌ها روی گوشی بررسی می‌شوند و برنامه مجوز اینترنت ندارد.
 
 **نصب روی اندروید ۸ و بالاتر.** از بخش **Assets** در [آخرین انتشار][download]، فایل امضاشدهٔ APK را بگیرید، نه فایل‌های Source code. پیش از به‌روزرسانی از تنظیمات پشتیبان بگیرید.
+
+**اندروید ۱۵ و بالاتر** ممکن است دسترسی پیامک را برای APK دریافت‌شده از مرورگر ببندد. در این حالت «اطلاعات برنامه» را باز کنید، از منوی سه‌نقطه [تنظیمات محدودشده را مجاز کنید][restricted] و بعد اجازهٔ پیامک را بدهید.
 
 **امتحان بدون دسترسی به پیامک.** در [صفحهٔ شروع][start]، «ادامه با دادهٔ نمونه، بدون مجوز» را بزنید. [حالت نمونه][demo] دفتر جداگانه‌ای دارد. با خروج، تراکنش‌ها و تغییرات نمونه پاک می‌شوند و وارد گزارش‌ها و پشتیبان شما نمی‌شوند. اگر تازه برنامه را نصب کرده‌اید، با خروج از نمونه به [دفتر خالی][empty] می‌رسید. از تنظیمات می‌توانید پیش از وارد کردن پیامک‌ها پشتیبان را برگردانید.
 
@@ -88,6 +92,7 @@ Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.
 [MIT](LICENSE) © Abolfazl Ranjbaran · Vazirmatn: [SIL Open Font License 1.1](docs/VAZIRMATN-OFL.txt)
 
 [download]: https://github.com/Abolfazlrwm/hesab/releases/latest
+[restricted]: https://support.google.com/android/answer/12623953
 [issues]: https://github.com/Abolfazlrwm/hesab/issues
 [feedback]: https://github.com/Abolfazlrwm/hesab/issues/new/choose
 [start]: docs/screenshots/1-onboarding.png

@@ -5,14 +5,16 @@ import android.database.Cursor
 import android.provider.Telephony
 
 object SmsReader {
-    fun readInbox(context: Context, sinceMillis: Long = 0L): List<RawSms> {
-        return context.contentResolver.query(
+    fun readInbox(context: Context): List<RawSms> {
+        val cursor = context.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.DATE_SENT),
-            "${Telephony.Sms.DATE} >= ?",
-            arrayOf(sinceMillis.toString()),
+            null,
+            null,
             "${Telephony.Sms.DATE} ASC",
-        )?.use(::readMessages).orEmpty()
+        )
+        // Without a cursor the provider didn't answer at all. An empty inbox still returns one.
+        return checkNotNull(cursor) { "No answer from the SMS provider" }.use(::readMessages)
     }
 
     internal fun readMessages(cursor: Cursor): List<RawSms> = buildList {

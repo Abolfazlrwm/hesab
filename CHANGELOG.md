@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 ## [Unreleased]
 
 ### Fixed
+- Onboarding and Settings explain what to do when SMS access is blocked, including the extra step Android 15 can require for a downloaded APK. They continue on their own once you allow it in App info.
+- A failed inbox import is reported and can be retried. The first screen used to stop without saying anything.
+- Home says when Android has stopped passing new messages to Hesab, for example after access was revoked or reset.
 - Home and Reports move to the new Jalali month at midnight in Tehran, even if the app stays open. A month you picked in Reports stays selected.
 
 ## [0.3.0] - 2026-12-30
