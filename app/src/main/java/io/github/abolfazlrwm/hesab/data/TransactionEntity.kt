@@ -10,7 +10,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 @Entity(
     tableName = "transactions",
-    indices = [Index(value = ["smsHash"], unique = true), Index("timestamp"), Index("jalaliYear", "jalaliMonth")],
+    indices = [
+        Index(value = ["smsHash"], unique = true),
+        Index("alternateSmsHash"),
+        Index("timestamp"),
+        Index("jalaliYear", "jalaliMonth"),
+    ],
 )
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -40,6 +45,8 @@ data class TransactionEntity(
     // An empty note or the original category can also be an explicit user choice.
     @ColumnInfo(defaultValue = "0") val noteEdited: Boolean = false,
     @ColumnInfo(defaultValue = "0") val categoryEdited: Boolean = false,
+    // An inbox row can link the service-centre time to the phone's receipt time.
+    val alternateSmsHash: String? = null,
 ) {
     val isIncome: Boolean get() = direction == "in"
     val isTransaction: Boolean get() = kind == "transaction"

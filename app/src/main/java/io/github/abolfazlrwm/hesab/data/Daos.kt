@@ -14,7 +14,7 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(rows: List<TransactionEntity>): List<Long>
 
-    @Query("SELECT * FROM transactions WHERE smsHash IN (:hashes)")
+    @Query("SELECT * FROM transactions WHERE smsHash IN (:hashes) OR alternateSmsHash IN (:hashes)")
     suspend fun findByHashes(hashes: List<String>): List<TransactionEntity>
 
     @Update

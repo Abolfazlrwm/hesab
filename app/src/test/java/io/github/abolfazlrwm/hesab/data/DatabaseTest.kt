@@ -1,6 +1,8 @@
 package io.github.abolfazlrwm.hesab.data
 
 import android.app.Application
+import android.database.MatrixCursor
+import android.provider.Telephony
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +17,8 @@ import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
+import io.github.abolfazlrwm.hesab.sms.SmsReader
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
@@ -71,6 +75,92 @@ class DatabaseTest {
         assertEquals(messages.size, first)
         assertEquals(0, second)
         assertEquals(messages.size, repository.count())
+    }
+
+    @Test
+    fun inboxOnlyUsesAPositiveSentTimeWhenAvailable() {
+        val columns = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE)
+        val sms = DemoData.messages().first()
+        MatrixCursor(columns).use { cursor ->
+            cursor.addRow(arrayOf(sms.sender, sms.body, sms.timestamp))
+            assertEquals(listOf(sms), SmsReader.readMessages(cursor))
+        }
+        MatrixCursor(columns + Telephony.Sms.DATE_SENT).use { cursor ->
+            val sent = sms.timestamp - 15_000
+            for (value in listOf(null, 0L, sent)) {
+                cursor.addRow(arrayOf(sms.sender, sms.body, sms.timestamp, value))
+            }
+            assertEquals(listOf(sms, sms, sms.copy(sentAt = sent)), SmsReader.readMessages(cursor))
+        }
+    }
+
+    @Test
+    fun broadcastAndInboxKeepTheFirstRowAndItsEditsInEitherOrder() = runTest {
+        val live = DemoData.messages().first()
+        val inbox = live.copy(timestamp = live.timestamp + 90_000, sentAt = live.timestamp)
+        for ((first, second) in listOf(live to inbox, inbox to live)) {
+            assertEquals(1, repository.ingest(listOf(first)))
+            val row = repository.observeAll().first().single()
+            repository.setNote(row.id, "واریز")
+            repository.setCategory(row, Category.SALARY, rememberForCounterparty = false)
+            val edited = repository.observeAll().first().single()
+            assertEquals(0, repository.ingest(listOf(second)))
+            assertEquals(0, repository.ingest(listOf(live, inbox)))
+            assertEquals(edited.copy(alternateSmsHash = SmsIngestor.hash(second)), repository.observeAll().first().single())
+            repository.deleteAll()
+        }
+    }
+
+    @Test
+    fun concurrentBroadcastAndScanOnlyInsertOnce() = runTest {
+        val live = DemoData.messages().first()
+        val inbox = live.copy(timestamp = live.timestamp + 4_000, sentAt = live.timestamp)
+        val broadcast = async { repository.ingest(listOf(live)) }
+        val scan = async { repository.ingest(listOf(inbox)) }
+        assertEquals(1, broadcast.await() + scan.await())
+        assertEquals(1, repository.count())
+    }
+
+    @Test
+    fun identicalReceiptsAreNotCollapsedByProximityOrSharedSentTime() = runTest {
+        val live = DemoData.messages().first()
+        val receipt = live.copy(timestamp = live.timestamp + 1_000, sentAt = live.timestamp)
+        val second = receipt.copy(timestamp = receipt.timestamp + 1)
+        val noSentTime = live.copy(timestamp = receipt.timestamp + 2)
+        assertEquals(1, repository.ingest(listOf(live)))
+        assertEquals(2, repository.ingest(listOf(receipt, second, noSentTime)))
+        assertEquals(0, repository.ingest(listOf(second, live, receipt, noSentTime)))
+        assertEquals(3, repository.count())
+    }
+
+    @Test
+    fun aSharedSentTimeCannotIdentifyWhichReceiptAnOldNoteBelongsTo() = runTest {
+        val live = DemoData.messages().first()
+        val password = "shared timestamp".toCharArray()
+        repository.ingest(listOf(live))
+        repository.setNote(repository.observeAll().first().single().id, "یادداشت قبلی")
+        val backup = repository.exportBackup(password)
+        repository.deleteAll()
+
+        val first = live.copy(timestamp = live.timestamp + 2_000, sentAt = live.timestamp)
+        val second = first.copy(timestamp = first.timestamp + 1)
+        assertEquals(2, repository.ingest(listOf(first, second)))
+        assertEquals(0, repository.ingest(listOf(live)))
+        assertEquals(0, repository.importBackup(backup, password))
+        assertEquals(2, repository.count())
+        assertTrue(repository.observeAll().first().all { it.note.isEmpty() })
+    }
+
+    @Test
+    fun aMixedBatchResolvesBothTimesAcrossTheSqlParameterLimit() = runTest {
+        val live = DemoData.messages().first()
+        val inbox = (1L..250L).map { offset ->
+            live.copy(timestamp = live.timestamp + 5_000 + offset, sentAt = live.timestamp + offset)
+        }
+        val broadcasts = inbox.map { live.copy(timestamp = requireNotNull(it.sentAt)) }
+        assertEquals(inbox.size, repository.ingest(broadcasts + inbox))
+        assertEquals(0, repository.ingest(inbox + broadcasts))
+        assertEquals(inbox.size, repository.count())
     }
 
     @Test
@@ -173,6 +263,31 @@ class DatabaseTest {
         )
         assertEquals(0, repository.importBackup(backup, password))
         assertEquals(2, repository.count())
+    }
+
+    @Test
+    fun backupEditsFollowTheMessageAcrossBothTimestamps() = runTest {
+        val live = DemoData.messages().first()
+        val inbox = live.copy(timestamp = live.timestamp + 3_000, sentAt = live.timestamp)
+        val password = "two timestamps".toCharArray()
+        repository.ingest(listOf(live))
+        repository.setNote(repository.observeAll().first().single().id, "پاداش")
+        val broadcastBackup = repository.exportBackup(password)
+
+        repository.deleteAll()
+        repository.ingest(listOf(inbox))
+        assertEquals(1, repository.importBackup(broadcastBackup, password))
+        assertEquals("پاداش", repository.observeAll().first().single().note)
+        val inboxBackup = repository.exportBackup(password)
+
+        repository.deleteAll()
+        repository.ingest(listOf(live))
+        assertEquals(1, repository.importBackup(inboxBackup, password))
+        assertEquals(0, repository.importBackup(inboxBackup, password))
+        assertEquals(0, repository.ingest(listOf(inbox)))
+        val restored = repository.observeAll().first().single()
+        assertEquals(live.timestamp, restored.timestamp)
+        assertEquals("پاداش", restored.note)
     }
 
     @Test

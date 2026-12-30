@@ -17,7 +17,6 @@ import kotlinx.coroutines.withContext
 class TransactionRepository(private val database: HesabDatabase, private val appVersion: String) {
     private val transactions = database.transactionDao()
     private val rules = database.categoryRuleDao()
-    private val ingestor = SmsIngestor(transactions, rules)
 
     fun observeRecent(limit: Int = 8): Flow<List<TransactionEntity>> = transactions.observeRecent(limit)
 
@@ -29,7 +28,13 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     fun observeBalances(): Flow<List<AccountBalance>> = transactions.observeWithBalance().map(::latestBalances)
 
-    suspend fun ingest(messages: List<RawSms>): Int = withContext(Dispatchers.IO) { ingestor.ingest(messages) }
+    suspend fun ingest(messages: List<RawSms>): Int = withContext(Dispatchers.IO) {
+        if (messages.isEmpty()) return@withContext 0
+        val ruleMap = rules.getAll().associate { it.key to Category.fromName(it.category) }
+        val rows = messages.mapNotNull { SmsIngestor.toEntity(it, ruleMap) }
+        if (rows.isEmpty()) return@withContext 0
+        database.withTransaction { mergeRows(rows) }
+    }
 
     suspend fun count(): Int = transactions.count()
 
@@ -72,20 +77,64 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         database.withTransaction {
             val localRules = rules.getAll().mapTo(mutableSetOf()) { it.key }
             rules.insertMissing(file.rules)
-            var restored = 0
-            for (batch in file.transactions.chunked(400)) {
-                val saved = batch.associateBy { it.smsHash }
-                val current = transactions.findByHashes(saved.keys.toList()).associateBy { it.smsHash }
-                val additions = saved.values.filterNot { it.smsHash in current }.map { it.copy(id = 0) }
-                val edits = current.values.mapNotNull { local ->
-                    local.restoreEdits(saved.getValue(local.smsHash), localRules)
-                }
-                restored += transactions.insertAll(additions).count { it != -1L }
-                restored += transactions.updateAll(edits)
-            }
-            restored
+            mergeRows(file.transactions) { local, saved -> local.restoreEdits(saved, localRules) }
         }
     }
+
+    // Run the lookup and writes in the same Room transaction, even when the receiver and a scan race.
+    private suspend fun mergeRows(
+        rows: List<TransactionEntity>,
+        restore: ((TransactionEntity, TransactionEntity) -> TransactionEntity?)? = null,
+    ): Int {
+        val affected = mutableSetOf<Long>()
+        // Store both timestamps before resolving any single-key messages in the same import.
+        val (paired, single) = rows.partition { it.alternateSmsHash != null }
+        // Two hashes per row, each bound twice. Older SQLite versions allow 999 parameters.
+        for (batch in paired.chunked(200) + single.chunked(200)) {
+            val incoming = batch.associateBy { it.smsHash }
+            val hashes = incoming.keys + incoming.values.mapNotNull { it.alternateSmsHash }
+            val stored = transactions.findByHashes(hashes.toList())
+            val byHash = stored.associateByTo(mutableMapOf()) { it.smsHash }
+            val byAlternate = stored.groupBy { it.alternateSmsHash }
+            val additions = mutableListOf<TransactionEntity>()
+            val updates = mutableMapOf<Long, TransactionEntity>()
+            for (row in incoming.values) {
+                val other = row.alternateSmsHash
+                val local = byHash[row.smsHash] ?: if (other != null) {
+                    // A second receipt with the same sent time is still a separate entry.
+                    byHash[other]?.takeIf {
+                        it.alternateSmsHash == row.smsHash || (it.alternateSmsHash == null && other !in incoming)
+                    }
+                } else {
+                    val matches = byAlternate[row.smsHash].orEmpty()
+                    // Do not assign an old note to an arbitrary receipt.
+                    if (matches.size > 1) continue
+                    matches.singleOrNull()?.let { byHash[it.smsHash] }
+                }
+                if (local == null) {
+                    additions += row.copy(id = 0)
+                    continue
+                }
+                val linked = local.linkTimestamp(row)
+                val edited = restore?.invoke(linked, row)
+                if (edited != null) affected += local.id
+                val updated = edited ?: linked
+                if (updated != local) {
+                    updates[local.id] = updated
+                    byHash[local.smsHash] = updated
+                }
+            }
+            if (additions.isNotEmpty()) transactions.insertAll(additions).filterTo(affected) { it != -1L }
+            if (updates.isNotEmpty()) transactions.updateAll(updates.values.toList())
+        }
+        return affected.size
+    }
+}
+
+private fun TransactionEntity.linkTimestamp(incoming: TransactionEntity): TransactionEntity {
+    val other = incoming.alternateSmsHash ?: return this
+    if (alternateSmsHash != null) return this
+    return copy(alternateSmsHash = if (smsHash == incoming.smsHash) other else incoming.smsHash)
 }
 
 private fun TransactionEntity.restoreEdits(saved: TransactionEntity, localRules: Set<String>): TransactionEntity? {
