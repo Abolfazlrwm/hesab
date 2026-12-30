@@ -2,8 +2,11 @@ package io.github.abolfazlrwm.hesab.ui
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -21,6 +24,7 @@ import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,7 +53,25 @@ class ScreenshotTest {
     }
 
     @Test
-    fun onboarding() = shot("1-onboarding") { OnboardingScreen(busy = false, denied = false, onGrant = {}, onDemo = {}) }
+    fun onboardingExplainsAccessAndOffersDemoWithoutPermission() {
+        var requests = 0
+        var demoStarts = 0
+        shot("1-onboarding") {
+            OnboardingScreen(
+                busy = false,
+                denied = false,
+                onGrant = { requests++ },
+                onDemo = { demoStarts++ },
+            )
+        }
+        compose.onNodeWithText("همهٔ پیامک‌های صندوق ورودی", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("پیامک‌های دیگر ذخیره نمی‌شوند", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
+        compose.runOnIdle {
+            assertEquals(1, demoStarts)
+            assertEquals(0, requests)
+        }
+    }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")

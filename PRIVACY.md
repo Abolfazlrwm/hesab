@@ -1,18 +1,49 @@
-# Privacy policy · سیاست حریم خصوصی
-
 <div dir="rtl">
 
-**خلاصه: «حساب» هیچ داده‌ای از گوشی شما خارج نمی‌کند.**
+# حریم خصوصی «حساب»
 
-- برنامه مجوز اینترنت (`INTERNET`) ندارد؛ از نظر فنی نمی‌تواند چیزی ارسال کند. این موضوع در هر بیلد به‌صورت خودکار بررسی می‌شود.
-- مجوز `READ_SMS` و `RECEIVE_SMS` فقط برای خواندن پیامک‌های بانکی است. پیامک‌هایی که از فرستنده‌ی بانکی تأییدشده نیستند همان لحظه کنار گذاشته می‌شوند و ذخیره نمی‌شوند.
-- تراکنش‌ها فقط در دیتابیس داخلی برنامه روی گوشی خودتان ذخیره می‌شوند. پشتیبان ابری اندروید و انتقال به گوشی دیگر برای داده‌های برنامه خاموش است.
-- پشتیبان فقط وقتی ساخته می‌شود که خودتان بخواهید، با رمز خودتان (AES-256-GCM) رمزنگاری می‌شود و جایی که خودتان انتخاب کنید ذخیره می‌شود.
-- با «حذف همه‌ی داده‌ها» یا حذف برنامه، همه‌چیز پاک می‌شود. پیامک‌های گوشی دست نمی‌خورند.
-- هیچ تحلیل، تبلیغ یا ردیابی‌ای در برنامه نیست.
+«حساب» واریز، برداشت و ماندهٔ حساب را از روی پیامک‌های بانکی ثبت می‌کند. برای امتحان برنامه با دادهٔ نمونه نیازی به دسترسی به پیامک‌ها نیست.
+
+## چه پیامک‌هایی خوانده می‌شوند؟
+
+- با مجوز `READ_SMS`، در راه‌اندازی اولیه و هر بار که از تنظیمات درخواست می‌کنید، برنامه متن، فرستنده و زمان همهٔ پیامک‌های صندوق ورودی را می‌خواند.
+- با مجوز `RECEIVE_SMS`، برنامه همین اطلاعات را هنگام رسیدن هر پیامک جدید بررسی می‌کند، حتی وقتی برنامه باز نیست.
+
+این بررسی شامل پیامک‌های شخصی هم می‌شود و در حافظهٔ گوشی انجام می‌گیرد. «حساب» مجوز اینترنت ندارد و از ابزارهای تبلیغات، تحلیل رفتار یا ردیابی استفاده نمی‌کند.
+
+## چه چیزی ذخیره می‌شود؟
+
+«حساب» از میان پیامک‌های دریافتی فقط پیام‌های تراکنش و اعلام موجودی را که از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، ذخیره می‌کند. متن کامل پیامک، فرستنده، زمان و اطلاعات مالی آن در پایگاه دادهٔ داخلی برنامه می‌ماند. پیامک‌های دیگر در برنامه یا پشتیبان آن ذخیره نمی‌شوند.
+
+یادداشت‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. اگر دادهٔ نمونه اضافه کنید، در همان فهرست تراکنش‌ها می‌ماند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
+
+## پشتیبان و حذف داده‌ها
+
+پشتیبان‌گیری ابری و انتقال خودکار داده‌های برنامه به دستگاه دیگر در اندروید غیرفعال شده‌اند. اگر خودتان پشتیبان بگیرید، فایل شامل رکوردها، متن پیامک‌های ذخیره‌شده، یادداشت‌ها و قواعد دسته‌بندی است. برنامه فایل را با رمز شما و `AES-256-GCM` رمزنگاری می‌کند و در محلی که انتخاب می‌کنید می‌نویسد.
+
+«حذف همه‌ی داده‌ها» رکوردها، یادداشت‌ها و قواعد دسته‌بندی را از برنامه پاک می‌کند، نه پیامک‌های گوشی یا فایل‌های پشتیبان را. برای توقف ثبت پیامک‌های بعدی، دسترسی به پیامک را هم در تنظیمات اندروید لغو کنید.
 
 </div>
 
-**In short: Hesab has no network permission and keeps everything on your device.** SMS access is used only to read
-messages from verified bank senders; everything else is discarded immediately. Backups are created only on request and
-encrypted with your password. No analytics, ads or tracking. Source code: https://github.com/Abolfazlrwm/hesab
+# Hesab privacy policy
+
+Hesab records deposits, withdrawals and balances from bank messages. You can try it with sample data without granting SMS access.
+
+## Which messages does Hesab read?
+
+- With `READ_SMS`, Hesab reads the text, sender and time of every message in your inbox during initial setup and whenever you request another import in Settings.
+- With `RECEIVE_SMS`, it checks the same information for each incoming message, even when the app is not open.
+
+This includes personal messages. Processing happens in memory on your phone. Hesab has no internet permission and uses no ads, analytics or tracking.
+
+## What does Hesab store?
+
+Hesab saves a message in its local database only if it recognizes a transaction or balance notice from a verified bank sender. Each entry includes the full message, sender, time and extracted financial details. Other messages are not saved in the app or its backups.
+
+Your notes and category rules are also stored on your phone. If you add sample data, it stays in the same ledger as your transactions. Revoking SMS access in Android settings does not erase existing data.
+
+## Backups and deletion
+
+Android cloud backup and automatic device transfer are disabled for app data. If you create a backup, it includes the entries, full saved messages, notes and category rules. Hesab encrypts the file with your password using `AES-256-GCM` and writes it to the location you choose.
+
+Deleting all data in Hesab removes entries, notes and category rules from the app. It does not delete messages from your inbox or any backup files. To stop recording new messages, also revoke SMS access in Android settings.

@@ -33,6 +33,21 @@ class DatabaseTest {
     fun tearDown() = database.close()
 
     @Test
+    fun mixedInboxKeepsOnlyTheRecognizedBankMessage() = runTest {
+        val bank = DemoData.messages().first()
+        val personal = RawSms("Sample", "فردا می‌بینمت", bank.timestamp)
+        val unverified = bank.copy(sender = personal.sender)
+        val unrelated = bank.copy(body = "روز خوبی داشته باشید")
+
+        repository.ingest(listOf(personal, unverified, bank, unrelated))
+
+        val saved = repository.observeAll().first().single()
+        assertEquals(bank.sender, saved.sender)
+        assertEquals(bank.body, saved.body)
+        assertEquals(bank.timestamp, saved.timestamp)
+    }
+
+    @Test
     fun ingestIsIdempotent() = runTest {
         val messages = DemoData.messages()
         val first = repository.ingest(messages)
