@@ -5,12 +5,21 @@ import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
@@ -89,6 +98,24 @@ class JalaliCalendarTest {
         assertEquals(JalaliMonth(1404, 12), JalaliMonth(1405, 1).previous())
         assertEquals(JalaliMonth(1406, 1), JalaliMonth(1405, 12).next())
         assertEquals("آذر ۱۴۰۵", JalaliMonth(1405, 9).format())
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun currentMonthChangesOnceAtMidnightInTehran() = runTest {
+        // 23:58 in Tehran on 30 Azar, the last day of the month.
+        val start = Instant.parse("2026-12-21T20:28:00Z")
+        val months = mutableListOf<JalaliMonth>()
+        backgroundScope.launch {
+            JalaliCalendar.observeCurrentMonth { start.plusMillis(currentTime) }.toList(months)
+        }
+        advanceTimeBy(Duration.ofMinutes(2).toMillis())
+        assertEquals(listOf(JalaliMonth(1405, 9)), months)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf(JalaliMonth(1405, 9), JalaliMonth(1405, 10)), months)
+        advanceTimeBy(Duration.ofDays(5).toMillis())
+        assertEquals(2, months.size)
     }
 }
 

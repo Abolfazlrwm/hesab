@@ -26,12 +26,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 private const val STOP_TIMEOUT = 5_000L
 
@@ -43,16 +45,19 @@ data class HomeState(
     val loaded: Boolean = false,
 )
 
-class HomeViewModel(repository: TransactionRepository) : ViewModel() {
-    private val month = JalaliCalendar.currentMonth()
-
-    val state: StateFlow<HomeState> = combine(
-        repository.observeMonth(month),
-        repository.observeBalances(),
-        repository.observeRecent(8),
-    ) { monthRows, balances, recent ->
-        HomeState(month, summarize(monthRows), balances, recent, loaded = true)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), HomeState(month))
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModel(repository: TransactionRepository, clock: () -> Instant = Instant::now) : ViewModel() {
+    val state: StateFlow<HomeState> = JalaliCalendar.observeCurrentMonth(clock)
+        .flatMapLatest { month ->
+            combine(
+                repository.observeMonth(month),
+                repository.observeBalances(),
+                repository.observeRecent(8),
+            ) { monthRows, balances, recent ->
+                HomeState(month, summarize(monthRows), balances, recent, loaded = true)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), HomeState(JalaliCalendar.currentMonth(clock())))
 }
 
 enum class DirectionFilter(val fa: String) { ALL("همه"), INCOME("واریز"), EXPENSE("برداشت") }
@@ -104,16 +109,21 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
 data class ReportsState(val month: JalaliMonth, val summary: MonthSummary = MonthSummary.EMPTY, val loaded: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ReportsViewModel(repository: TransactionRepository) : ViewModel() {
-    private val month = MutableStateFlow(JalaliCalendar.currentMonth())
+class ReportsViewModel(repository: TransactionRepository, private val clock: () -> Instant = Instant::now) : ViewModel() {
+    // Null follows the current month. A month the user picked stays put when the calendar moves on.
+    private val picked = MutableStateFlow<JalaliMonth?>(null)
 
-    val state: StateFlow<ReportsState> = month
-        .flatMapLatest { m -> repository.observeMonth(m).map { rows -> ReportsState(m, summarize(rows), loaded = true) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ReportsState(month.value))
+    val state: StateFlow<ReportsState> =
+        combine(picked, JalaliCalendar.observeCurrentMonth(clock)) { month, current -> month ?: current }
+            .distinctUntilChanged()
+            .flatMapLatest { m -> repository.observeMonth(m).map { rows -> ReportsState(m, summarize(rows), loaded = true) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ReportsState(currentMonth()))
 
-    fun previousMonth() = month.update { it.previous() }
+    fun previousMonth() = picked.update { (it ?: currentMonth()).previous() }
 
-    fun nextMonth() = month.update { if (it == JalaliCalendar.currentMonth()) it else it.next() }
+    fun nextMonth() = picked.update { month -> month?.next()?.takeIf { it != currentMonth() } }
+
+    private fun currentMonth() = JalaliCalendar.currentMonth(clock())
 }
 
 data class SettingsState(val busy: Boolean = false, val message: String? = null)

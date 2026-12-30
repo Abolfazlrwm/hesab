@@ -1,0 +1,102 @@
+package io.github.abolfazlrwm.hesab.ui
+
+import android.app.Application
+import androidx.lifecycle.viewModelScope
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.abolfazlrwm.hesab.data.HesabDatabase
+import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.sms.RawSms
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.Duration
+import java.time.Instant
+
+// Room answers on its own threads, so these tests wait in real time and only move the calendar virtually.
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(application = Application::class, sdk = [34])
+class MonthRolloverTest {
+    private val scheduler = TestCoroutineScheduler()
+    private val lastMinuteOfAzar = Instant.parse("2026-12-21T20:29:00Z")
+    private val azar = JalaliMonth(1405, 9)
+    private val dey = JalaliMonth(1405, 10)
+    private lateinit var database: HesabDatabase
+    private lateinit var repository: TransactionRepository
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
+        database = HesabDatabase.inMemory(ApplicationProvider.getApplicationContext())
+        repository = TransactionRepository(database, "test")
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+        Dispatchers.resetMain()
+    }
+
+    private fun clock(): Instant = lastMinuteOfAzar.plusMillis(scheduler.currentTime)
+
+    @Test
+    fun homeStartsTheNewMonthWithoutBeingReopened() = runBlocking<Unit> {
+        val purchase = RawSms("98700719", "کارت:7731\nخرید شتابي:3,400,000\nمانده:40,718,902", lastMinuteOfAzar.toEpochMilli())
+        val nextDay = lastMinuteOfAzar.plus(Duration.ofDays(1)).toEpochMilli()
+        val later = RawSms("98700719", "کارت:7731\nخرید شتابي:12,750,000\nمانده:27,968,902", nextDay)
+        repository.ingest(listOf(purchase, later))
+
+        val home = HomeViewModel(repository, ::clock)
+        val open = home.state.launchIn(this)
+        val before = withTimeout(10_000) { home.state.first { it.loaded } }
+        assertEquals(azar, before.month)
+        assertEquals(3_400_000L, before.summary.expense)
+
+        scheduler.advanceTimeBy(60_002)
+        val after = withTimeout(10_000) { home.state.first { it.month == dey } }
+        assertEquals(12_750_000L, after.summary.expense)
+        open.cancel()
+        home.viewModelScope.cancel()
+    }
+
+    @Test
+    fun reportsFollowTheCalendarUntilAnotherMonthIsPicked() = runBlocking<Unit> {
+        val reports = ReportsViewModel(repository, ::clock)
+        val open = reports.state.launchIn(this)
+        suspend fun awaitMonth(month: JalaliMonth) = withTimeout(10_000) {
+            reports.state.first { it.loaded && it.month == month }
+        }
+        awaitMonth(azar)
+        scheduler.advanceTimeBy(60_002)
+        awaitMonth(dey)
+
+        reports.nextMonth()
+        reports.previousMonth()
+        awaitMonth(azar)
+        scheduler.advanceTimeBy(Duration.ofDays(30).toMillis())
+        assertEquals(azar, reports.state.value.month)
+
+        reports.nextMonth()
+        awaitMonth(dey)
+        reports.nextMonth()
+        awaitMonth(JalaliMonth(1405, 11))
+        open.cancel()
+        reports.viewModelScope.cancel()
+    }
+}
