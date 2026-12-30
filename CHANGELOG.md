@@ -61,4 +61,4 @@ Back up your ledger in Settings before upgrading. Existing duplicates and sample
 [Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.3.0...HEAD
 [0.3.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.2.0
-[0.1.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.1.0
+[0.1.0]: https://github.com/Abolfazlrwm/hesab/tree/7b33bf5f6c89da6dc6de0270e3f5c3d197ce40ff

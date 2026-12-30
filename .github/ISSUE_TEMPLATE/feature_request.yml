@@ -1,19 +1,22 @@
-name: Feature request / پیشنهاد قابلیت
-description: Suggest an improvement for Hesab.
+name: پیشنهاد قابلیت / Feature request
+description: چه کاری را می‌خواهید با حساب انجام دهید؟ / What would you like to do in Hesab?
 labels: ["feature"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        این پیشنهاد عمومی است. برای مثال‌ها از اطلاعات ساختگی استفاده کنید.
+
+        This suggestion is public. Use fictional data in examples.
   - type: textarea
     id: problem
     attributes:
-      label: What problem would this solve?
+      label: انجام چه کاری در «حساب» سخت است؟ / What is hard to do in Hesab?
+      description: یک موقعیت مشخص را توضیح دهید. / Describe one situation where the current app falls short.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed solution
-  - type: textarea
-    id: privacy
-    attributes:
-      label: Privacy impact
-      description: Does the feature need new permissions, network access or more personal data? Hesab works offline by default.
+      label: چه تغییری کمک می‌کند؟ / What change would help?
+      description: حساب مجوز اینترنت ندارد. اگر پیشنهادتان به دسترسی تازه‌ای نیاز دارد، دلیلش را بنویسید. / Hesab has no internet permission. Explain any new access your idea would need.

@@ -1,40 +1,35 @@
-name: Bug report / گزارش خطا
-description: Something in Hesab does not work as expected.
+name: گزارش خطا / Bug report
+description: مشکل را با دادهٔ ساختگی توضیح دهید. / Describe a problem using fictional data.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Please **remove card numbers, balances and personal details** from any SMS text or screenshot before posting.
-        لطفاً پیش از ارسال، شمارهٔ کارت، مانده و اطلاعات شخصی را از پیامک‌ها و تصویرها حذف کنید.
+        **این گزارش عمومی است.** از حالت نمونه استفاده کنید. پیامک واقعی، تصویر حساب شخصی، رمز یا پشتیبان نفرستید.
+
+        **This report is public.** Use the demo. Do not post real SMS, personal screenshots, passwords or backups.
   - type: textarea
-    id: what-happened
+    id: steps
     attributes:
-      label: What happened?
-      description: What did you do, what did you expect and what happened instead?
+      label: چطور می‌توانیم مشکل را ببینیم؟ / Steps to reproduce
+      description: از کدام صفحه شروع کردید و کدام گزینه‌ها را زدید؟ / Which screen did you start on and what did you tap?
     validations:
       required: true
   - type: textarea
-    id: sms-sample
+    id: result
     attributes:
-      label: Anonymised SMS sample (if parsing is wrong)
-      description: Replace digits of amounts, cards and balances with X.
-      render: text
-  - type: input
-    id: bank
-    attributes:
-      label: Bank / sender
+      label: چه انتظاری داشتید و چه اتفاقی افتاد؟ / Expected and actual result
+      description: اگر مشکل به مبلغ مربوط است، واحد را هم بنویسید. / For amounts, include the unit (rial or toman).
+    validations:
+      required: true
   - type: input
     id: app-version
     attributes:
-      label: App version
-      placeholder: e.g. 1.0.0 (from Settings → About)
+      label: نسخهٔ حساب / Hesab version
+      description: تنظیمات، بخش درباره / Settings, About
     validations:
       required: true
   - type: input
     id: android-version
     attributes:
-      label: Android version and device
-      placeholder: e.g. Android 15, Pixel 8
-    validations:
-      required: true
+      label: نسخهٔ اندروید / Android version
