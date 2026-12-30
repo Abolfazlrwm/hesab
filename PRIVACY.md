@@ -15,6 +15,8 @@
 
 «حساب» از میان پیامک‌های دریافتی فقط پیام‌های تراکنش و اعلام موجودی را که از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، ذخیره می‌کند. متن کامل پیامک، فرستنده، زمان و اطلاعات مالی آن در پایگاه دادهٔ داخلی برنامه می‌ماند. پیامک‌های دیگر در برنامه یا پشتیبان آن ذخیره نمی‌شوند.
 
+برای اینکه پیامک هنگام دریافت و خواندن دوبارهٔ صندوق دو بار ثبت نشود، «حساب» از فرستنده، متن و زمان پیامک یک شناسه می‌سازد و کنار تراکنش نگه می‌دارد. اگر اندروید زمان ارسال و دریافت را جداگانه بدهد، برنامه برای هر دو زمان شناسه نگه می‌دارد.
+
 یادداشت‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
 
 ## حالت نمونه
@@ -45,6 +47,8 @@ This includes personal messages. Processing happens in memory on your phone. Hes
 ## What does Hesab store?
 
 Hesab saves a message in its local database only if it recognizes a transaction or balance notice from a verified bank sender. Each entry includes the full message, sender, time and extracted financial details. Other messages are not saved in the app or its backups.
+
+To match a new message with its inbox copy, Hesab stores a fingerprint of the sender, text and timestamp alongside the entry. When Android supplies both send and receipt times, Hesab keeps a fingerprint for each time.
 
 Your notes and category rules are also stored on your phone. Revoking SMS access in Android settings does not erase existing data.
 

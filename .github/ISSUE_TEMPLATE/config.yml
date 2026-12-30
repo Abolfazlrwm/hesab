@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Security vulnerability
+  - name: تشخیص پیامک بانکی / Bank SMS parsing
+    url: https://github.com/Abolfazlrwm/bank-sms-ir/issues
+    about: فقط نمونه‌ای ساختگی با همان قالب بفرستید. / Use a fictional example in the same format, never the original SMS.
+  - name: گزارش خصوصی مشکل امنیتی / Private security report
     url: https://github.com/Abolfazlrwm/hesab/security/advisories/new
-    about: Report security issues privately, not in a public issue.
+    about: مشکل امنیتی را در گزارش عمومی ننویسید. / Please report security problems privately.

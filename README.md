@@ -1,155 +1,104 @@
-<div align="center">
+[![Hesab · حساب — Home and monthly report with fictional transactions](docs/screenshots/overview.png)][download]
 
-# حساب · Hesab
+<p align="center">
+  <a href="https://github.com/Abolfazlrwm/hesab/releases/latest"><strong>دریافت آخرین نسخه · Download APK</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/Abolfazlrwm/hesab/releases/latest/download/SHA256SUMS.txt">SHA-256</a>
+  &nbsp; · &nbsp; <a href="#فارسی">فارسی</a>
+  &nbsp; · &nbsp; <a href="#english">English</a>
+  &nbsp; · &nbsp; <a href="PRIVACY.md">حریم خصوصی · Privacy</a>
+</p>
 
-Hesab records deposits and withdrawals from Iranian bank messages on Android.
-It shows amounts in toman and groups transactions by Jalali month.
+## English
 
-[![CI](https://github.com/Abolfazlrwm/hesab/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/hesab/actions/workflows/ci.yml)
-[![Build from source](https://img.shields.io/badge/Android-build%20from%20source-147d64)](#build)
-![No INTERNET permission](https://img.shields.io/badge/permission-no%20INTERNET-0f766e)
-![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff)
-![minSdk](https://img.shields.io/badge/Android-8.0%2B-3ddc84)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+Hesab records deposits and withdrawals from Iranian bank SMS. It shows amounts in toman and groups transactions by Jalali month. The interface is in Persian. Messages are processed on the phone, without internet permission.
 
-[فارسی](#فارسی) · [Privacy](PRIVACY.md) · [Build from source](#build) · [Release history](https://github.com/Abolfazlrwm/hesab/releases)
+**Install on Android 8 or newer.** Choose the signed APK under **Assets** in the [latest release][download], not a source archive. Back up your ledger in Settings before upgrading.
 
-![Hesab screens](docs/screenshots/overview.png)
+**Try it without SMS access.** Choose **ادامه با دادهٔ نمونه، بدون مجوز** on the [first screen][start]. The [demo][demo] uses a separate ledger. Its entries and edits disappear on exit and stay out of your reports and backups. On a fresh install, exit to the [empty ledger][empty] to restore a backup from Settings before importing SMS.
 
-</div>
+### Follow a purchase
 
-You can try Hesab without granting SMS access. The [demo](docs/screenshots/9-demo.png) uses a temporary ledger. Its entries and edits disappear on exit and stay out of your own reports and backups. Entries saved by older versions are left untouched.
+The screenshots use fictional messages. A purchase for **3,400,000 rials** appears as **340,000 toman**.
 
-On a fresh install, exit the demo to open your [empty ledger](docs/screenshots/8-empty-ledger.png). From Settings you can restore a backup before importing any messages.
+- [Transactions][search] — Search for `۳۴۰٬۰۰۰ تومان` or `3,400,000 ریال`. You can also search by bank, category or note and filter by direction.
+- [Purchase details][detail] — Read the SMS, add a note or change the category. You can also apply a category to past and future transfers with the same direction and last four counterparty digits.
+- [Monthly report][report] — See totals by category. [Home][home] shows income, spending, net, fees and the last reported balances. Tap a balance for the exact amount.
 
-For example, a fictional 125,004-rial purchase is shown as 12,500.4 toman.
-Tap a compact balance on Home to see every rial. On Transactions, paste `۱۲٬۵۰۰٫۴ تومان`
-or `125,004 ریال` for an exact match. Search accepts Persian, Arabic and Latin digits. Bare digits also match parts of a number.
-Clearing the search keeps the income/expense filter.
-The [money and Jalali tests](app/src/test/java/io/github/abolfazlrwm/hesab/domain/DomainTest.kt) check the display and date boundaries.
-The [APK permission check](.github/workflows/ci.yml) inspects the built app, not just its manifest source.
+### Which messages does Hesab keep?
 
-## SMS access
+With permission, Hesab reads the text, sender and time of **every inbox message** on import (`READ_SMS`) and checks new messages as they arrive (`RECEIVE_SMS`). This includes personal SMS.
 
-With your permission, Hesab reads the text, sender and time of every message in your inbox (`READ_SMS`)
-and checks each new message as it arrives (`RECEIVE_SMS`). This includes personal messages.
+Only recognized transactions and balance notices from verified bank senders are saved, including the full text, sender and time. Other messages are not saved. [Declining access][denied] still lets you use the demo.
 
-Only recognized transactions and balance notices from verified bank senders are saved, including the full message,
-sender and time. Other messages are not stored. Processing stays on your phone. Hesab has no internet permission.
-See the [privacy policy](PRIVACY.md) for details about backups and deletion.
+In [Settings][settings], choose where to save a password-encrypted backup. It includes saved messages, notes and category rules. If an entry already exists, restoring can recover missing notes and categories without overwriting local edits. [Privacy and deletion](PRIVACY.md) · [Release notes](CHANGELOG.md)
 
-[Before requesting access](docs/screenshots/1-onboarding.png) · [Access denied](docs/screenshots/7-onboarding-denied.png) · [Settings](docs/screenshots/6-settings.png)
-
-## Features
-
-| Screen | What you can do |
-|---|---|
-| **Home** | Monthly income, spending, net and fees, latest balances and recent activity |
-| **Transactions** | Search by bank, category, amount or note and filter by direction |
-| **Categories** | Remember a correction for past and future transactions with the same direction and last four counterparty digits |
-| **Reports** | Monthly breakdown by category |
-| **Backup** | Export and restore password-encrypted records (PBKDF2-HMAC-SHA256 with 210,000 iterations and AES-256-GCM) |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    SMS[SMS inbox / SMS_RECEIVED] --> Ingestor
-    Ingestor -->|strict sender check| Parser[bank-sms-ir · Kotlin]
-    Parser --> Categorizer
-    Categorizer --> Room[(Room DB)]
-    Room --> Repository --> ViewModels --> Compose[Jetpack Compose UI]
-    Repository --> Backup[AES-GCM backup]
-```
-
-- **Parser:** [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir). Hesab checks the sender before saving a parsed message.
-- **Stack:** Kotlin 2.1, Jetpack Compose (Material 3), Room, Navigation, ViewModel + StateFlow, kotlinx.serialization.
-  No DI framework and no network library.
-- **Tests:** JVM unit tests, Room tests under Robolectric and Roborazzi screenshots in CI, including the SMS permission denial screen.
-
-If a bank message is parsed incorrectly, report it to [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir) using a fictional example with the same format.
-
-```text
-app/src/main/java/io/github/abolfazlrwm/hesab/
-├── sms/        SmsReceiver · SmsReader · SmsIngestor · DemoData
-├── data/       Room entities & DAOs · TransactionRepository · Settings
-├── domain/     Categorizer · Jalali calendar · money formatting · summaries
-├── backup/     BackupCrypto (AES-GCM) · BackupCodec (JSON)
-└── ui/         theme · home · transactions · reports · settings · onboarding
-```
-
-## Build
-
-```bash
-./gradlew testDebugUnitTest lintDebug assembleDebug   # JDK 17, Android SDK 35
-./gradlew recordRoborazziDebug                       # screenshots
-```
-
-Signed releases are produced by the *Release* workflow on version tags — see [docs/RELEASING.md](docs/RELEASING.md).
-
-## Roadmap
-
-- [ ] Budgets per category with a monthly progress bar
-- [ ] Detect transfers between your own accounts (so they are not counted twice)
-- [ ] Merchant extraction and per-merchant rules (via bank-sms-ir)
-- [ ] App lock (biometric) and home-screen widget
-- [ ] Blu Bank app notifications (NotificationListener) for users who disabled SMS
-- [ ] Publish on Cafe Bazaar, Myket and F-Droid
+[Build and tests](#build) · [Roadmap][issues] · [Report a bug][feedback] with [fictional data only](CONTRIBUTING.md)
 
 ---
 
-<div dir="rtl">
+<div dir="rtl" lang="fa">
 
 ## فارسی
 
-«حساب» واریز و برداشت را از روی پیامک‌های بانک‌های ایرانی در اندروید ثبت می‌کند.
-مبلغ‌ها را به تومان نشان می‌دهد و تراکنش‌ها را بر اساس ماه شمسی گروه‌بندی می‌کند.
+«حساب» واریز و برداشت را از روی پیامک‌های بانکی ایران ثبت می‌کند، مبلغ‌ها را به تومان نشان می‌دهد و برای هر ماه شمسی گزارش می‌سازد. رابط «حساب» فارسی است. پیامک‌ها روی گوشی بررسی می‌شوند و برنامه مجوز اینترنت ندارد.
 
-بدون دادن مجوز پیامک می‌توانید «حساب» را در [حالت نمونه](docs/screenshots/9-demo.png) امتحان کنید. این دفتر موقت است. تراکنش‌ها و تغییراتش با خروج پاک می‌شوند و وارد گزارش‌ها یا پشتیبان شما نمی‌شوند. اطلاعات ذخیره‌شده در نسخه‌های قبلی دست نمی‌خورند.
+**نصب روی اندروید ۸ و بالاتر.** از بخش **Assets** در [آخرین انتشار][download]، فایل امضاشدهٔ APK را بگیرید، نه فایل‌های Source code. پیش از به‌روزرسانی از تنظیمات پشتیبان بگیرید.
 
-اگر تازه برنامه را نصب کرده‌اید، با خروج از نمونه وارد [دفتر خالی خودتان](docs/screenshots/8-empty-ledger.png) می‌شوید. در تنظیمات می‌توانید پیش از خواندن پیامک‌ها، پشتیبان را برگردانید.
+**امتحان بدون دسترسی به پیامک.** در [صفحهٔ شروع][start]، «ادامه با دادهٔ نمونه، بدون مجوز» را بزنید. [حالت نمونه][demo] دفتر جداگانه‌ای دارد. با خروج، تراکنش‌ها و تغییرات نمونه پاک می‌شوند و وارد گزارش‌ها و پشتیبان شما نمی‌شوند. اگر تازه برنامه را نصب کرده‌اید، با خروج از نمونه به [دفتر خالی][empty] می‌رسید. از تنظیمات می‌توانید پیش از وارد کردن پیامک‌ها پشتیبان را برگردانید.
 
-مثلاً خرید فرضی ۱۲۵٬۰۰۴ ریالی به‌صورت ۱۲٬۵۰۰٫۴ تومان نمایش داده می‌شود.
-برای دیدن مبلغ دقیق، کارت موجودی را لمس کنید. در تراکنش‌ها برای جست‌وجوی دقیق،
-«۱۲٬۵۰۰٫۴ تومان» یا «۱۲۵٬۰۰۴ ریال» را وارد کنید. جست‌وجو با رقم‌های فارسی، عربی و لاتین کار می‌کند.
-با وارد کردن رقم‌ها بدون واحد می‌توانید بخشی از عدد را هم پیدا کنید. پاک‌کردن عبارت، فیلتر واریز یا برداشت را تغییر نمی‌دهد.
-[آزمون واحد پول و تقویم شمسی](app/src/test/java/io/github/abolfazlrwm/hesab/domain/DomainTest.kt) · [بررسی مجوزهای فایل نصب‌شدنی](.github/workflows/ci.yml)
+### از خرید تا گزارش ماهانه
 
-### دسترسی به پیامک
+پیامک‌های داخل تصویرها ساختگی‌اند. خرید **۳٬۴۰۰٬۰۰۰ ریالی** را در برنامه به‌صورت **۳۴۰٬۰۰۰ تومان** می‌بینید.
 
-با اجازهٔ شما، «حساب» متن، فرستنده و زمان همهٔ پیامک‌های صندوق ورودی را می‌خواند (`READ_SMS`)
-و هر پیامک جدید را هنگام دریافت بررسی می‌کند (`RECEIVE_SMS`). این دسترسی شامل پیامک‌های شخصی هم می‌شود.
+- [تراکنش‌ها][search] — «۳۴۰٬۰۰۰ تومان» یا «۳٬۴۰۰٬۰۰۰ ریال» را جست‌وجو کنید. با نام بانک، دسته یا یادداشت هم می‌توانید جست‌وجو کنید و فقط واریزها یا برداشت‌ها را ببینید.
+- [جزئیات خرید][detail] — متن پیامک را ببینید، یادداشت بنویسید یا دسته را عوض کنید. اگر جهت انتقال و چهار رقم آخر حساب طرف مقابل یکی باشد، می‌توانید همان دسته را برای انتقال‌های قبلی و بعدی هم انتخاب کنید.
+- [گزارش ماهانه][report] — جمع هر دسته را ببینید. [خانه][home] واریز، هزینه، خالص، کارمزد و آخرین مانده‌های اعلام‌شده را نشان می‌دهد. برای دیدن مبلغ دقیق، مانده را لمس کنید.
 
-فقط پیامک‌هایی ذخیره می‌شوند که برنامه در آن‌ها تراکنش یا اعلام موجودی از فرستندهٔ بانکی تأییدشده تشخیص دهد.
-متن کامل این پیامک‌ها، فرستنده و زمانشان ذخیره می‌شود. پیامک‌های دیگر ذخیره نمی‌شوند.
-بررسی روی گوشی انجام می‌شود و «حساب» مجوز اینترنت ندارد. جزئیات پشتیبان و حذف داده‌ها در [سیاست حریم خصوصی](PRIVACY.md) آمده است.
+### کدام پیامک‌ها ذخیره می‌شوند؟
 
-[پیش از درخواست دسترسی](docs/screenshots/1-onboarding.png) · [پس از رد دسترسی](docs/screenshots/7-onboarding-denied.png) · [تنظیمات](docs/screenshots/6-settings.png)
+با اجازهٔ شما، «حساب» هنگام وارد کردن پیامک‌ها متن، فرستنده و زمان **همهٔ پیامک‌های صندوق ورودی** را می‌خواند (`READ_SMS`) و هر پیامک جدید را هنگام دریافت بررسی می‌کند (`RECEIVE_SMS`). این دسترسی شامل پیامک‌های شخصی هم می‌شود.
 
-### امکانات
+فقط پیامک‌هایی که برنامه به‌عنوان تراکنش یا اعلام موجودی از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، با متن کامل، فرستنده و زمان ذخیره می‌شوند. پیامک‌های دیگر ذخیره نمی‌شوند. پس از [رد دسترسی][denied] هم می‌توانید از حالت نمونه استفاده کنید.
 
-- **خانه:** واریز، هزینه، خالص و کارمزد ماه، آخرین مانده‌ها و تراکنش‌های اخیر.
-- **تراکنش‌ها:** جست‌وجو بر اساس بانک، دسته، مبلغ یا یادداشت و فیلتر واریز یا برداشت.
-- **دسته‌بندی:** می‌توانید دستهٔ تراکنش‌های قبلی و بعدی را هم تغییر دهید، اگر جهت تراکنش و چهار رقم آخر حساب طرف مقابل یکی باشد.
-- **گزارش:** تفکیک ماهانه بر اساس دسته.
-- **پشتیبان:** ذخیره و بازیابی با رمز خودتان (`PBKDF2-HMAC-SHA256` با ۲۱۰٬۰۰۰ تکرار و `AES-256-GCM`).
+در [تنظیمات][settings] محل ذخیرهٔ پشتیبان رمزدار را خودتان انتخاب می‌کنید. این فایل پیامک‌های ذخیره‌شده، یادداشت‌ها و قواعد دسته‌بندی را هم دارد. اگر تراکنشی از قبل ثبت شده باشد، «حساب» می‌تواند یادداشت و دستهٔ جاافتاده را از پشتیبان برگرداند و ویرایش‌های شما را نگه دارد. [حریم خصوصی و حذف داده‌ها](PRIVACY.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
 
-[ساخت از روی کد](#build) · [تاریخچهٔ انتشار](https://github.com/Abolfazlrwm/hesab/releases) · [سیاست حریم خصوصی](PRIVACY.md)
-
-### ساخت و آزمون
-
-برنامه با Kotlin ۲.۱، Compose، Material 3، Navigation، ViewModel و StateFlow ساخته شده است. پس از تحلیل پیامک با [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir) و بررسی فرستنده، اطلاعات با Room ذخیره می‌شوند. برای پشتیبان از kotlinx.serialization استفاده می‌شود.
-
-در CI تست‌های واحد، آزمون‌های Room با Robolectric و تصویربرداری با Roborazzi اجرا می‌شوند. برای ساخت به JDK ۱۷ و Android SDK ۳۵ نیاز دارید. [دستورهای ساخت](#build) و [راهنمای انتشار نسخهٔ امضاشده](docs/RELEASING.md) در همین مخزن هستند.
-
-اگر پیامکی درست تشخیص داده نمی‌شود، یک نمونهٔ ساختگی با همان قالب را در [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir) گزارش کنید.
-
-### برنامه‌های بعدی
-
-بودجهٔ ماهانهٔ هر دسته، تشخیص انتقال بین حساب‌های خودتان، شناسایی فروشنده، قفل بیومتریک، ویجت، خواندن اعلان‌های بلوبانک و انتشار در کافه‌بازار، مایکت و F-Droid در [نقشهٔ راه](#roadmap) آمده‌اند.
+[ساخت و آزمون](#build) · [نقشهٔ راه][issues] · [گزارش خطا][feedback] فقط با [اطلاعات ساختگی](CONTRIBUTING.md)
 
 </div>
 
-## License
+## Build
 
-[MIT](LICENSE) © Abolfazl Ranjbaran · Vazirmatn font: [SIL OFL 1.1](docs/VAZIRMATN-OFL.txt)
+[![CI on main](https://github.com/Abolfazlrwm/hesab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Abolfazlrwm/hesab/actions/workflows/ci.yml) &nbsp; JDK 17 · Android SDK 35 · [Contributing](CONTRIBUTING.md) · [Signed releases](docs/RELEASING.md)
+
+```sh
+./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew recordRoborazziDebug
+```
+
+Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir)
+
+[CI][ci] runs JVM and Robolectric tests, lint and [Roborazzi][shots] with [fictional SMS][samples]. It checks that neither the debug nor the release APK requests `INTERNET` or `ACCESS_NETWORK_STATE`.
+
+<div dir="rtl" lang="fa">
+
+برای ساخت با دستورهای بالا به JDK ۱۷ و Android SDK ۳۵ نیاز دارید. در [CI][ci] آزمون‌های JVM و Robolectric و بررسی lint اجرا می‌شوند. [Roborazzi][shots] تصویرها را با [پیامک‌های نمونه][samples] می‌سازد. هر دو نسخهٔ دیباگ و ریلیز بررسی می‌شوند تا هیچ‌کدام مجوز `INTERNET` یا `ACCESS_NETWORK_STATE` نداشته باشند. [مشارکت](CONTRIBUTING.md) · [انتشار نسخهٔ امضاشده](docs/RELEASING.md)
+
+</div>
+
+[MIT](LICENSE) © Abolfazl Ranjbaran · Vazirmatn: [SIL Open Font License 1.1](docs/VAZIRMATN-OFL.txt)
+
+[download]: https://github.com/Abolfazlrwm/hesab/releases/latest
+[issues]: https://github.com/Abolfazlrwm/hesab/issues
+[feedback]: https://github.com/Abolfazlrwm/hesab/issues/new/choose
+[start]: docs/screenshots/1-onboarding.png
+[home]: docs/screenshots/2-home.png
+[search]: docs/screenshots/3-transactions.png
+[detail]: docs/screenshots/4-detail.png
+[report]: docs/screenshots/5-reports.png
+[settings]: docs/screenshots/6-settings.png
+[denied]: docs/screenshots/7-onboarding-denied.png
+[empty]: docs/screenshots/8-empty-ledger.png
+[demo]: docs/screenshots/9-demo.png
+[ci]: .github/workflows/ci.yml
+[shots]: app/src/test/java/io/github/abolfazlrwm/hesab/ui/ScreenshotTest.kt
+[samples]: app/src/main/java/io/github/abolfazlrwm/hesab/sms/DemoData.kt

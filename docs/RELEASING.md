@@ -1,26 +1,26 @@
-# Releasing
+# Publish a signed Android release
 
-1. Create an upload keystore **once** and keep it safe (losing it means users cannot update):
-   ```bash
-   keytool -genkeypair -v -keystore hesab-release.jks -alias hesab -keyalg RSA -keysize 4096 -validity 10000
-   ```
-2. Add repository secrets (Settings → Secrets and variables → Actions), or with the GitHub CLI:
-   ```bash
-   base64 -w0 hesab-release.jks | gh secret set HESAB_KEYSTORE_BASE64
-   gh secret set HESAB_KEYSTORE_PASSWORD
-   gh secret set HESAB_KEY_ALIAS --body hesab
-   gh secret set HESAB_KEY_PASSWORD
-   ```
-3. Bump `versionCode` / `versionName` in `app/build.gradle.kts`, move *Unreleased* in `CHANGELOG.md` to the new version.
-4. Tag and push: `git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0`.
-   The *Release* workflow tests, builds, signs, verifies (signature + no network permission) and publishes
-   `hesab-v0.1.0.apk` with `SHA256SUMS.txt`.
+[GitHub Releases](https://github.com/Abolfazlrwm/hesab/releases) is the download channel. Pushing a version tag triggers the [Release workflow](../.github/workflows/release.yml); it does not submit the app to a store.
 
-For a local signed build, create a git-ignored `keystore.properties` in the repo root:
+## Prepare the release pull request
 
-```properties
-storeFile=/absolute/path/hesab-release.jks
-storePassword=...
-keyAlias=hesab
-keyPassword=...
+1. Compare `main` with the last published tag. In [the Android build](../app/build.gradle.kts), increment `versionCode` by one and set `versionName` to the new version without the leading `v`. The workflow checks the name, not the previous version code.
+2. Move the [unreleased changes](../CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`. Keep an empty **Unreleased** heading and update the comparison and release links. The workflow copies the version section verbatim into the release notes. Check the Persian download link and English notes.
+3. Wait for [CI](../.github/workflows/ci.yml) and inspect the relevant screenshots. Record device testing separately, including anything still untested. Squash the pull request into `main`.
+
+## Tag the reviewed commit
+
+Use the existing signing identity for updates. The workflow reads the signing material from repository secrets. Keep a separate protected copy of the original key. Never put a keystore, password or local signing file in a commit, issue or build log.
+
+Replace `vX.Y.Z` and `MERGE_SHA` below. Verify that the commit is the reviewed squash merge on `main` and that the tag is unused. The push publishes the release if the workflow succeeds.
+
+```sh
+git tag -a vX.Y.Z -m "vX.Y.Z" MERGE_SHA
+git push origin refs/tags/vX.Y.Z
 ```
+
+## Check the published assets
+
+The workflow runs tests and lint, signs the APK, then checks its signature and rejects network permissions. It publishes `hesab-vX.Y.Z.apk` and `SHA256SUMS.txt`. Confirm that both are available on the [release page](https://github.com/Abolfazlrwm/hesab/releases/latest) and that the checksum names the right APK and matches its digest.
+
+If a runner fails before publication, check whether a release already exists before retrying the failed job. Never move an existing tag or replace an APK to ship a code change. Use a new version and a new version code.
