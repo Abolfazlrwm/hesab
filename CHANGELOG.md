@@ -4,15 +4,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+<div dir="rtl" lang="fa">
+
+[دریافت حساب برای اندروید ۸ و بالاتر](https://github.com/Abolfazlrwm/hesab/releases/download/v0.3.0/hesab-v0.3.0.apk) · [حریم خصوصی](https://github.com/Abolfazlrwm/hesab/blob/v0.3.0/PRIVACY.md)
+
+- بدون دسترسی به پیامک، برنامه را در یک دفتر موقت امتحان کنید. تراکنش‌های نمونه وارد گزارش‌ها و پشتیبان شما نمی‌شوند.
+- پیش از درخواست مجوز، برنامه توضیح می‌دهد کدام پیامک‌ها را می‌خواند و چه چیزی را نگه می‌دارد.
+- اگر پیش از بازیابی پشتیبان، پیامک‌ها را وارد کرده‌اید، یادداشت‌ها و دسته‌بندی‌های جاافتاده بدون جایگزینی ویرایش‌های شما برمی‌گردند.
+- اگر اندروید زمان ارسال پیامک را هم بدهد، خواندن دوبارهٔ صندوق همان تراکنش را دوبار ثبت نمی‌کند.
+- «حساب» علامت منفی مانده‌های قدیمی را با متن پیامک ذخیره‌شده تطبیق می‌دهد. این بررسی هنگام ارتقا و بازیابی پشتیبان انجام می‌شود.
+
+پیش از ارتقا از تنظیمات پشتیبان بگیرید. برای جلوگیری از حذف تراکنش‌های واقعی، ردیف‌های تکراری یا نمونهٔ نسخه‌های قبلی خودکار پاک نمی‌شوند.
+
+</div>
+
 ### Fixed
-- On first open after upgrading and when restoring a backup, Hesab checks saved bank messages for missing minus signs on overdrawn balances.
-- Inbox scans no longer count a live SMS twice when Android supplies its original send time as well as its receipt time.
-- Restoring after an inbox import now recovers missing notes and category corrections without replacing local edits or rules.
-- Opening the demo no longer adds sample entries to your ledger, reports or backups. Entries from earlier versions are unchanged.
+- Keep the demo in a temporary ledger, separate from personal reports and backups.
+- Restore missing notes and category corrections after an inbox import without replacing local edits or rules.
+- Match incoming SMS to inbox entries when Android provides both send and receipt times.
+- Recheck stored messages for missing minus signs on overdrawn balances after an upgrade and on backup restore.
 
 ### Changed
-- Onboarding and Settings now explain why Hesab reads the whole inbox and which messages it saves.
-- Parser updated to [bank-sms-ir 0.3.2](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2): an overdrawn account now shows a negative balance instead of a positive one, and impossible Esfand dates are rejected.
+- Explain which messages Hesab reads and saves before requesting SMS access and in Settings.
+- Update [bank-sms-ir to 0.3.2](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2) for signed balances and validation of Esfand dates.
+
+Back up your ledger in Settings before upgrading. Existing duplicates and sample entries are not deleted automatically.
 
 ## [0.2.0] - 2026-12-18
 
@@ -40,6 +58,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - No `INTERNET` / `ACCESS_NETWORK_STATE` permission — enforced in the manifest and verified on every CI build.
 - Android cloud backup and device-to-device transfer disabled for app data.
 
-[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.1.0
