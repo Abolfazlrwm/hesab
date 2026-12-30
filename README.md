@@ -18,7 +18,8 @@ It shows amounts in toman and groups transactions by Jalali month.
 
 </div>
 
-You can try Hesab with [sample data](docs/screenshots/overview.png) without granting SMS access.
+You can try Hesab without granting SMS access. Sample entries stay in the same ledger if you later import messages.
+
 For example, a fictional 125,004-rial purchase is shown as 12,500.4 toman.
 Tap a compact balance on Home to see every rial. On Transactions, paste `۱۲٬۵۰۰٫۴ تومان`
 or `125,004 ریال` for an exact match. Search accepts Persian, Arabic and Latin digits. Bare digits also match parts of a number.
@@ -34,6 +35,8 @@ and checks each new message as it arrives (`RECEIVE_SMS`). This includes persona
 Only recognized transactions and balance notices from verified bank senders are saved, including the full message,
 sender and time. Other messages are not stored. Processing stays on your phone. Hesab has no internet permission.
 See the [privacy policy](PRIVACY.md) for details about backups and deletion.
+
+[Before requesting access](docs/screenshots/1-onboarding.png) · [Access denied](docs/screenshots/7-onboarding-denied.png) · [Settings](docs/screenshots/6-settings.png)
 
 ## Features
 
@@ -100,7 +103,8 @@ Signed releases are produced by the *Release* workflow on version tags — see [
 «حساب» واریز و برداشت را از روی پیامک‌های بانک‌های ایرانی در اندروید ثبت می‌کند.
 مبلغ‌ها را به تومان نشان می‌دهد و تراکنش‌ها را بر اساس ماه شمسی گروه‌بندی می‌کند.
 
-بدون دادن مجوز پیامک می‌توانید برنامه را با [دادهٔ نمونه](docs/screenshots/overview.png) امتحان کنید.
+می‌توانید بدون دادن مجوز پیامک، برنامه را با دادهٔ نمونه امتحان کنید. اگر بعداً پیامک‌ها را وارد کنید، داده‌های نمونه کنار تراکنش‌های واقعی می‌مانند.
+
 مثلاً خرید فرضی ۱۲۵٬۰۰۴ ریالی به‌صورت ۱۲٬۵۰۰٫۴ تومان نمایش داده می‌شود.
 برای دیدن مبلغ دقیق، کارت موجودی را لمس کنید. در تراکنش‌ها برای جست‌وجوی دقیق،
 «۱۲٬۵۰۰٫۴ تومان» یا «۱۲۵٬۰۰۴ ریال» را وارد کنید. جست‌وجو با رقم‌های فارسی، عربی و لاتین کار می‌کند.
@@ -115,6 +119,8 @@ Signed releases are produced by the *Release* workflow on version tags — see [
 فقط پیامک‌هایی ذخیره می‌شوند که برنامه در آن‌ها تراکنش یا اعلام موجودی از فرستندهٔ بانکی تأییدشده تشخیص دهد.
 متن کامل این پیامک‌ها، فرستنده و زمانشان ذخیره می‌شود. پیامک‌های دیگر ذخیره نمی‌شوند.
 بررسی روی گوشی انجام می‌شود و «حساب» مجوز اینترنت ندارد. جزئیات پشتیبان و حذف داده‌ها در [سیاست حریم خصوصی](PRIVACY.md) آمده است.
+
+[پیش از درخواست دسترسی](docs/screenshots/1-onboarding.png) · [پس از رد دسترسی](docs/screenshots/7-onboarding-denied.png) · [تنظیمات](docs/screenshots/6-settings.png)
 
 ### امکانات
 
