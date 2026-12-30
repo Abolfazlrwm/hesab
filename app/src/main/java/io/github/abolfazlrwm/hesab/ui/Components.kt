@@ -138,7 +138,7 @@ fun ShareBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EmptyState(emoji: String, title: String, body: String, modifier: Modifier = Modifier) {
+fun EmptyState(emoji: String? = null, title: String, body: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -146,7 +146,7 @@ fun EmptyState(emoji: String, title: String, body: String, modifier: Modifier = 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(emoji, style = MaterialTheme.typography.displaySmall)
+        if (emoji != null) Text(emoji, style = MaterialTheme.typography.displaySmall)
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

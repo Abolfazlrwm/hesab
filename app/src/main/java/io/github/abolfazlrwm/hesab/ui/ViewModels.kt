@@ -4,11 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.data.AccountBalance
@@ -21,7 +17,6 @@ import io.github.abolfazlrwm.hesab.domain.LedgerQuery
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
-import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.SmsReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,7 +118,6 @@ class ReportsViewModel(repository: TransactionRepository) : ViewModel() {
 
 data class SettingsState(val busy: Boolean = false, val message: String? = null)
 
-/** Import, demo data, encrypted backup and deletion. Needs the application for content resolver access. */
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as HesabApp).container
     private val repository = container.repository
@@ -158,12 +152,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         "${messages.size.toString().toPersianDigits()} پیامک بررسی شد؛ ${added.toString().toPersianDigits()} تراکنش جدید ثبت شد."
     }
 
-    fun loadDemo(onDone: () -> Unit = {}) = launchTask {
-        val added = repository.ingest(DemoData.messages())
-        withContext(Dispatchers.Main) { onDone() }
-        "${added.toString().toPersianDigits()} تراکنش نمونه اضافه شد."
-    }
-
     fun exportBackup(uri: Uri, password: CharArray) = launchTask {
         val bytes = repository.exportBackup(password)
         withContext(Dispatchers.IO) {
@@ -187,16 +175,5 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun deleteAll() = launchTask {
         repository.deleteAll()
         "همه‌ی داده‌ها پاک شد."
-    }
-}
-
-object HesabViewModels {
-    private fun CreationExtras.app(): HesabApp = this[APPLICATION_KEY] as HesabApp
-
-    val Factory = viewModelFactory {
-        initializer { HomeViewModel(app().container.repository) }
-        initializer { TransactionsViewModel(app().container.repository) }
-        initializer { ReportsViewModel(app().container.repository) }
-        initializer { SettingsViewModel(app()) }
     }
 }

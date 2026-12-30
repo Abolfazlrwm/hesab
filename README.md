@@ -18,7 +18,7 @@ It shows amounts in toman and groups transactions by Jalali month.
 
 </div>
 
-You can try Hesab without granting SMS access. Sample entries stay in the same ledger if you later import messages.
+You can try Hesab without granting SMS access. The demo uses a temporary ledger. Its entries and edits disappear when you exit and never enter your reports or backups. Entries saved by older versions are left untouched.
 
 For example, a fictional 125,004-rial purchase is shown as 12,500.4 toman.
 Tap a compact balance on Home to see every rial. On Transactions, paste `۱۲٬۵۰۰٫۴ تومان`
@@ -103,7 +103,7 @@ Signed releases are produced by the *Release* workflow on version tags — see [
 «حساب» واریز و برداشت را از روی پیامک‌های بانک‌های ایرانی در اندروید ثبت می‌کند.
 مبلغ‌ها را به تومان نشان می‌دهد و تراکنش‌ها را بر اساس ماه شمسی گروه‌بندی می‌کند.
 
-می‌توانید بدون دادن مجوز پیامک، برنامه را با دادهٔ نمونه امتحان کنید. اگر بعداً پیامک‌ها را وارد کنید، داده‌های نمونه کنار تراکنش‌های واقعی می‌مانند.
+بدون دادن مجوز پیامک می‌توانید «حساب» را با یک دفتر موقت امتحان کنید. تراکنش‌ها و تغییرات نمونه با خروج از نمونه پاک می‌شوند و وارد گزارش‌ها یا پشتیبان شما نمی‌شوند. اطلاعات ذخیره‌شده در نسخه‌های قبلی دست نمی‌خورند.
 
 مثلاً خرید فرضی ۱۲۵٬۰۰۴ ریالی به‌صورت ۱۲٬۵۰۰٫۴ تومان نمایش داده می‌شود.
 برای دیدن مبلغ دقیق، کارت موجودی را لمس کنید. در تراکنش‌ها برای جست‌وجوی دقیق،

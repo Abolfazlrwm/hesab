@@ -1,9 +1,12 @@
 package io.github.abolfazlrwm.hesab
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Home
@@ -16,8 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -28,7 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import io.github.abolfazlrwm.hesab.data.Settings
+import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsRoute
@@ -41,9 +42,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val settings = (application as HesabApp).container.settings
+        val container = (application as HesabApp).container
         setContent {
-            HesabTheme { HesabRoot(settings) }
+            HesabTheme {
+                HesabRoot(container) { startActivity(Intent(this, DemoActivity::class.java)) }
+            }
         }
     }
 }
@@ -55,21 +58,27 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 }
 
 @Composable
-fun HesabRoot(settings: Settings) {
-    val onboarded by settings.isOnboarded.collectAsStateWithLifecycle()
-    if (!onboarded) {
-        OnboardingRoute(onDone = { settings.setOnboarded(true) })
+fun HesabRoot(container: AppContainer, onOpenDemo: () -> Unit) {
+    val onboarded by container.settings.isOnboarded.collectAsStateWithLifecycle()
+    if (onboarded) {
+        LedgerNavigation(container.repository) { onBack ->
+            SettingsRoute(onBack = onBack, onOpenDemo = onOpenDemo)
+        }
     } else {
-        MainNavigation()
+        OnboardingRoute(onDone = { container.settings.setOnboarded(true) }, onOpenDemo = onOpenDemo)
     }
 }
 
 @Composable
-private fun MainNavigation() {
+internal fun LedgerNavigation(
+    repository: TransactionRepository,
+    settings: (@Composable (onBack: () -> Unit) -> Unit)? = null,
+) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val showBar = Tab.entries.any { it.route == currentRoute }
+    val openSettings: () -> Unit = { nav.navigate("settings") }
     Scaffold(
         bottomBar = {
             if (showBar) {
@@ -93,19 +102,28 @@ private fun MainNavigation() {
         ) {
             composable(Tab.HOME.route) {
                 HomeRoute(
+                    repository = repository,
                     onOpenTransaction = { nav.navigate("transaction/$it") },
-                    onOpenSettings = { nav.navigate("settings") },
+                    onOpenSettings = if (settings == null) null else openSettings,
                     onSeeAll = { nav.switchTab(Tab.TRANSACTIONS.route) },
                 )
             }
-            composable(Tab.TRANSACTIONS.route) { TransactionsRoute(onOpenTransaction = { nav.navigate("transaction/$it") }) }
-            composable(Tab.REPORTS.route) { ReportsRoute() }
-            composable("settings") { SettingsRoute(onBack = { nav.popBackStack() }) }
+            composable(Tab.TRANSACTIONS.route) {
+                TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") })
+            }
+            composable(Tab.REPORTS.route) { ReportsRoute(repository) }
+            if (settings != null) {
+                composable("settings") { settings { nav.popBackStack() } }
+            }
             composable(
                 route = "transaction/{id}",
                 arguments = listOf(navArgument("id") { type = NavType.LongType }),
             ) { entry ->
-                TransactionDetailRoute(id = entry.arguments?.getLong("id") ?: 0L, onBack = { nav.popBackStack() })
+                TransactionDetailRoute(
+                    repository = repository,
+                    id = requireNotNull(entry.arguments).getLong("id"),
+                    onBack = { nav.popBackStack() },
+                )
             }
         }
     }

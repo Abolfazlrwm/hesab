@@ -15,6 +15,6 @@ abstract class HesabDatabase : RoomDatabase() {
             Room.databaseBuilder(context, HesabDatabase::class.java, "hesab.db").build()
 
         fun inMemory(context: Context): HesabDatabase =
-            Room.inMemoryDatabaseBuilder(context, HesabDatabase::class.java).allowMainThreadQueries().build()
+            Room.inMemoryDatabaseBuilder(context, HesabDatabase::class.java).build()
     }
 }

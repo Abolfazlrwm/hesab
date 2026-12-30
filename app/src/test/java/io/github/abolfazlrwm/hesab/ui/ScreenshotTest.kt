@@ -4,13 +4,19 @@ import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.abolfazlrwm.hesab.DemoFrame
+import io.github.abolfazlrwm.hesab.DemoRoute
 import io.github.abolfazlrwm.hesab.HesabApp
+import io.github.abolfazlrwm.hesab.HesabRoot
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.latestBalances
@@ -25,6 +31,7 @@ import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,5 +111,47 @@ class ScreenshotTest {
 
     @Test
     @Config(application = HesabApp::class)
-    fun settings() = shot("6-settings") { SettingsRoute(onBack = {}) }
+    fun settings() {
+        var opened = false
+        shot("6-settings") { SettingsRoute(onBack = {}, onOpenDemo = { opened = true }) }
+        compose.onNodeWithText("دیدن داده‌های نمونه").performClick()
+        compose.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test
+    @Config(application = HesabApp::class)
+    fun firstDemoLeavesBackupRestoreAccessibleWithoutSms() {
+        val app = ApplicationProvider.getApplicationContext<HesabApp>()
+        var opened = false
+        compose.setContent { HesabTheme { HesabRoot(app.container) { opened = true } } }
+        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
+        compose.runOnIdle { assertTrue(opened) }
+        compose.onNodeWithContentDescription("تنظیمات").performClick()
+        compose.onNodeWithText("بازگردانی پشتیبان").assertIsDisplayed()
+    }
+
+    @Test
+    fun demoNavigationWorksWithoutTheApplicationLedger() {
+        compose.setContent { HesabTheme { DemoRoute(onExit = {}) } }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText("موجودی حساب‌ها").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("تنظیمات").assertDoesNotExist()
+        compose.onNodeWithText("تراکنش‌ها").performClick()
+        compose.onNodeWithText("جست‌وجوی تراکنش‌ها").assertIsDisplayed()
+        compose.onNodeWithText("خروج از نمونه").assertIsDisplayed()
+    }
+
+    @Test
+    fun exitDemo() {
+        var exited = false
+        shot("9-demo") {
+            DemoFrame(onExit = { exited = true }) {
+                val home = HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true)
+                HomeScreen(home, onOpenTransaction = {}, onOpenSettings = null, onSeeAll = {})
+            }
+        }
+        compose.onNodeWithText("خروج از نمونه").performClick()
+        compose.runOnIdle { assertTrue(exited) }
+    }
 }

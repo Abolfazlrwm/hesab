@@ -1,8 +1,13 @@
 package io.github.abolfazlrwm.hesab.data
 
 import android.app.Application
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.abolfazlrwm.hesab.DemoStatus
+import io.github.abolfazlrwm.hesab.DemoViewModel
+import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.sms.DemoData
@@ -32,6 +37,12 @@ class DatabaseTest {
     @After
     fun tearDown() = database.close()
 
+    private suspend fun ViewModelProvider.openDemo(): TransactionRepository {
+        val model = this[DemoViewModel::class.java]
+        assertEquals(DemoStatus.READY, model.status.first { it != DemoStatus.LOADING })
+        return model.repository
+    }
+
     @Test
     fun mixedInboxKeepsOnlyTheRecognizedBankMessage() = runTest {
         val bank = DemoData.messages().first()
@@ -55,6 +66,62 @@ class DatabaseTest {
         assertEquals(messages.size, first)
         assertEquals(0, second)
         assertEquals(messages.size, repository.count())
+    }
+
+    @Test
+    @Config(application = HesabApp::class)
+    fun demoEditsStayOutOfIncomingMessagesAndBackups() = runTest {
+        val app = ApplicationProvider.getApplicationContext<HesabApp>()
+        val live = app.container.repository
+        val factory = ViewModelProvider.AndroidViewModelFactory(app)
+        val store = ViewModelStore()
+        val (first, incoming) = DemoData.messages(1_765_000_000_000L)
+        live.ingest(listOf(first))
+        val original = live.observeAll().first().single()
+        live.setNote(original.id, "یادداشت شخصی")
+        try {
+            val demo = ViewModelProvider(store, factory).openDemo()
+            val rows = demo.observeAll().first()
+            assertEquals(DemoData.messages().size, rows.size)
+            assertTrue(rows.none { it.smsHash == original.smsHash })
+            demo.setNote(original.id, "یادداشت نمونه")
+            assertEquals("یادداشت نمونه", demo.observe(original.id).first()?.note)
+            live.ingest(listOf(incoming))
+            assertEquals(rows.size, demo.count())
+            assertEquals(2, live.count())
+
+            val passphrase = "sample passphrase".toCharArray()
+            val backup = live.exportBackup(passphrase)
+            assertEquals(2, repository.importBackup(backup, passphrase))
+            val restored = repository.observeAll().first()
+            assertEquals(incoming.timestamp, restored.first().timestamp)
+            assertEquals("یادداشت شخصی", restored.single { it.smsHash == original.smsHash }.note)
+            assertTrue(restored.none { it.note == "یادداشت نمونه" })
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
+    fun closingAndReopeningTheDemoStartsWithFreshRows() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val factory = ViewModelProvider.AndroidViewModelFactory(app)
+        val store = ViewModelStore()
+        val provider = ViewModelProvider(store, factory)
+        try {
+            val demo = provider.openDemo()
+            val row = demo.observeAll().first().first()
+            demo.setNote(row.id, "موقت")
+            val retained = provider.openDemo()
+            assertEquals("موقت", retained.observe(row.id).first()?.note)
+            store.clear()
+
+            val reopened = provider.openDemo()
+            assertEquals(DemoData.messages().size, reopened.count())
+            assertTrue(reopened.observeAll().first().all { it.note.isEmpty() })
+        } finally {
+            store.clear()
+        }
     }
 
     @Test

@@ -26,18 +26,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.DirectionFilter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
-import io.github.abolfazlrwm.hesab.ui.HesabViewModels
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
 import io.github.abolfazlrwm.hesab.ui.TransactionsState
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 
 @Composable
-fun TransactionsRoute(onOpenTransaction: (Long) -> Unit) {
-    val viewModel: TransactionsViewModel = viewModel(factory = HesabViewModels.Factory)
+fun TransactionsRoute(repository: TransactionRepository, onOpenTransaction: (Long) -> Unit) {
+    val viewModel = viewModel { TransactionsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     TransactionsScreen(state, viewModel::setQuery, viewModel::setFilter, onOpenTransaction)
 }
