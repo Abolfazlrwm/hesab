@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,7 @@ import io.github.abolfazlrwm.hesab.ui.HomeState
 import io.github.abolfazlrwm.hesab.ui.HomeViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
+import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
@@ -59,7 +61,8 @@ fun HomeRoute(
 ) {
     val viewModel = viewModel { HomeViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll)
+    val receivesSms = rememberReceivesSms()
+    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, smsOff = !receivesSms)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +72,7 @@ fun HomeScreen(
     onOpenTransaction: (Long) -> Unit,
     onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
+    smsOff: Boolean = false,
 ) {
     Scaffold(
         topBar = {
@@ -83,6 +87,10 @@ fun HomeScreen(
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+            // The demo has no settings and never waits for real messages.
+            if (smsOff && onOpenSettings != null && state.recent.isNotEmpty()) {
+                item { SmsOffNotice(onOpenSettings) }
+            }
             item { MonthCard(state) }
             if (state.balances.isNotEmpty()) {
                 item { SectionTitle("موجودی حساب‌ها") }
@@ -98,11 +106,35 @@ fun HomeScreen(
                 item {
                     EmptyState(
                         title = "هنوز تراکنشی نیست",
-                        body = "در تنظیمات می‌توانید پیامک‌ها را وارد کنید یا پشتیبان را برگردانید.",
+                        body = if (smsOff) {
+                            "در تنظیمات می‌توانید پیامک‌ها را وارد کنید یا پشتیبان را برگردانید."
+                        } else {
+                            "با رسیدن پیامک بانک، تراکنش خودکار ثبت می‌شود. برای بررسی پیامک‌های قبلی یا بازگردانی پشتیبان به تنظیمات بروید."
+                        },
                     )
                 }
             }
             items(state.recent, key = { it.id }) { row -> TransactionRow(row) { onOpenTransaction(row.id) } }
+        }
+    }
+}
+
+@Composable
+private fun SmsOffNotice(onOpenSettings: () -> Unit) {
+    AppCard {
+        Column {
+            Text(
+                "ثبت خودکار خاموش است",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "پیامک‌های جدید به «حساب» نمی‌رسند و ارقام این صفحه ممکن است قدیمی باشند. از تنظیمات، دسترسی به پیامک را فعال کنید.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text("رفتن به تنظیمات") }
         }
     }
 }

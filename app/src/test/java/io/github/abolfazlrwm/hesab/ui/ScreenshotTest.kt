@@ -24,6 +24,7 @@ import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import io.github.abolfazlrwm.hesab.ui.home.HomeScreen
+import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
@@ -66,8 +67,9 @@ class ScreenshotTest {
         shot("1-onboarding") {
             OnboardingScreen(
                 busy = false,
-                denied = false,
-                onGrant = { requests++ },
+                problem = null,
+                onAsk = { requests++ },
+                onOpenAppInfo = {},
                 onDemo = { demoStarts++ },
             )
         }
@@ -83,7 +85,24 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun smsPermissionDenied() = shot("7-onboarding-denied", darkTheme = false) {
-        OnboardingScreen(busy = false, denied = true, onGrant = {}, onDemo = {})
+        OnboardingScreen(busy = false, problem = OnboardingProblem.DENIED, onAsk = {}, onOpenAppInfo = {}, onDemo = {})
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun blockedAccessShowsBothActionsOnASmallPhone() {
+        shot("10-onboarding-blocked", darkTheme = false) {
+            OnboardingScreen(
+                busy = false,
+                problem = OnboardingProblem.BLOCKED,
+                onAsk = {},
+                onOpenAppInfo = {},
+                onDemo = {},
+                blockedHelp = smsBlockedHelp(sdk = 35),
+            )
+        }
+        compose.onNodeWithText("باز کردن اطلاعات برنامه").assertIsDisplayed()
+        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -93,7 +112,23 @@ class ScreenshotTest {
 
     @Test
     fun emptyLedger() = shot("8-empty-ledger") {
-        HomeScreen(HomeState(month, loaded = true), {}, {}, {})
+        HomeScreen(HomeState(month, loaded = true), {}, {}, {}, smsOff = true)
+    }
+
+    @Test
+    fun homeOpensSettingsWhenNewMessagesAreNotRecorded() {
+        var opened = false
+        shot("11-home-sms-off") {
+            HomeScreen(
+                HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true),
+                onOpenTransaction = {},
+                onOpenSettings = { opened = true },
+                onSeeAll = {},
+                smsOff = true,
+            )
+        }
+        compose.onNodeWithText("رفتن به تنظیمات").performClick()
+        compose.runOnIdle { assertTrue(opened) }
     }
 
     @Test

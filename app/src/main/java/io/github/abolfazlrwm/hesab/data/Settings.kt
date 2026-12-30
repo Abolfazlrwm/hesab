@@ -17,17 +17,12 @@ class Settings(context: Context) {
         onboarded.value = value
     }
 
-    var lastInboxImport: Long
-        get() = prefs.getLong(KEY_LAST_IMPORT, 0L)
-        set(value) = prefs.edit().putLong(KEY_LAST_IMPORT, value).apply()
-
     internal var checkedOverdrafts: Boolean
         get() = prefs.getBoolean(KEY_OVERDRAFTS_CHECKED, false)
         set(value) = prefs.edit().putBoolean(KEY_OVERDRAFTS_CHECKED, value).apply()
 
     private companion object {
         const val KEY_ONBOARDED = "onboarded"
-        const val KEY_LAST_IMPORT = "last_inbox_import"
         const val KEY_OVERDRAFTS_CHECKED = "overdrafts_checked"
     }
 }

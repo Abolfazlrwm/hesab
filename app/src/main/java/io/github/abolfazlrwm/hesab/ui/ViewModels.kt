@@ -136,7 +136,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun consumeMessage() = _state.update { it.copy(message = null) }
 
-    private fun launchTask(block: suspend () -> String) {
+    private fun launchTask(failure: String? = null, block: suspend () -> String) {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
@@ -147,17 +147,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             } catch (error: BackupCrypto.NotABackupException) {
                 "این فایل پشتیبان «حساب» نیست."
             } catch (error: Exception) {
-                "خطا: ${error.message ?: error::class.simpleName}"
+                failure ?: "خطا: ${error.message ?: error::class.simpleName}"
             }
             _state.update { SettingsState(busy = false, message = message) }
         }
     }
 
     /** Reads the whole SMS inbox; only verified bank senders are kept. Requires READ_SMS. */
-    fun importInbox(onDone: () -> Unit = {}) = launchTask {
+    fun importInbox(onDone: () -> Unit = {}) = launchTask("خواندن پیامک‌ها انجام نشد و چیزی ثبت نشد. دوباره تلاش کنید.") {
         val messages = withContext(Dispatchers.IO) { SmsReader.readInbox(getApplication()) }
         val added = repository.ingest(messages)
-        container.settings.lastInboxImport = System.currentTimeMillis()
         withContext(Dispatchers.Main) { onDone() }
         "${messages.size.toString().toPersianDigits()} پیامک بررسی شد؛ ${added.toString().toPersianDigits()} تراکنش جدید ثبت شد."
     }

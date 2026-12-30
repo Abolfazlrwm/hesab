@@ -1,8 +1,5 @@
 package io.github.abolfazlrwm.hesab.ui.onboarding
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,12 +19,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,23 +35,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
+import io.github.abolfazlrwm.hesab.ui.SmsAccess
+import io.github.abolfazlrwm.hesab.ui.rememberSmsAccessRequest
+import io.github.abolfazlrwm.hesab.ui.smsBlockedHelp
+
+enum class OnboardingProblem { DENIED, BLOCKED, IMPORT_FAILED }
 
 @Composable
 fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
     val viewModel: SettingsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var denied by remember { mutableStateOf(false) }
-    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[Manifest.permission.READ_SMS] == true) {
-            viewModel.importInbox(onDone)
-        } else {
-            denied = true
-        }
+    var lastAnswer by rememberSaveable { mutableStateOf<SmsAccess?>(null) }
+    val smsAccess = rememberSmsAccessRequest { answer ->
+        lastAnswer = answer
+        if (answer == SmsAccess.GRANTED) viewModel.importInbox(onDone)
     }
     OnboardingScreen(
         busy = state.busy,
-        denied = denied,
-        onGrant = { permissions.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)) },
+        problem = when {
+            lastAnswer == SmsAccess.DENIED -> OnboardingProblem.DENIED
+            lastAnswer == SmsAccess.BLOCKED -> OnboardingProblem.BLOCKED
+            // A successful import leaves this screen, so a message that is still here reports a failure.
+            state.message != null -> OnboardingProblem.IMPORT_FAILED
+            else -> null
+        },
+        onAsk = smsAccess.ask,
+        onOpenAppInfo = smsAccess.openAppInfo,
         onDemo = {
             onOpenDemo()
             onDone()
@@ -60,7 +69,14 @@ fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
 }
 
 @Composable
-fun OnboardingScreen(busy: Boolean, denied: Boolean, onGrant: () -> Unit, onDemo: () -> Unit) {
+fun OnboardingScreen(
+    busy: Boolean,
+    problem: OnboardingProblem?,
+    onAsk: () -> Unit,
+    onOpenAppInfo: () -> Unit,
+    onDemo: () -> Unit,
+    blockedHelp: String = smsBlockedHelp(),
+) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier
@@ -75,6 +91,11 @@ fun OnboardingScreen(busy: Boolean, denied: Boolean, onGrant: () -> Unit, onDemo
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
             )
+            // Once something has gone wrong, the next step has to be visible without scrolling on a small phone.
+            if (problem != null) {
+                ProblemExplanation(problem, blockedHelp)
+                OnboardingActions(busy, problem, onAsk, onOpenAppInfo, onDemo)
+            }
             SmsExplanation("چرا دسترسی به پیامک لازم است؟", stringResource(R.string.sms_access_scope))
             SmsExplanation("چه چیزی ذخیره می‌شود؟", stringResource(R.string.sms_retention))
             Text(
@@ -82,36 +103,72 @@ fun OnboardingScreen(busy: Boolean, denied: Boolean, onGrant: () -> Unit, onDemo
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (denied) {
-                Text(
-                    "اجازهٔ خواندن پیامک داده نشد. می‌توانید با دادهٔ نمونه ادامه دهید.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val button = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                Button(onClick = onGrant, enabled = !busy, modifier = button) {
-                    if (busy) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text(if (denied) "درخواست دوبارهٔ دسترسی" else "درخواست دسترسی به پیامک‌ها")
-                    }
-                }
-                OutlinedButton(onClick = onDemo, enabled = !busy, modifier = button) {
-                    Text("ادامه با دادهٔ نمونه، بدون مجوز")
-                }
-            }
+            if (problem == null) OnboardingActions(busy, null, onAsk, onOpenAppInfo, onDemo)
         }
     }
 }
 
 @Composable
-private fun SmsExplanation(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun OnboardingActions(
+    busy: Boolean,
+    problem: OnboardingProblem?,
+    onAsk: () -> Unit,
+    onOpenAppInfo: () -> Unit,
+    onDemo: () -> Unit,
+) {
+    val button = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = if (problem == OnboardingProblem.BLOCKED) onOpenAppInfo else onAsk,
+            enabled = !busy,
+            modifier = button,
+        ) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Text(
+                    when (problem) {
+                        OnboardingProblem.DENIED -> "درخواست دوبارهٔ دسترسی"
+                        OnboardingProblem.BLOCKED -> "باز کردن اطلاعات برنامه"
+                        OnboardingProblem.IMPORT_FAILED -> "تلاش دوباره"
+                        null -> "درخواست دسترسی به پیامک‌ها"
+                    },
+                )
+            }
+        }
+        OutlinedButton(onClick = onDemo, enabled = !busy, modifier = button) {
+            Text("ادامه با دادهٔ نمونه، بدون مجوز")
+        }
+    }
+}
+
+@Composable
+private fun ProblemExplanation(problem: OnboardingProblem, blockedHelp: String) {
+    val title = when (problem) {
+        OnboardingProblem.DENIED -> "اجازهٔ پیامک داده نشد"
+        OnboardingProblem.BLOCKED -> stringResource(R.string.sms_blocked_title)
+        OnboardingProblem.IMPORT_FAILED -> "خواندن پیامک‌ها انجام نشد"
+    }
+    val body = when (problem) {
+        OnboardingProblem.DENIED -> "می‌توانید دوباره اجازه دهید یا با دادهٔ نمونه ادامه دهید."
+        OnboardingProblem.BLOCKED -> blockedHelp
+        OnboardingProblem.IMPORT_FAILED -> "چیزی ثبت نشد. می‌توانید دوباره تلاش کنید یا با دادهٔ نمونه ادامه دهید."
+    }
+    SmsExplanation(
+        title,
+        body,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        titleColor = MaterialTheme.colorScheme.error,
+    )
+}
+
+@Composable
+private fun SmsExplanation(title: String, body: String, modifier: Modifier = Modifier, titleColor: Color = Color.Unspecified) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             title,
             modifier = Modifier.semantics { heading() },
+            color = titleColor,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
         )

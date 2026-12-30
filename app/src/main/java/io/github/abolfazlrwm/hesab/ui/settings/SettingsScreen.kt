@@ -1,7 +1,5 @@
 package io.github.abolfazlrwm.hesab.ui.settings
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -38,15 +36,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.BuildConfig
@@ -56,7 +53,11 @@ import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
+import io.github.abolfazlrwm.hesab.ui.SmsAccess
+import io.github.abolfazlrwm.hesab.ui.rememberSmsAccessRequest
+import io.github.abolfazlrwm.hesab.ui.smsBlockedHelp
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
+import kotlinx.coroutines.launch
 
 private enum class PasswordPurpose { EXPORT, IMPORT }
 
@@ -65,14 +66,19 @@ private enum class PasswordPurpose { EXPORT, IMPORT }
 fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit) {
     val viewModel: SettingsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var passwordFor by remember { mutableStateOf<PasswordPurpose?>(null) }
     var pendingPassword by remember { mutableStateOf<CharArray?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var smsBlocked by remember { mutableStateOf(false) }
 
-    val smsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[Manifest.permission.READ_SMS] == true) viewModel.importInbox()
+    val smsAccess = rememberSmsAccessRequest { answer ->
+        when (answer) {
+            SmsAccess.GRANTED -> viewModel.importInbox()
+            SmsAccess.DENIED -> scope.launch { snackbar.showSnackbar("اجازهٔ پیامک داده نشد؛ چیزی وارد نشد.") }
+            SmsAccess.BLOCKED -> smsBlocked = true
+        }
     }
     val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val password = pendingPassword
@@ -115,15 +121,8 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit) {
                 Icons.Outlined.Sms,
                 "ثبت تراکنش‌ها از روی پیامک",
                 "همهٔ پیامک‌های صندوق ورودی بررسی می‌شوند",
-            ) {
-                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
-                    PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    viewModel.importInbox()
-                } else {
-                    smsPermission.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
-                }
-            }
+                onClick = smsAccess.ask,
+            )
             SettingRow(Icons.Outlined.Backup, "تهیه‌ی پشتیبان رمزدار", "AES-256، فقط با رمز شما باز می‌شود") {
                 passwordFor = PasswordPurpose.EXPORT
             }
@@ -198,6 +197,21 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit) {
                 }) { Text("حذف", color = ExpenseRed) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("انصراف") } },
+        )
+    }
+
+    if (smsBlocked) {
+        AlertDialog(
+            onDismissRequest = { smsBlocked = false },
+            title = { Text(stringResource(R.string.sms_blocked_title)) },
+            text = { Text(smsBlockedHelp()) },
+            confirmButton = {
+                TextButton(onClick = {
+                    smsBlocked = false
+                    smsAccess.openAppInfo()
+                }) { Text("باز کردن اطلاعات برنامه") }
+            },
+            dismissButton = { TextButton(onClick = { smsBlocked = false }) { Text("انصراف") } },
         )
     }
 }
