@@ -1,6 +1,11 @@
 package io.github.abolfazlrwm.hesab.domain
 
 import io.github.abolfazlrwm.banksms.Jalali
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -43,7 +48,17 @@ object JalaliCalendar {
     fun fromEpochMillis(millis: Long, zone: ZoneId = TEHRAN): JalaliDate =
         fromLocalDate(Instant.ofEpochMilli(millis).atZone(zone).toLocalDate())
 
-    fun today(zone: ZoneId = TEHRAN): JalaliDate = fromLocalDate(LocalDate.now(zone))
+    fun today(now: Instant = Instant.now()): JalaliDate = fromLocalDate(now.atZone(TEHRAN).toLocalDate())
 
-    fun currentMonth(zone: ZoneId = TEHRAN): JalaliMonth = today(zone).let { JalaliMonth(it.year, it.month) }
+    fun currentMonth(now: Instant = Instant.now()): JalaliMonth = today(now).let { JalaliMonth(it.year, it.month) }
+
+    /** Emits again when a new month starts in Tehran, so a screen left open doesn't stay on the old one. */
+    fun observeCurrentMonth(clock: () -> Instant = Instant::now): Flow<JalaliMonth> = flow {
+        while (true) {
+            val now = clock()
+            emit(currentMonth(now))
+            val midnight = now.atZone(TEHRAN).toLocalDate().plusDays(1).atStartOfDay(TEHRAN).toInstant()
+            delay(Duration.between(now, midnight).toMillis() + 1)
+        }
+    }.distinctUntilChanged()
 }

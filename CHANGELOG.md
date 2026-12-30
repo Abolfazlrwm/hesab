@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Fixed
+- Home and Reports move to the new Jalali month at midnight in Tehran, even if the app stays open. A month you picked in Reports stays selected.
+
 ## [0.3.0] - 2026-12-30
 
 <div dir="rtl" lang="fa">
