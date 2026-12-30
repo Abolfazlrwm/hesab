@@ -38,6 +38,24 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     suspend fun count(): Int = transactions.count()
 
+    internal suspend fun recheckStoredBalances() = withContext(Dispatchers.Default) {
+        // Corrected rows drop out of the query, so page by id rather than offset.
+        var lastId = 0L
+        while (true) {
+            val rows = transactions.positiveBalancesAfter(lastId)
+            if (rows.isEmpty()) break
+            val corrections = rows.mapNotNull { row ->
+                SmsIngestor.correctedOverdraft(row)?.let { row.id to it }
+            }
+            if (corrections.isNotEmpty()) {
+                database.withTransaction {
+                    for ((id, balance) in corrections) transactions.correctOverdraft(id, balance)
+                }
+            }
+            lastId = rows.last().id
+        }
+    }
+
     suspend fun setCategory(row: TransactionEntity, category: Category, rememberForCounterparty: Boolean) {
         val counterparty = row.counterpartyLast4
         val direction = row.direction
@@ -74,10 +92,11 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     suspend fun importBackup(bytes: ByteArray, password: CharArray): Int = withContext(Dispatchers.Default) {
         val file = BackupCodec.decode(BackupCrypto.decrypt(bytes, password))
         require(file.format == BackupFile.FORMAT) { "این نسخه از پشتیبان پشتیبانی نمی‌شود." }
+        val rows = file.transactions.map { it.recheckOverdraft() }
         database.withTransaction {
             val localRules = rules.getAll().mapTo(mutableSetOf()) { it.key }
             rules.insertMissing(file.rules)
-            mergeRows(file.transactions) { local, saved -> local.restoreEdits(saved, localRules) }
+            mergeRows(rows) { local, saved -> local.restoreEdits(saved, localRules) }
         }
     }
 
@@ -115,7 +134,8 @@ class TransactionRepository(private val database: HesabDatabase, private val app
                     additions += row.copy(id = 0)
                     continue
                 }
-                val linked = local.linkTimestamp(row)
+                val current = if (row.balance != null && row.balance < 0) local.recheckOverdraft() else local
+                val linked = current.linkTimestamp(row)
                 val edited = restore?.invoke(linked, row)
                 if (edited != null) affected += local.id
                 val updated = edited ?: linked
@@ -129,6 +149,11 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         }
         return affected.size
     }
+}
+
+private fun TransactionEntity.recheckOverdraft(): TransactionEntity {
+    val corrected = SmsIngestor.correctedOverdraft(this) ?: return this
+    return copy(balance = corrected)
 }
 
 private fun TransactionEntity.linkTimestamp(incoming: TransactionEntity): TransactionEntity {

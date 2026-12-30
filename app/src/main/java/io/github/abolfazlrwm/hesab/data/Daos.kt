@@ -35,6 +35,12 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE balance IS NOT NULL AND accountKey IS NOT NULL ORDER BY timestamp DESC")
     fun observeWithBalance(): Flow<List<TransactionEntity>>
 
+    @Query("SELECT * FROM transactions WHERE id > :afterId AND balance > 0 ORDER BY id LIMIT 200")
+    suspend fun positiveBalancesAfter(afterId: Long): List<TransactionEntity>
+
+    @Query("UPDATE transactions SET balance = :signed WHERE id = :id AND balance > 0 AND balance = -(:signed)")
+    suspend fun correctOverdraft(id: Long, signed: Long)
+
     @Query("SELECT * FROM transactions ORDER BY timestamp ASC")
     suspend fun getAll(): List<TransactionEntity>
 

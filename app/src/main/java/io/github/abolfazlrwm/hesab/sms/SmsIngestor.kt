@@ -42,6 +42,19 @@ object SmsIngestor {
         )
     }
 
+    // Before bank-sms-ir 0.3.2 the balance could lose its minus sign. No other change is safe to infer.
+    internal fun correctedOverdraft(row: TransactionEntity): Long? {
+        val previous = row.balance ?: return null
+        if (previous <= 0 || row.bankId == null) return null
+        if (row.body.none { it == '\u2212' || it.category == CharCategory.DASH_PUNCTUATION }) return null
+
+        val parsed = BankSms.parse(row.body, row.sender) ?: return null
+        if (!parsed.senderVerified || parsed.bank != row.bankId || parsed.kind.wire != row.kind) return null
+        if (parsed.account?.last4 != row.accountLast4 || parsed.direction?.wire != row.direction) return null
+        if (parsed.amount != row.amount) return null
+        return parsed.balance?.takeIf { it == -previous }
+    }
+
     fun hash(sms: RawSms, timestamp: Long = sms.timestamp): String {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest("${sms.sender}\n${sms.body}\n$timestamp".toByteArray(Charsets.UTF_8))
