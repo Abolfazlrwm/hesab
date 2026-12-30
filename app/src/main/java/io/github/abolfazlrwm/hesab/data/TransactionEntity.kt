@@ -1,14 +1,12 @@
 package io.github.abolfazlrwm.hesab.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 
-/**
- * One bank message turned into a ledger row. Amounts are in Rial, exactly as banks print them.
- * The original SMS is kept on the device only, so rows can be re-parsed by future parser versions.
- */
+/** Amounts are in rials. The original message lets us recheck parser output without reading the inbox again. */
 @Serializable
 @Entity(
     tableName = "transactions",
@@ -39,6 +37,9 @@ data class TransactionEntity(
     val jalaliYear: Int,
     val jalaliMonth: Int,
     val jalaliDay: Int,
+    // An empty note or the original category can also be an explicit user choice.
+    @ColumnInfo(defaultValue = "0") val noteEdited: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val categoryEdited: Boolean = false,
 ) {
     val isIncome: Boolean get() = direction == "in"
     val isTransaction: Boolean get() = kind == "transaction"

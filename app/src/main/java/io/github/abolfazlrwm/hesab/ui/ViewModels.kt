@@ -167,9 +167,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 ?: error("فایل باز نشد")
         }
-        val added = repository.importBackup(bytes, password)
+        val restored = repository.importBackup(bytes, password)
         password.fill(' ')
-        "${added.toString().toPersianDigits()} تراکنش بازگردانی شد."
+        "${restored.toString().toPersianDigits()} تراکنش بازگردانی شد."
     }
 
     fun deleteAll() = launchTask {

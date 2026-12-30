@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -12,6 +13,12 @@ interface TransactionDao {
     /** Returns the new row ids; -1 for duplicates (same SMS ingested twice). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(rows: List<TransactionEntity>): List<Long>
+
+    @Query("SELECT * FROM transactions WHERE smsHash IN (:hashes)")
+    suspend fun findByHashes(hashes: List<String>): List<TransactionEntity>
+
+    @Update
+    suspend fun updateAll(rows: List<TransactionEntity>): Int
 
     @Query("SELECT * FROM transactions ORDER BY timestamp DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<TransactionEntity>>
@@ -34,13 +41,13 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
 
-    @Query("UPDATE transactions SET category = :category WHERE id = :id")
+    @Query("UPDATE transactions SET category = :category, categoryEdited = 1 WHERE id = :id")
     suspend fun updateCategory(id: Long, category: String)
 
-    @Query("UPDATE transactions SET category = :category WHERE counterpartyLast4 = :last4 AND direction = :direction")
+    @Query("UPDATE transactions SET category = :category, categoryEdited = 1 WHERE counterpartyLast4 = :last4 AND direction = :direction")
     suspend fun recategorizeCounterparty(last4: String, direction: String, category: String)
 
-    @Query("UPDATE transactions SET note = :note WHERE id = :id")
+    @Query("UPDATE transactions SET note = :note, noteEdited = 1 WHERE id = :id")
     suspend fun updateNote(id: Long, note: String)
 
     @Query("DELETE FROM transactions")
@@ -52,8 +59,8 @@ interface CategoryRuleDao {
     @Upsert
     suspend fun upsert(rule: CategoryRule)
 
-    @Upsert
-    suspend fun upsertAll(rules: List<CategoryRule>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(rules: List<CategoryRule>)
 
     @Query("SELECT * FROM category_rules")
     suspend fun getAll(): List<CategoryRule>
