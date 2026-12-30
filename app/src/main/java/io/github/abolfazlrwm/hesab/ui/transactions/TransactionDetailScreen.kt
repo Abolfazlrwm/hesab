@@ -41,10 +41,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
+import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.ui.AppCard
-import io.github.abolfazlrwm.hesab.ui.HesabViewModels
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 import io.github.abolfazlrwm.hesab.ui.channelFa
 import io.github.abolfazlrwm.hesab.ui.clockOf
@@ -52,8 +52,8 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun TransactionDetailRoute(id: Long, onBack: () -> Unit) {
-    val viewModel: TransactionsViewModel = viewModel(factory = HesabViewModels.Factory)
+fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: () -> Unit) {
+    val viewModel = viewModel { TransactionsViewModel(repository) }
     val row by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
     TransactionDetailScreen(
         row = row,

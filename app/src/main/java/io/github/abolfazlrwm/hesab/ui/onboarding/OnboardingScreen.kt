@@ -34,12 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.R
-import io.github.abolfazlrwm.hesab.ui.HesabViewModels
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
 
 @Composable
-fun OnboardingRoute(onDone: () -> Unit) {
-    val viewModel: SettingsViewModel = viewModel(factory = HesabViewModels.Factory)
+fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
+    val viewModel: SettingsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var denied by remember { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -53,7 +52,10 @@ fun OnboardingRoute(onDone: () -> Unit) {
         busy = state.busy,
         denied = denied,
         onGrant = { permissions.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)) },
-        onDemo = { viewModel.loadDemo(onDone) },
+        onDemo = {
+            onOpenDemo()
+            onDone()
+        },
     )
 }
 

@@ -38,11 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.AccountBalance
+import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.EmptyState
-import io.github.abolfazlrwm.hesab.ui.HesabViewModels
 import io.github.abolfazlrwm.hesab.ui.HomeState
 import io.github.abolfazlrwm.hesab.ui.HomeViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
@@ -51,8 +51,13 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun HomeRoute(onOpenTransaction: (Long) -> Unit, onOpenSettings: () -> Unit, onSeeAll: () -> Unit) {
-    val viewModel: HomeViewModel = viewModel(factory = HesabViewModels.Factory)
+fun HomeRoute(
+    repository: TransactionRepository,
+    onOpenTransaction: (Long) -> Unit,
+    onOpenSettings: (() -> Unit)?,
+    onSeeAll: () -> Unit,
+) {
+    val viewModel = viewModel { HomeViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll)
 }
@@ -62,7 +67,7 @@ fun HomeRoute(onOpenTransaction: (Long) -> Unit, onOpenSettings: () -> Unit, onS
 fun HomeScreen(
     state: HomeState,
     onOpenTransaction: (Long) -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
 ) {
     Scaffold(
@@ -70,7 +75,9 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text("حساب", fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = "تنظیمات") }
+                    if (onOpenSettings != null) {
+                        IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = "تنظیمات") }
+                    }
                 },
             )
         },
@@ -90,9 +97,8 @@ fun HomeScreen(
             if (state.loaded && state.recent.isEmpty()) {
                 item {
                     EmptyState(
-                        emoji = "📭",
                         title = "هنوز تراکنشی نیست",
-                        body = "با رسیدن پیامک بانک، تراکنش‌ها خودکار اینجا می‌آیند.",
+                        body = "در تنظیمات می‌توانید پیامک‌ها را وارد کنید یا پشتیبان را برگردانید.",
                     )
                 }
             }

@@ -30,13 +30,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.CategoryTotal
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.EmptyState
-import io.github.abolfazlrwm.hesab.ui.HesabViewModels
 import io.github.abolfazlrwm.hesab.ui.ReportsState
 import io.github.abolfazlrwm.hesab.ui.ReportsViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
@@ -45,8 +45,8 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun ReportsRoute() {
-    val viewModel: ReportsViewModel = viewModel(factory = HesabViewModels.Factory)
+fun ReportsRoute(repository: TransactionRepository) {
+    val viewModel = viewModel { ReportsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth)
 }

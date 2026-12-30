@@ -54,7 +54,6 @@ import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
-import io.github.abolfazlrwm.hesab.ui.HesabViewModels
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
@@ -63,8 +62,8 @@ private enum class PasswordPurpose { EXPORT, IMPORT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsRoute(onBack: () -> Unit) {
-    val viewModel: SettingsViewModel = viewModel(factory = HesabViewModels.Factory)
+fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit) {
+    val viewModel: SettingsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -131,9 +130,13 @@ fun SettingsRoute(onBack: () -> Unit) {
             SettingRow(Icons.Outlined.Restore, "بازگردانی پشتیبان", "تراکنش‌های موجود حفظ می‌شوند") {
                 passwordFor = PasswordPurpose.IMPORT
             }
-            SettingRow(Icons.Outlined.Science, "افزودن داده‌ی نمونه", "برای امتحان برنامه بدون پیامک واقعی") {
-                viewModel.loadDemo()
-            }
+            SettingRow(
+                Icons.Outlined.Science,
+                "دیدن داده‌های نمونه",
+                "جدا از تراکنش‌های شما، فقط تا زمان خروج از نمونه",
+                enabled = !state.busy,
+                onClick = onOpenDemo,
+            )
             SettingRow(Icons.Outlined.DeleteForever, "حذف همه‌ی داده‌ها", "غیرقابل بازگشت", danger = true) {
                 confirmDelete = true
             }
@@ -200,12 +203,19 @@ fun SettingsRoute(onBack: () -> Unit) {
 }
 
 @Composable
-private fun SettingRow(icon: ImageVector, title: String, subtitle: String, danger: Boolean = false, onClick: () -> Unit) {
+private fun SettingRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    danger: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     ListItem(
         headlineContent = { Text(title, color = if (danger) ExpenseRed else MaterialTheme.colorScheme.onSurface) },
         supportingContent = { Text(subtitle) },
         leadingContent = { Icon(icon, contentDescription = null, tint = if (danger) ExpenseRed else MaterialTheme.colorScheme.primary) },
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
     )
 }
 

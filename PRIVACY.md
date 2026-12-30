@@ -15,7 +15,13 @@
 
 «حساب» از میان پیامک‌های دریافتی فقط پیام‌های تراکنش و اعلام موجودی را که از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، ذخیره می‌کند. متن کامل پیامک، فرستنده، زمان و اطلاعات مالی آن در پایگاه دادهٔ داخلی برنامه می‌ماند. پیامک‌های دیگر در برنامه یا پشتیبان آن ذخیره نمی‌شوند.
 
-یادداشت‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. اگر دادهٔ نمونه اضافه کنید، در همان فهرست تراکنش‌ها می‌ماند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
+یادداشت‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
+
+## حالت نمونه
+
+نمونه در یک پایگاه دادهٔ جدا در حافظه اجرا می‌شود. با خروج از نمونه، تراکنش‌های ساختگی و تغییرات آن پاک می‌شوند و در پشتیبان شما قرار نمی‌گیرند. اگر از قبل مجوز دریافت پیامک داده باشید، پیامک‌های بانکی جدید همچنان در دفتر واقعی ثبت می‌شوند، نه در نمونه.
+
+نسخه‌های قبلی تراکنش‌های نمونه را از تراکنش‌های واقعی جدا نمی‌کردند. «حساب» برای جلوگیری از حذف اشتباهی اطلاعات، آن رکوردها را خودکار پاک نمی‌کند.
 
 ## پشتیبان و حذف داده‌ها
 
@@ -40,7 +46,13 @@ This includes personal messages. Processing happens in memory on your phone. Hes
 
 Hesab saves a message in its local database only if it recognizes a transaction or balance notice from a verified bank sender. Each entry includes the full message, sender, time and extracted financial details. Other messages are not saved in the app or its backups.
 
-Your notes and category rules are also stored on your phone. If you add sample data, it stays in the same ledger as your transactions. Revoking SMS access in Android settings does not erase existing data.
+Your notes and category rules are also stored on your phone. Revoking SMS access in Android settings does not erase existing data.
+
+## Demo mode
+
+The demo runs in a separate in-memory database. Its sample entries and edits are discarded on exit and are not included in your backups. If you already granted permission to receive SMS, new recognized bank messages still go to your own ledger, not the demo.
+
+Older versions did not distinguish sample entries from real transactions. Hesab leaves those records in place to avoid deleting real data by mistake.
 
 ## Backups and deletion
 
