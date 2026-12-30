@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 ## [Unreleased]
 
 ### Fixed
+- Restoring after an inbox import now recovers missing notes and category corrections without replacing local edits or rules.
 - Opening the demo no longer adds sample entries to your ledger, reports or backups. Entries from earlier versions are unchanged.
 
 ### Changed

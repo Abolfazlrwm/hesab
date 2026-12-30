@@ -8,12 +8,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.abolfazlrwm.hesab.DemoStatus
 import io.github.abolfazlrwm.hesab.DemoViewModel
 import io.github.abolfazlrwm.hesab.HesabApp
+import io.github.abolfazlrwm.hesab.backup.BackupCrypto
+import io.github.abolfazlrwm.hesab.backup.BackupFile
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
+import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -145,6 +150,76 @@ class DatabaseTest {
         val rows = repository.observeAll().first()
         assertEquals(2, rows.size)
         assertTrue(rows.all { it.categoryEnum == Category.HOUSING })
+    }
+
+    @Test
+    fun restoringAfterInboxImportRecoversEditsWithoutReplacingTheRow() = runTest {
+        val (deposit, expense) = DemoData.messages()
+        val password = "restore fixture".toCharArray()
+        repository.ingest(listOf(deposit, expense))
+        val original = repository.observeAll().first().single { it.isIncome }
+        repository.setNote(original.id, "حقوق آذر")
+        repository.setCategory(original, Category.SALARY, rememberForCounterparty = false)
+        val backup = repository.exportBackup(password)
+
+        repository.deleteAll()
+        repository.ingest(listOf(deposit))
+        val imported = repository.observeAll().first().single()
+        assertEquals(2, repository.importBackup(backup, password))
+        val restored = repository.observe(imported.id).first()
+        assertEquals(
+            imported.copy(note = "حقوق آذر", category = "SALARY", noteEdited = true, categoryEdited = true),
+            restored,
+        )
+        assertEquals(0, repository.importBackup(backup, password))
+        assertEquals(2, repository.count())
+    }
+
+    @Test
+    fun restoreAcceptsBackupRowsFromBeforeEditFlags() = runTest {
+        val sms = DemoData.messages().first()
+        val row = requireNotNull(SmsIngestor.toEntity(sms)).copy(category = "SALARY", note = "حقوق")
+        val file = BackupFile(appVersion = "0.2.0", exportedAt = 1L, transactions = listOf(row), rules = emptyList())
+        // The default JSON encoder omits the new fields, as in a 0.2.0 backup.
+        val bytes = Json.encodeToString(file).encodeToByteArray()
+        val password = "legacy fixture".toCharArray()
+        repository.ingest(listOf(sms))
+        assertEquals(1, repository.importBackup(BackupCrypto.encrypt(bytes, password), password))
+        val restored = repository.observeAll().first().single()
+        assertEquals(row.note, restored.note)
+        assertEquals(row.category, restored.category)
+    }
+
+    @Test
+    fun restoreKeepsLocalNotesClearedFieldsAndRememberedCategories() = runTest {
+        val transfer = RawSms("+9820004861", "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000", 1_765_000_000_000L)
+        val payment = DemoData.messages().first()
+        val password = "older backup".toCharArray()
+        repository.ingest(listOf(transfer, payment))
+        val old = repository.observeAll().first()
+        old.forEach { repository.setNote(it.id, "قدیمی") }
+        repository.setCategory(old.single { !it.isIncome }, Category.HOUSING, rememberForCounterparty = true)
+        repository.setCategory(old.single { it.isIncome }, Category.SALARY, rememberForCounterparty = false)
+        val backup = repository.exportBackup(password)
+
+        repository.deleteAll()
+        repository.ingest(listOf(transfer, payment))
+        val local = repository.observeAll().first()
+        val debit = local.single { !it.isIncome }
+        val credit = local.single { it.isIncome }
+        repository.setNote(debit.id, "جدید")
+        repository.setCategory(debit, Category.FOOD, rememberForCounterparty = true)
+        repository.setNote(credit.id, "")
+        repository.setCategory(credit, credit.categoryEnum, rememberForCounterparty = false)
+
+        assertEquals(0, repository.importBackup(backup, password))
+        assertEquals("جدید", repository.observe(debit.id).first()?.note)
+        assertEquals("", repository.observe(credit.id).first()?.note)
+        assertEquals(credit.category, repository.observe(credit.id).first()?.category)
+        repository.ingest(listOf(transfer.copy(timestamp = transfer.timestamp + 86_400_000L)))
+        val debits = repository.observeAll().first().filterNot { it.isIncome }
+        assertEquals(2, debits.size)
+        assertTrue(debits.all { it.categoryEnum == Category.FOOD })
     }
 
     @Test
