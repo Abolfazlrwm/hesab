@@ -18,7 +18,9 @@ It shows amounts in toman and groups transactions by Jalali month.
 
 </div>
 
-You can try Hesab without granting SMS access. The demo uses a temporary ledger. Its entries and edits disappear when you exit and never enter your reports or backups. Entries saved by older versions are left untouched.
+You can try Hesab without granting SMS access. The [demo](docs/screenshots/9-demo.png) uses a temporary ledger. Its entries and edits disappear on exit and stay out of your own reports and backups. Entries saved by older versions are left untouched.
+
+On a fresh install, exit the demo to open your [empty ledger](docs/screenshots/8-empty-ledger.png). From Settings you can restore a backup before importing any messages.
 
 For example, a fictional 125,004-rial purchase is shown as 12,500.4 toman.
 Tap a compact balance on Home to see every rial. On Transactions, paste `۱۲٬۵۰۰٫۴ تومان`
@@ -103,7 +105,9 @@ Signed releases are produced by the *Release* workflow on version tags — see [
 «حساب» واریز و برداشت را از روی پیامک‌های بانک‌های ایرانی در اندروید ثبت می‌کند.
 مبلغ‌ها را به تومان نشان می‌دهد و تراکنش‌ها را بر اساس ماه شمسی گروه‌بندی می‌کند.
 
-بدون دادن مجوز پیامک می‌توانید «حساب» را با یک دفتر موقت امتحان کنید. تراکنش‌ها و تغییرات نمونه با خروج از نمونه پاک می‌شوند و وارد گزارش‌ها یا پشتیبان شما نمی‌شوند. اطلاعات ذخیره‌شده در نسخه‌های قبلی دست نمی‌خورند.
+بدون دادن مجوز پیامک می‌توانید «حساب» را در [حالت نمونه](docs/screenshots/9-demo.png) امتحان کنید. این دفتر موقت است. تراکنش‌ها و تغییراتش با خروج پاک می‌شوند و وارد گزارش‌ها یا پشتیبان شما نمی‌شوند. اطلاعات ذخیره‌شده در نسخه‌های قبلی دست نمی‌خورند.
+
+اگر تازه برنامه را نصب کرده‌اید، با خروج از نمونه وارد [دفتر خالی خودتان](docs/screenshots/8-empty-ledger.png) می‌شوید. در تنظیمات می‌توانید پیش از خواندن پیامک‌ها، پشتیبان را برگردانید.
 
 مثلاً خرید فرضی ۱۲۵٬۰۰۴ ریالی به‌صورت ۱۲٬۵۰۰٫۴ تومان نمایش داده می‌شود.
 برای دیدن مبلغ دقیق، کارت موجودی را لمس کنید. در تراکنش‌ها برای جست‌وجوی دقیق،
