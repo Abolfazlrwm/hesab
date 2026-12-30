@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.github.abolfazlrwm.hesab.HesabApp
@@ -26,6 +27,7 @@ import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +44,13 @@ class SmsAccessTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val app get() = compose.activity.application as HesabApp
+
+    // The default factory holds on to the Application of whichever test ran first, and to its ledger.
+    @Before
+    fun createViewModelForThisTest() {
+        val factory = ViewModelProvider.AndroidViewModelFactory(app)
+        ViewModelProvider(compose.activity, factory)[SettingsViewModel::class.java]
+    }
 
     private fun waitForText(text: String) = compose.waitUntil(timeoutMillis = 10_000) {
         compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
