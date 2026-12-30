@@ -131,6 +131,29 @@ class SmsIngestorTest {
     }
 
     @Test
+    fun aBalanceCorrectionRequiresTheSameVerifiedAccountAndExactMagnitude() {
+        val sms = RawSms("98700719", "کارت:7731\nخرید شتابي:3,400,000\nمانده:-1,750,000", now)
+        val signed = requireNotNull(SmsIngestor.toEntity(sms))
+        val old = signed.copy(balance = 1_750_000L)
+        assertEquals(-1_750_000L, SmsIngestor.correctedOverdraft(old))
+        assertNull(SmsIngestor.correctedOverdraft(signed))
+        assertNull(SmsIngestor.correctedOverdraft(old.copy(balance = null)))
+        assertNull(SmsIngestor.correctedOverdraft(old.copy(balance = 1_750_001L)))
+        assertNull(SmsIngestor.correctedOverdraft(old.copy(sender = "Sample")))
+        assertNull(SmsIngestor.correctedOverdraft(old.copy(bankId = "MELLAT")))
+        assertNull(SmsIngestor.correctedOverdraft(old.copy(accountLast4 = "0000")))
+        assertNull(SmsIngestor.correctedOverdraft(old.copy(amount = 3_400_001L)))
+    }
+
+    @Test
+    fun aMinusOnTheDebitDoesNotNegateTheRemainingBalance() {
+        val sms = RawSms("+9820004861", "بانک خاورمیانه\nبرداشت وجه از خودپرداز\n-2,000,000\nمانده 215,700,410", now)
+        val row = requireNotNull(SmsIngestor.toEntity(sms))
+        assertEquals(215_700_410L, row.balance)
+        assertNull(SmsIngestor.correctedOverdraft(row))
+    }
+
+    @Test
     fun strangersOtpsAndAdvertsAreIgnored() {
         assertNull(SmsIngestor.toEntity(RawSms("+989121234567", "بانک سامان\nواریز مبلغ 300,000,000 ریال", now)))
         assertNull(SmsIngestor.toEntity(RawSms("0999 992 0000", "رمز یکبار مصرف شما: 48213", now)))

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.abolfazlrwm.hesab.AppContainer
 import io.github.abolfazlrwm.hesab.DemoStatus
 import io.github.abolfazlrwm.hesab.DemoViewModel
 import io.github.abolfazlrwm.hesab.HesabApp
@@ -50,6 +51,18 @@ class DatabaseTest {
         val model = this[DemoViewModel::class.java]
         assertEquals(DemoStatus.READY, model.status.first { it != DemoStatus.LOADING })
         return model.repository
+    }
+
+    private fun legacyOverdraft(printed: String, timestamp: Long): TransactionEntity {
+        val sms = RawSms("98700719", "کارت:7731\nخرید شتابي:3,400,000\nمانده:$printed", timestamp)
+        return requireNotNull(SmsIngestor.toEntity(sms)).copy(balance = 1_750_000L, category = "FOOD", note = "خرید")
+    }
+
+    private fun legacyBackup(row: TransactionEntity, password: CharArray): ByteArray {
+        val file = BackupFile(appVersion = "0.2.0", exportedAt = 1L, transactions = listOf(row), rules = emptyList())
+        // The default JSON encoder omits the new fields, as in a 0.2.0 backup.
+        val bytes = Json.encodeToString(file).encodeToByteArray()
+        return BackupCrypto.encrypt(bytes, password)
     }
 
     @Test
@@ -230,6 +243,63 @@ class DatabaseTest {
     }
 
     @Test
+    fun firstOpenRepairsBothMinusPositionsAcrossPagesWithoutChangingOtherFields() = runTest {
+        val container = AppContainer(ApplicationProvider.getApplicationContext(), database)
+        val start = 1_765_000_000_000L
+        val first = legacyOverdraft("-1,750,000", start).copy(noteEdited = true, categoryEdited = true)
+        val last = legacyOverdraft("1,750,000-", start + 200)
+        val deposit = DemoData.messages(start).first()
+        val middle = (1L..199L).map { requireNotNull(SmsIngestor.toEntity(deposit.copy(timestamp = start + it))) }
+        val dao = database.transactionDao()
+        dao.insertAll(listOf(first) + middle + last)
+        val before = dao.getAll()
+        assertEquals(201, before.size)
+
+        container.recheckOverdraftsOnce()
+
+        val expected = before.map { row ->
+            if (row.timestamp == first.timestamp || row.timestamp == last.timestamp) row.copy(balance = -1_750_000L) else row
+        }
+        assertEquals(expected, dao.getAll())
+        assertTrue(container.settings.checkedOverdrafts)
+        val account = repository.observeBalances().first().single { it.accountKey == last.accountKey }
+        assertEquals(-1_750_000L, account.balance)
+        repository.recheckStoredBalances()
+        assertEquals(expected, dao.getAll())
+    }
+
+    @Test
+    fun aStaleCorrectionCannotReplaceADifferentBalance() = runTest {
+        val dao = database.transactionDao()
+        val old = legacyOverdraft("-1,750,000", 1_765_000_000_000L)
+        val id = dao.insertAll(listOf(old)).single()
+        dao.correctOverdraft(id, -1_750_001L)
+        assertEquals(old.copy(id = id), dao.getAll().single())
+    }
+
+    @Test
+    fun rescanningAnOverdraftFixesItsSignWithoutCountingANewTransaction() = runTest {
+        val old = legacyOverdraft("-1,750,000", 1_765_000_000_000L)
+        val id = database.transactionDao().insertAll(listOf(old)).single()
+        val sms = RawSms(old.sender, old.body, old.timestamp)
+        assertEquals(0, repository.ingest(listOf(sms)))
+        assertEquals(old.copy(id = id, balance = -1_750_000L), repository.observeAll().first().single())
+    }
+
+    @Test
+    fun restoringAnOldBackupAfterTheStartupCheckStillCorrectsTheBalance() = runTest {
+        val container = AppContainer(ApplicationProvider.getApplicationContext(), database)
+        container.recheckOverdraftsOnce()
+        val old = legacyOverdraft("1,750,000-", 1_765_000_000_000L)
+        val password = "old balance".toCharArray()
+        val backup = legacyBackup(old, password)
+        assertEquals(1, repository.importBackup(backup, password))
+        assertEquals(0, repository.importBackup(backup, password))
+        val restored = repository.observeAll().first().single()
+        assertEquals(old.copy(id = restored.id, balance = -1_750_000L), restored)
+    }
+
+    @Test
     fun rememberedCategoryAppliesToPastAndFuture() = runTest {
         val now = System.currentTimeMillis()
         val body = "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000"
@@ -294,12 +364,9 @@ class DatabaseTest {
     fun restoreAcceptsBackupRowsFromBeforeEditFlags() = runTest {
         val sms = DemoData.messages().first()
         val row = requireNotNull(SmsIngestor.toEntity(sms)).copy(category = "SALARY", note = "حقوق")
-        val file = BackupFile(appVersion = "0.2.0", exportedAt = 1L, transactions = listOf(row), rules = emptyList())
-        // The default JSON encoder omits the new fields, as in a 0.2.0 backup.
-        val bytes = Json.encodeToString(file).encodeToByteArray()
         val password = "legacy fixture".toCharArray()
         repository.ingest(listOf(sms))
-        assertEquals(1, repository.importBackup(BackupCrypto.encrypt(bytes, password), password))
+        assertEquals(1, repository.importBackup(legacyBackup(row, password), password))
         val restored = repository.observeAll().first().single()
         assertEquals(row.note, restored.note)
         assertEquals(row.category, restored.category)

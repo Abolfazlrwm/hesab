@@ -6,10 +6,15 @@ import io.github.abolfazlrwm.hesab.data.HesabDatabase
 import io.github.abolfazlrwm.hesab.data.Settings
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 
-/** Manual dependency container: small app, no DI framework needed. */
 class AppContainer(context: Context, database: HesabDatabase = HesabDatabase.create(context)) {
     val settings = Settings(context)
     val repository = TransactionRepository(database, BuildConfig.VERSION_NAME)
+
+    internal suspend fun recheckOverdraftsOnce() {
+        if (settings.checkedOverdrafts) return
+        repository.recheckStoredBalances()
+        settings.checkedOverdrafts = true
+    }
 }
 
 class HesabApp : Application() {
