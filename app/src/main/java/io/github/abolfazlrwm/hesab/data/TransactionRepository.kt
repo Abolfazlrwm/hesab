@@ -6,6 +6,7 @@ import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.backup.BackupFile
 import io.github.abolfazlrwm.hesab.domain.Categorizer
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.domain.boxMove
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.ownTransfers
 import io.github.abolfazlrwm.hesab.sms.RawSms
@@ -72,9 +73,13 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         }
     }
 
-    /** Compares the entries that were saved before Hesab could recognize own transfers. */
+    /** Goes through the entries that were saved before Hesab could recognize own transfers. */
     internal suspend fun matchStoredTransfers() = withContext(Dispatchers.Default) {
-        database.withTransaction { matchOwnTransfers(transactions.amounts()) }
+        database.withTransaction {
+            val boxMoves = transactions.findByBank("BLU").filter { boxMove(it.bankId, it.body) != null }
+            transactions.updateAll(boxMoves.map(SmsIngestor::readBoxMove))
+            matchOwnTransfers(transactions.amounts())
+        }
     }
 
     suspend fun setCategory(row: TransactionEntity, category: Category, rememberForCounterparty: Boolean) =
@@ -165,7 +170,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     suspend fun importBackup(bytes: ByteArray, password: CharArray): Int = withContext(Dispatchers.Default) {
         val file = BackupCodec.decode(BackupCrypto.decrypt(bytes, password))
         require(file.format == BackupFile.FORMAT) { "این نسخه از پشتیبان پشتیبانی نمی‌شود." }
-        val rows = file.transactions.map { it.recheckOverdraft() }
+        val rows = file.transactions.map { SmsIngestor.readBoxMove(it.recheckOverdraft()) }
         database.withTransaction {
             val localRules = rules.getAll().mapTo(mutableSetOf()) { it.key }
             rules.insertMissing(file.rules)

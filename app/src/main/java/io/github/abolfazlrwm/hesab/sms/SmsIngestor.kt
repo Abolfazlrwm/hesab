@@ -2,11 +2,14 @@ package io.github.abolfazlrwm.hesab.sms
 
 import io.github.abolfazlrwm.banksms.AccountRef
 import io.github.abolfazlrwm.banksms.BankSms
+import io.github.abolfazlrwm.banksms.Channel
+import io.github.abolfazlrwm.banksms.Direction
 import io.github.abolfazlrwm.banksms.Kind
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.domain.Categorizer
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.boxMove
 import java.security.MessageDigest
 
 // Broadcasts use the service-centre time. Inbox entries use receipt time and may also supply sentAt.
@@ -19,7 +22,7 @@ object SmsIngestor {
         val date = JalaliCalendar.fromEpochMillis(sms.timestamp)
         val bankId = parsed.bank ?: return null
         val category = if (parsed.kind == Kind.TRANSACTION) Categorizer.guess(parsed, sms.body, rules) else Category.OTHER_OUT
-        return TransactionEntity(
+        val row = TransactionEntity(
             smsHash = hash(sms),
             alternateSmsHash = sms.sentAt?.let { hash(sms, it) },
             sender = sms.sender,
@@ -40,6 +43,21 @@ object SmsIngestor {
             jalaliYear = date.year,
             jalaliMonth = date.month,
             jalaliDay = date.day,
+        )
+        return readBoxMove(row)
+    }
+
+    /** Money in a Blu box still belongs to the user. A category chosen for the wrong direction is dropped. */
+    internal fun readBoxMove(row: TransactionEntity): TransactionEntity {
+        val direction = boxMove(row.bankId, row.body)
+        if (direction == null || !row.isTransaction) return row
+        if (row.categoryEdited && row.direction == direction.wire) return row
+        val category = if (direction == Direction.IN) Category.OWN_TRANSFER_IN else Category.OWN_TRANSFER_OUT
+        return row.copy(
+            direction = direction.wire,
+            channel = Channel.TRANSFER.wire,
+            category = category.name,
+            categoryEdited = false,
         )
     }
 

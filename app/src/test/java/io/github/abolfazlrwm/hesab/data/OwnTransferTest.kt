@@ -51,6 +51,7 @@ class OwnTransferTest {
     private fun sms(sender: String, body: String, minute: Int) =
         RawSms(sender, body, 1_765_000_000_000L + minute * 60_000L)
 
+    private val intoBox = blu("مبلغ 95,000,000 ریال از حساب در باکس «سفر» نشست.")
     private val withdrawal = saman("برداشت مبلغ 95,000,000 انتقال وجه\nاز  841-800-2203117-1")
     private val deposit = saderat("انتقال: 95,000,000+\nحساب:93315")
 
@@ -137,6 +138,12 @@ class OwnTransferTest {
     }
 
     @Test
+    fun aBoxMoveDoesNotHideADepositSomewhereElse() = runTest {
+        repository.ingest(listOf(intoBox, deposit))
+        assertEquals(listOf(TRANSFER_IN, OWN_TRANSFER_OUT), categories())
+    }
+
+    @Test
     fun aDepositBelongsToTheClosestWithdrawal() = runTest {
         repository.ingest(listOf(withdrawal, deposit.after(5)))
         assertEquals(listOf(OWN_TRANSFER_IN, OWN_TRANSFER_OUT), categories())
@@ -188,6 +195,25 @@ class OwnTransferTest {
 
         assertEquals(listOf(OWN_TRANSFER_IN, OWN_TRANSFER_OUT), categories())
         assertTrue(container.settings.matchedOwnTransfers)
+    }
+
+    @Test
+    fun boxMovesFromAnOlderVersionTurnAroundOnFirstOpenAndInBackups() = runTest {
+        val password = "blu box".toCharArray()
+        val container = AppContainer(ApplicationProvider.getApplicationContext(), database)
+        val asDeposit = requireNotNull(SmsIngestor.toEntity(intoBox)).copy(direction = "in", channel = "unknown", category = "OTHER_IN")
+        val edited = asDeposit.copy(smsHash = "edited", category = "SALARY", categoryEdited = true)
+        database.transactionDao().insertAll(listOf(asDeposit, edited))
+        val backup = repository.exportBackup(password)
+
+        container.matchOwnTransfersOnce()
+        assertEquals(listOf("out", "out"), rows().map { it.direction })
+        assertEquals(listOf(OWN_TRANSFER_OUT, OWN_TRANSFER_OUT), categories())
+
+        repository.deleteAll()
+        repository.importBackup(backup, password)
+        assertEquals(listOf("out", "out"), rows().map { it.direction })
+        assertEquals(listOf(OWN_TRANSFER_OUT, OWN_TRANSFER_OUT), categories())
     }
 
     @Test
