@@ -10,7 +10,7 @@
 
 ## Update the store listing
 
-Texts and images are in [fastlane/metadata/android](../fastlane/metadata/android), in Persian and English. Every claim there has to match the app and [the privacy policy](../PRIVACY.md). When a screen changes, copy the `store-*.png` files from the `screenshots` artifact of CI. They come from [a test](../app/src/test/java/io/github/abolfazlrwm/hesab/ui/StoreListingTest.kt) with fictional messages and are 1080×1920, because Myket requires 9:16.
+Texts are in [fastlane/metadata/android](../fastlane/metadata/android), in Persian and English. The images in `en-US` are for both languages. Every claim there has to match the app and [the privacy policy](../PRIVACY.md). When a screen changes, copy the `store-*.png` files from the `screenshots` artifact of CI. They come from [a test](../app/src/test/java/io/github/abolfazlrwm/hesab/ui/StoreListingTest.kt) with fictional messages and are 1080×1920, because Myket requires 9:16.
 
 ## Tag the reviewed commit
 
