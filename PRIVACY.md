@@ -19,6 +19,12 @@
 
 یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
 
+## قفل برنامه
+
+اگر قفل را از تنظیمات روشن کنید، اندروید پیش از نمایش تراکنش‌ها اثر انگشت، چهره یا رمز گوشی را بررسی می‌کند. این کار مجوز `USE_BIOMETRIC` می‌خواهد. «حساب» فقط می‌فهمد که بررسی موفق بوده است و به اثر انگشت، تصویر چهره یا رمز شما دسترسی ندارد.
+
+تا وقتی قفل روشن است، محتوای برنامه در اسکرین‌شات و فهرست برنامه‌های اخیر دیده نمی‌شود. این قفل جلوی باز کردن برنامه را می‌گیرد، ولی پایگاه داده را رمزنگاری نمی‌کند. پیامک‌های بانکی جدید هنگام قفل بودن هم ثبت می‌شوند.
+
 ## حالت نمونه
 
 نمونه در یک پایگاه دادهٔ جدا در حافظه اجرا می‌شود. با خروج از نمونه، تراکنش‌های ساختگی و تغییرات آن پاک می‌شوند و در پشتیبان شما قرار نمی‌گیرند. اگر از قبل مجوز دریافت پیامک داده باشید، پیامک‌های بانکی جدید همچنان در دفتر واقعی ثبت می‌شوند، نه در نمونه.
@@ -51,6 +57,12 @@ Hesab saves a message in its local database only if it recognizes a transaction 
 To match a new message with its inbox copy, Hesab stores a fingerprint of the sender, text and timestamp alongside the entry. When Android supplies both send and receipt times, Hesab keeps a fingerprint for each time.
 
 Your notes, budgets and category rules are also stored on your phone. Revoking SMS access in Android settings does not erase existing data.
+
+## App lock
+
+If you turn on the lock in Settings, Android checks your fingerprint, face or screen lock before Hesab shows your entries. This needs the `USE_BIOMETRIC` permission. Hesab only learns that the check succeeded. It has no access to your fingerprint, face or PIN.
+
+While the lock is on, the app's content is left out of screenshots and the recent apps list. The lock keeps others from opening the app, but it does not encrypt the database. New bank messages are still recorded while it is locked.
 
 ## Demo mode
 

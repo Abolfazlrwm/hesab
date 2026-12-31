@@ -27,6 +27,7 @@ import io.github.abolfazlrwm.hesab.R
 internal val privacySections = listOf(
     R.string.privacy_reading_title to R.string.privacy_reading,
     R.string.privacy_storage_title to R.string.privacy_storage,
+    R.string.privacy_lock_title to R.string.privacy_lock,
     R.string.privacy_demo_title to R.string.privacy_demo,
     R.string.privacy_backup_title to R.string.privacy_backup,
 )

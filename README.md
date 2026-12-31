@@ -27,6 +27,7 @@ The screenshots use fictional messages. A purchase for **3,400,000 rials** appea
 - [Own transfers][own] — When the same amount leaves one of your accounts and reaches another within 10 minutes, neither entry counts as spending or income. If they have nothing to do with each other, change the category of one and both count again. Money you move into or out of a Blu box is left out as well. For slower transfers such as Paya, choose **بین حساب‌های خودم** for both entries yourself.
 - [Monthly report][report] — See totals by category. [Home][home] shows income, spending, net, fees and the last reported balances. Tap a balance for the exact amount.
 - [Budgets][budgets] — Set the most you want to spend on a category in a Jalali month. Home and the report show how much is left.
+- [App lock][lock] — Turn it on in Settings, and Hesab asks for your fingerprint, face or screen lock when it opens and after a minute away. You can't take screenshots of the app while it is on.
 
 ### Which messages does Hesab keep?
 
@@ -61,6 +62,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 - [انتقال بین حساب‌های خودتان][own] — وقتی مبلغی از یک حساب شما برداشت شود و همان مبلغ تا ۱۰ دقیقه بعد به حساب دیگرتان برسد، هیچ‌کدام در جمع خرج و واریز نمی‌آید. اگر این دو به هم ربطی ندارند، دستهٔ یکی را عوض کنید تا هر دو دوباره حساب شوند. پولی که در بلوبانک به باکس می‌برید یا از آن برمی‌دارید هم در این جمع نیست. برای انتقال‌های کندتر مثل پایا، خودتان برای هر دو تراکنش «بین حساب‌های خودم» را انتخاب کنید.
 - [گزارش ماهانه][report] — جمع هر دسته را ببینید. [خانه][home] واریز، هزینه، خالص، کارمزد و آخرین مانده‌های اعلام‌شده را نشان می‌دهد. برای دیدن مبلغ دقیق، مانده را لمس کنید.
 - [بودجهٔ ماهانه][budgets] — سقف خرج یک ماه شمسی را برای هر دسته مشخص کنید. خانه و گزارش نشان می‌دهند چقدر مانده است.
+- [قفل برنامه][lock] — از تنظیمات روشنش کنید تا «حساب» هنگام باز شدن و بعد از یک دقیقه بیرون بودن، اثر انگشت، چهره یا رمز گوشی را بخواهد. تا وقتی روشن است، نمی‌شود از برنامه اسکرین‌شات گرفت.
 
 ### کدام پیامک‌ها ذخیره می‌شوند؟
 
@@ -106,6 +108,7 @@ Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.
 [own]: docs/screenshots/19-own-transfer.png
 [report]: docs/screenshots/5-reports.png
 [budgets]: docs/screenshots/17-budgets.png
+[lock]: docs/screenshots/20-lock.png
 [settings]: docs/screenshots/6-settings.png
 [denied]: docs/screenshots/7-onboarding-denied.png
 [empty]: docs/screenshots/8-empty-ledger.png

@@ -2,6 +2,7 @@ package io.github.abolfazlrwm.hesab
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +35,7 @@ import androidx.navigation.navArgument
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
+import io.github.abolfazlrwm.hesab.ui.lock.LockRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsRoute
@@ -43,19 +46,34 @@ import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsRoute
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val container get() = (application as HesabApp).container
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val container = (application as HesabApp).container
         lifecycleScope.launch {
             container.recheckOverdraftsOnce()
             container.matchOwnTransfersOnce()
+        }
+        lifecycleScope.launch {
+            // A secure window also stays out of the recent apps preview.
+            container.settings.isLockEnabled.collect { window.setFlags(if (it) FLAG_SECURE else 0, FLAG_SECURE) }
         }
         setContent {
             HesabTheme {
                 HesabRoot(container) { startActivity(Intent(this, DemoActivity::class.java)) }
             }
         }
+    }
+
+    override fun onStart() {
+        container.lock.onReturn()
+        super.onStart()
+    }
+
+    override fun onStop() {
+        container.lock.onLeave()
+        super.onStop()
     }
 }
 
@@ -67,13 +85,22 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 
 @Composable
 fun HesabRoot(container: AppContainer, onOpenDemo: () -> Unit) {
+    val locked by container.lock.isLocked.collectAsStateWithLifecycle()
     val onboarded by container.settings.isOnboarded.collectAsStateWithLifecycle()
-    if (onboarded) {
-        LedgerNavigation(container.repository) { onBack, onOpenPrivacy ->
-            SettingsRoute(onBack = onBack, onOpenDemo = onOpenDemo, onOpenPrivacy = onOpenPrivacy)
+    val screens = rememberSaveableStateHolder()
+    if (locked) {
+        // Nothing of the ledger stays composed, open dialogs included.
+        LockRoute(onUnlock = container.lock::unlock)
+        return
+    }
+    screens.SaveableStateProvider("ledger") {
+        if (onboarded) {
+            LedgerNavigation(container.repository) { onBack, onOpenPrivacy ->
+                SettingsRoute(onBack = onBack, onOpenDemo = onOpenDemo, onOpenPrivacy = onOpenPrivacy)
+            }
+        } else {
+            OnboardingRoute(onDone = { container.settings.setOnboarded(true) }, onOpenDemo = onOpenDemo)
         }
-    } else {
-        OnboardingRoute(onDone = { container.settings.setOnboarded(true) }, onOpenDemo = onOpenDemo)
     }
 }
 

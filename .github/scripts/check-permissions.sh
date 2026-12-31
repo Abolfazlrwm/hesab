@@ -12,6 +12,7 @@ for apk in "$@"; do
   expected="$(printf '%s\n' \
     android.permission.READ_SMS \
     android.permission.RECEIVE_SMS \
+    android.permission.USE_BIOMETRIC \
     "$package.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" | sort)"
   if ! diff <(echo "$expected") <(echo "$requested"); then
     echo "::error file=app/src/main/AndroidManifest.xml::The permissions of $apk have changed"

@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Science
@@ -29,6 +31,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -42,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -55,6 +60,8 @@ import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
 import io.github.abolfazlrwm.hesab.ui.SmsAccess
+import io.github.abolfazlrwm.hesab.ui.lock.rememberOwnerCheck
+import io.github.abolfazlrwm.hesab.ui.lock.rememberPhoneIsSecure
 import io.github.abolfazlrwm.hesab.ui.rememberSmsAccessRequest
 import io.github.abolfazlrwm.hesab.ui.smsBlockedHelp
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
@@ -67,6 +74,10 @@ private enum class PasswordPurpose { EXPORT, IMPORT }
 fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () -> Unit) {
     val viewModel: SettingsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val lockEnabled by viewModel.isLockEnabled.collectAsStateWithLifecycle()
+    val changeLock = rememberOwnerCheck(if (lockEnabled) "خاموش کردن قفل" else "روشن کردن قفل") {
+        viewModel.setLockEnabled(!lockEnabled)
+    }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var passwordFor by remember { mutableStateOf<PasswordPurpose?>(null) }
@@ -140,6 +151,8 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
             SettingRow(Icons.Outlined.DeleteForever, "حذف همه‌ی داده‌ها", "غیرقابل بازگشت", danger = true) {
                 confirmDelete = true
             }
+            SectionTitle("امنیت")
+            LockRow(lockEnabled, phoneIsSecure = rememberPhoneIsSecure(), onChange = changeLock)
             SectionTitle("درباره")
             SettingRow(
                 Icons.Outlined.PrivacyTip,
@@ -228,6 +241,38 @@ private fun SettingRow(
         supportingContent = { Text(subtitle) },
         leadingContent = { Icon(icon, contentDescription = null, tint = if (danger) ExpenseRed else MaterialTheme.colorScheme.primary) },
         modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
+    )
+}
+
+@Composable
+private fun LockRow(enabled: Boolean, phoneIsSecure: Boolean, onChange: () -> Unit) {
+    val on = enabled && phoneIsSecure
+    ListItem(
+        headlineContent = { Text("قفل برنامه") },
+        supportingContent = {
+            Text(
+                when {
+                    !phoneIsSecure -> "اول در تنظیمات گوشی رمز، الگو یا پین بگذارید"
+                    on -> "یک دقیقه بعد از بیرون رفتن دوباره قفل می‌شود. اسکرین‌شات هم بسته است."
+                    else -> "با اثر انگشت، چهره یا رمز گوشی باز می‌شود"
+                },
+            )
+        },
+        leadingContent = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        trailingContent = {
+            Switch(
+                checked = on,
+                onCheckedChange = null,
+                enabled = phoneIsSecure,
+                // The default outline is too faint to tell a switch that is off from a disabled one.
+                colors = SwitchDefaults.colors(
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        },
+        modifier = Modifier.toggleable(on, enabled = phoneIsSecure, role = Role.Switch) { onChange() },
     )
 }
 
