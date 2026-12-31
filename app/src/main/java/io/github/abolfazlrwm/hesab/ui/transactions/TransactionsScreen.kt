@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -82,7 +83,7 @@ fun TransactionsScreen(
                 }
             }
             if (state.loaded && state.rows.isEmpty()) {
-                item { EmptyState("🔍", "چیزی پیدا نشد", "عبارت یا فیلتر دیگری را امتحان کنید.") }
+                item { EmptyState(Icons.Outlined.SearchOff, "چیزی پیدا نشد", "عبارت یا فیلتر دیگری را امتحان کنید.") }
             }
             var lastDay: Triple<Int, Int, Int>? = null
             state.rows.forEach { row ->

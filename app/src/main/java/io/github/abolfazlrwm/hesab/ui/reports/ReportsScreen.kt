@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +43,7 @@ import io.github.abolfazlrwm.hesab.ui.ReportsState
 import io.github.abolfazlrwm.hesab.ui.ReportsViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.ShareBar
+import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
@@ -83,7 +86,7 @@ fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Uni
                 }
             }
             if (state.loaded && summary.transactionCount == 0) {
-                item { EmptyState("📊", "این ماه تراکنشی ثبت نشده", "ماه دیگری را انتخاب کنید.") }
+                item { EmptyState(Icons.Outlined.EventBusy, "این ماه تراکنشی ثبت نشده", "ماه دیگری را انتخاب کنید.") }
             }
             if (summary.expenseByCategory.isNotEmpty()) {
                 item { SectionTitle("هزینه‌ها بر اساس دسته") }
@@ -113,8 +116,18 @@ private fun Total(label: String, value: Long, color: Color) {
 private fun CategoryLine(item: CategoryTotal, total: Long, color: Color) {
     val share = if (total > 0) item.total.toFloat() / total else 0f
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("${item.category.emoji}  ${item.category.fa}  (${item.count.toString().toPersianDigits()})")
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                item.category.icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("${item.category.fa} (${item.count.toString().toPersianDigits()})", Modifier.weight(1f))
             Text(
                 "${formatToman(item.total)} · ${Math.round(share * 100).toString().toPersianDigits()}٪",
                 fontWeight = FontWeight.Bold,
