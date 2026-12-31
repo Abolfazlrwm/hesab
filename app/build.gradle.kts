@@ -68,6 +68,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // PrivacyPolicyTest compares it with the text in the app.
+            all { it.inputs.file(rootProject.file("PRIVACY.md")) }
         }
     }
     lint {

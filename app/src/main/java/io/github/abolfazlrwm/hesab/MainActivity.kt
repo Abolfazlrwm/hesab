@@ -33,6 +33,7 @@ import androidx.navigation.navArgument
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
+import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsRoute
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
@@ -64,8 +65,8 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 fun HesabRoot(container: AppContainer, onOpenDemo: () -> Unit) {
     val onboarded by container.settings.isOnboarded.collectAsStateWithLifecycle()
     if (onboarded) {
-        LedgerNavigation(container.repository) { onBack ->
-            SettingsRoute(onBack = onBack, onOpenDemo = onOpenDemo)
+        LedgerNavigation(container.repository) { onBack, onOpenPrivacy ->
+            SettingsRoute(onBack = onBack, onOpenDemo = onOpenDemo, onOpenPrivacy = onOpenPrivacy)
         }
     } else {
         OnboardingRoute(onDone = { container.settings.setOnboarded(true) }, onOpenDemo = onOpenDemo)
@@ -75,7 +76,7 @@ fun HesabRoot(container: AppContainer, onOpenDemo: () -> Unit) {
 @Composable
 internal fun LedgerNavigation(
     repository: TransactionRepository,
-    settings: (@Composable (onBack: () -> Unit) -> Unit)? = null,
+    settings: (@Composable (onBack: () -> Unit, onOpenPrivacy: () -> Unit) -> Unit)? = null,
 ) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
@@ -116,7 +117,8 @@ internal fun LedgerNavigation(
             }
             composable(Tab.REPORTS.route) { ReportsRoute(repository) }
             if (settings != null) {
-                composable("settings") { settings { nav.popBackStack() } }
+                composable("settings") { settings({ nav.popBackStack() }, { nav.navigate("privacy") }) }
+                composable("privacy") { PrivacyScreen(onBack = { nav.popBackStack() }) }
             }
             composable(
                 route = "transaction/{id}",

@@ -1,7 +1,9 @@
 package io.github.abolfazlrwm.hesab.ui.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
 import io.github.abolfazlrwm.hesab.ui.SmsAccess
+import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.rememberSmsAccessRequest
 import io.github.abolfazlrwm.hesab.ui.smsBlockedHelp
 
@@ -50,6 +54,12 @@ fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
         lastAnswer = answer
         if (answer == SmsAccess.GRANTED) viewModel.importInbox(onDone)
     }
+    var readingPrivacy by rememberSaveable { mutableStateOf(false) }
+    if (readingPrivacy) {
+        BackHandler { readingPrivacy = false }
+        PrivacyScreen(onBack = { readingPrivacy = false })
+        return
+    }
     OnboardingScreen(
         busy = state.busy,
         problem = when {
@@ -61,6 +71,7 @@ fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
         },
         onAsk = smsAccess.ask,
         onOpenAppInfo = smsAccess.openAppInfo,
+        onOpenPrivacy = { readingPrivacy = true },
         onDemo = {
             onOpenDemo()
             onDone()
@@ -74,6 +85,7 @@ fun OnboardingScreen(
     problem: OnboardingProblem?,
     onAsk: () -> Unit,
     onOpenAppInfo: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onDemo: () -> Unit,
     blockedHelp: String = smsBlockedHelp(),
 ) {
@@ -98,11 +110,14 @@ fun OnboardingScreen(
             }
             SmsExplanation("چرا دسترسی به پیامک لازم است؟", stringResource(R.string.sms_access_scope))
             SmsExplanation("چه چیزی ذخیره می‌شود؟", stringResource(R.string.sms_retention))
-            Text(
-                stringResource(R.string.sms_local_processing),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column {
+                Text(
+                    stringResource(R.string.sms_local_processing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onOpenPrivacy, contentPadding = PaddingValues(0.dp)) { Text("متن کامل حریم خصوصی") }
+            }
             if (problem == null) OnboardingActions(busy, null, onAsk, onOpenAppInfo, onDemo)
         }
     }

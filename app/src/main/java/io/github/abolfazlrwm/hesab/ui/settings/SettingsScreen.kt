@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Sms
@@ -63,7 +64,7 @@ private enum class PasswordPurpose { EXPORT, IMPORT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit) {
+fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () -> Unit) {
     val viewModel: SettingsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -139,21 +140,18 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit) {
             SettingRow(Icons.Outlined.DeleteForever, "حذف همه‌ی داده‌ها", "غیرقابل بازگشت", danger = true) {
                 confirmDelete = true
             }
-            SectionTitle("حریم خصوصی")
-            AppCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.sms_access_scope), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.sms_retention), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.sms_local_processing), style = MaterialTheme.typography.bodyMedium)
-                    Text("پشتیبان‌گیری ابری اندروید برای «حساب» خاموش است.", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
             SectionTitle("درباره")
+            SettingRow(
+                Icons.Outlined.PrivacyTip,
+                "حریم خصوصی",
+                "پیامک‌ها روی گوشی بررسی می‌شوند و برنامه مجوز اینترنت ندارد",
+                onClick = onOpenPrivacy,
+            )
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("حساب · نسخه‌ی ${BuildConfig.VERSION_NAME.toPersianDigits()}")
                     Text(
-                        "متن‌باز (MIT) — github.com/Abolfazlrwm/hesab",
+                        "متن‌باز با مجوز MIT",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
