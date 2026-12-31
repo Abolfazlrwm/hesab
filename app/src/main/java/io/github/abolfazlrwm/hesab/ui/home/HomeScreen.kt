@@ -48,6 +48,7 @@ import io.github.abolfazlrwm.hesab.ui.HomeState
 import io.github.abolfazlrwm.hesab.ui.HomeViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
+import io.github.abolfazlrwm.hesab.ui.maskedNumber
 import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
@@ -197,7 +198,7 @@ private fun BalancesRow(balances: List<AccountBalance>) {
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
-                    text = account.last4?.let { "…$it" } ?: " ",
+                    text = account.last4?.let(::maskedNumber) ?: " ",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                 )

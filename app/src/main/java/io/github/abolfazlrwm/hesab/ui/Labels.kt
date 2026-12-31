@@ -18,8 +18,10 @@ fun channelFa(channel: String): String = when (channel) {
     else -> "نامشخص"
 }
 
-/** The ellipsis stands for the digits before the last four, so it stays on their left in Persian text too. */
-fun maskedNumber(last4: String): String = "\u2066…${last4.toPersianDigits()}\u2069"
+/** Keeps a number or sender ID in its own order inside Persian text. */
+fun leftToRight(text: String): String = "\u2066$text\u2069"
+
+fun maskedNumber(last4: String): String = leftToRight("…" + last4.toPersianDigits())
 
 fun accountFa(account: AccountRef): String =
     (if (account.kind == AccountKind.CARD) "کارت " else "حساب ") + maskedNumber(account.last4)

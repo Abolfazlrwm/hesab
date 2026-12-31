@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.formatSignedToman
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
@@ -111,8 +112,7 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
             text = when {
                 amount == null -> "—"
                 isBalance -> formatToman(amount)
-                row.isIncome -> "+" + formatToman(amount)
-                else -> "−" + formatToman(amount)
+                else -> formatSignedToman(amount, row.isIncome)
             },
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,

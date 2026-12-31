@@ -51,6 +51,7 @@ import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliDate
+import io.github.abolfazlrwm.hesab.domain.formatSignedToman
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
@@ -59,6 +60,7 @@ import io.github.abolfazlrwm.hesab.ui.accountFa
 import io.github.abolfazlrwm.hesab.ui.channelFa
 import io.github.abolfazlrwm.hesab.ui.clockOf
 import io.github.abolfazlrwm.hesab.ui.icon
+import io.github.abolfazlrwm.hesab.ui.leftToRight
 import io.github.abolfazlrwm.hesab.ui.maskedNumber
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
@@ -111,8 +113,7 @@ fun TransactionDetailScreen(
                         text = when {
                             amount == null -> "—"
                             !row.isTransaction -> formatToman(amount)
-                            row.isIncome -> "+ " + formatToman(amount)
-                            else -> "− " + formatToman(amount)
+                            else -> formatSignedToman(amount, row.isIncome)
                         },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
@@ -163,7 +164,7 @@ fun TransactionDetailScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(row.body, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(6.dp))
-                    Text(row.sender, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(leftToRight(row.sender), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
