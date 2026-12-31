@@ -125,6 +125,18 @@ class OwnTransferTest {
     }
 
     @Test
+    fun aLateMessageIsMatchedByTheTimeItPrints() = runTest {
+        val onTime = withdrawal.copy(body = withdrawal.body + "\n1404/9/15\n09:16:40")
+        val late = deposit.after(180)
+        repository.ingest(listOf(onTime, late.copy(body = late.body + "\n0915 - 09:17")))
+        assertEquals(listOf(OWN_TRANSFER_IN, OWN_TRANSFER_OUT), categories())
+
+        repository.deleteAll()
+        repository.ingest(listOf(onTime, late.copy(body = late.body + "\n0915 - 11:50")))
+        assertEquals(listOf(TRANSFER_IN, TRANSFER_OUT), categories())
+    }
+
+    @Test
     fun aDepositBelongsToTheClosestWithdrawal() = runTest {
         repository.ingest(listOf(withdrawal, deposit.after(5)))
         assertEquals(listOf(OWN_TRANSFER_IN, OWN_TRANSFER_OUT), categories())
