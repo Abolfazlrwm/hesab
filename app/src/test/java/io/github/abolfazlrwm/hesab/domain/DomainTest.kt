@@ -188,6 +188,21 @@ class SmsIngestorTest {
     }
 
     @Test
+    fun moneyInABluBoxNeitherComesInNorGoesOut() {
+        fun blu(line: String) = SmsIngestor.toEntity(RawSms("0999 998 7641", "بلو\n$line\nموجودی: 95,000,000 ریال", now))
+        val put = requireNotNull(blu("مبلغ 5,000,000 ریال از حساب در باکس «خرید ماشین» نشست."))
+        assertEquals("out" to Category.OWN_TRANSFER_OUT, put.direction to put.categoryEnum)
+        assertEquals(5_000_000L to 95_000_000L, put.amount to put.balance)
+        val taken = requireNotNull(blu("مبلغ 2,000,000 ریال از باکس «خرید ماشین» به حساب شما نشست."))
+        assertEquals("in" to Category.OWN_TRANSFER_IN, taken.direction to taken.categoryEnum)
+
+        val spent = requireNotNull(blu("کاربر عزیز، 1,250,000 ریال از حساب شما پرید."))
+        assertEquals("out" to Category.OTHER_OUT, spent.direction to spent.categoryEnum)
+        val received = requireNotNull(blu("کاربر عزیز، 750,000,000 ریال به حساب شما نشست."))
+        assertEquals("in" to Category.OTHER_IN, received.direction to received.categoryEnum)
+    }
+
+    @Test
     fun strangersOtpsAndAdvertsAreIgnored() {
         assertNull(SmsIngestor.toEntity(RawSms("+989121234567", "بانک سامان\nواریز مبلغ 300,000,000 ریال", now)))
         assertNull(SmsIngestor.toEntity(RawSms("0999 992 0000", "رمز یکبار مصرف شما: 48213", now)))

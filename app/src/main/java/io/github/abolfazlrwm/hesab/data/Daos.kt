@@ -53,6 +53,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE counterpartyLast4 = :last4 AND direction = :direction")
     suspend fun findByCounterparty(last4: String, direction: String): List<TransactionEntity>
 
+    @Query("SELECT * FROM transactions WHERE bankId = :bankId")
+    suspend fun findByBank(bankId: String): List<TransactionEntity>
+
     @Query("SELECT DISTINCT amount FROM transactions WHERE amount IS NOT NULL")
     suspend fun amounts(): List<Long>
 

@@ -48,8 +48,11 @@ fun ownTransfers(rows: List<TransactionEntity>, rules: Map<String, Category>): M
     return matches
 }
 
-private fun TransactionEntity.canBeOwnTransfer(): Boolean =
-    categoryEnum.isOwnTransfer || (!categoryEdited && categoryEnum in UNEXPLAINED)
+private fun TransactionEntity.canBeOwnTransfer(): Boolean {
+    // The other side of a box move is the box, never another account.
+    if (boxMove(bankId, body) != null) return false
+    return categoryEnum.isOwnTransfer || (!categoryEdited && categoryEnum in UNEXPLAINED)
+}
 
 private fun candidate(withdrawal: TransactionEntity, deposit: TransactionEntity, rules: Map<String, Category>): Candidate? {
     val arrival = deposit.timestamp - withdrawal.timestamp
