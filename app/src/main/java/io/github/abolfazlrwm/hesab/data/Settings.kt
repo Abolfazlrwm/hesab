@@ -21,8 +21,13 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_OVERDRAFTS_CHECKED, false)
         set(value) = prefs.edit().putBoolean(KEY_OVERDRAFTS_CHECKED, value).apply()
 
+    internal var matchedOwnTransfers: Boolean
+        get() = prefs.getBoolean(KEY_OWN_TRANSFERS_MATCHED, false)
+        set(value) = prefs.edit().putBoolean(KEY_OWN_TRANSFERS_MATCHED, value).apply()
+
     private companion object {
         const val KEY_ONBOARDED = "onboarded"
         const val KEY_OVERDRAFTS_CHECKED = "overdrafts_checked"
+        const val KEY_OWN_TRANSFERS_MATCHED = "own_transfers_matched"
     }
 }

@@ -224,6 +224,13 @@ class SummaryTest {
     }
 
     @Test
+    fun anOwnTransferOnlyAddsItsFee() {
+        val transfer = rows.first { !it.isIncome }.copy(category = "OWN_TRANSFER_OUT", fee = 9_000)
+        val expected = MonthSummary.EMPTY.copy(fees = 9_000, transactionCount = 1, ownTransferCount = 1)
+        assertEquals(expected, summarize(listOf(transfer)))
+    }
+
+    @Test
     fun budgetsCompareSpendingWithTheirLimit() {
         val summary = summarize(rows)
         val purchases = summary.expenseByCategory.first { it.category == Category.PURCHASE }.total

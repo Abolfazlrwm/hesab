@@ -15,6 +15,12 @@ class AppContainer(context: Context, database: HesabDatabase = HesabDatabase.cre
         repository.recheckStoredBalances()
         settings.checkedOverdrafts = true
     }
+
+    internal suspend fun matchOwnTransfersOnce() {
+        if (settings.matchedOwnTransfers) return
+        repository.matchStoredTransfers()
+        settings.matchedOwnTransfers = true
+    }
 }
 
 class HesabApp : Application() {

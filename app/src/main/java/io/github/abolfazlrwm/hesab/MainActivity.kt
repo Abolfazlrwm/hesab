@@ -47,7 +47,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val container = (application as HesabApp).container
-        lifecycleScope.launch { container.recheckOverdraftsOnce() }
+        lifecycleScope.launch {
+            container.recheckOverdraftsOnce()
+            container.matchOwnTransfersOnce()
+        }
         setContent {
             HesabTheme {
                 HesabRoot(container) { startActivity(Intent(this, DemoActivity::class.java)) }
