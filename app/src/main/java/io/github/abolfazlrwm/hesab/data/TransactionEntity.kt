@@ -79,7 +79,12 @@ data class Counterparty(
     val remembered: Category?,
 )
 
-data class TransactionDetail(val row: TransactionEntity, val counterparty: Counterparty? = null)
+data class TransactionDetail(
+    val row: TransactionEntity,
+    val counterparty: Counterparty? = null,
+    /** The entry in the user's other account, for a transfer between the two. */
+    val matchedWith: TransactionEntity? = null,
+)
 
 /** Latest known balance of one account. */
 data class AccountBalance(

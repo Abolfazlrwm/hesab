@@ -81,10 +81,19 @@ fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Uni
             }
             item {
                 AppCard {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Total("واریزی", summary.income, IncomeGreen)
-                        Total("هزینه", summary.expense, ExpenseRed)
-                        Total("خالص", summary.net, MaterialTheme.colorScheme.onSurface)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Total("واریزی", summary.income, IncomeGreen)
+                            Total("هزینه", summary.expense, ExpenseRed)
+                            Total("خالص", summary.net, MaterialTheme.colorScheme.onSurface)
+                        }
+                        if (summary.ownTransferCount > 0) {
+                            Text(
+                                "${summary.ownTransferCount.toString().toPersianDigits()} تراکنش بین حساب‌های خودتان در این جمع‌ها نیست.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

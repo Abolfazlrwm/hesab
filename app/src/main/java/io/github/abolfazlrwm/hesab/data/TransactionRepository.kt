@@ -7,6 +7,7 @@ import io.github.abolfazlrwm.hesab.backup.BackupFile
 import io.github.abolfazlrwm.hesab.domain.Categorizer
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.latestBalances
+import io.github.abolfazlrwm.hesab.domain.ownTransfers
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import kotlinx.coroutines.Dispatchers
@@ -30,8 +31,8 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     fun observe(id: Long): Flow<TransactionEntity?> = transactions.observeById(id)
 
     fun observeDetail(id: Long): Flow<TransactionDetail?> =
-        combine(observe(id), rules.observeAll()) { row, saved ->
-            row?.let { TransactionDetail(it, counterpartyOf(it, saved)) }
+        combine(observe(id), rules.observeAll().map { it.byKey() }) { row, saved ->
+            row?.let { TransactionDetail(it, counterpartyOf(it, saved), matchFor(it, saved)) }
         }.flowOn(Dispatchers.Default)
 
     fun observeBalances(): Flow<List<AccountBalance>> = transactions.observeWithBalance().map(::latestBalances)
@@ -45,7 +46,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     suspend fun ingest(messages: List<RawSms>): Int = withContext(Dispatchers.IO) {
         if (messages.isEmpty()) return@withContext 0
-        val ruleMap = rules.getAll().associate { it.key to Category.fromName(it.category) }
+        val ruleMap = rules.getAll().byKey()
         val rows = messages.mapNotNull { SmsIngestor.toEntity(it, ruleMap) }
         if (rows.isEmpty()) return@withContext 0
         database.withTransaction { mergeRows(rows) }
@@ -71,30 +72,65 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         }
     }
 
-    suspend fun setCategory(row: TransactionEntity, category: Category, rememberForCounterparty: Boolean) {
-        val keys = if (rememberForCounterparty) row.ruleKeys() else emptyList()
-        if (keys.isEmpty()) {
-            transactions.updateCategory(row.id, category.name)
-            return
-        }
-        database.withTransaction {
-            rules.delete(keys)
-            rules.upsert(CategoryRule(keys.first(), category.name))
-            sameCounterparty(row).forEach { transactions.updateCategory(it.id, category.name) }
-        }
+    /** Compares the entries that were saved before Hesab could recognize own transfers. */
+    internal suspend fun matchStoredTransfers() = withContext(Dispatchers.Default) {
+        database.withTransaction { matchOwnTransfers(transactions.amounts()) }
     }
 
-    /** New transfers get the usual guess again. Entries that already have the category keep it. */
-    suspend fun forgetCategory(row: TransactionEntity) = rules.delete(row.ruleKeys())
+    suspend fun setCategory(row: TransactionEntity, category: Category, rememberForCounterparty: Boolean) =
+        database.withTransaction {
+            val keys = if (rememberForCounterparty) row.ruleKeys() else emptyList()
+            val changed = if (keys.isEmpty()) listOf(row) else sameCounterparty(row)
+            if (keys.isNotEmpty()) {
+                rules.delete(keys)
+                rules.upsert(CategoryRule(keys.first(), category.name))
+            }
+            changed.forEach { transactions.updateCategory(it.id, category.name) }
+            matchOwnTransfers(changed.mapNotNull { it.amount })
+        }
 
-    private suspend fun counterpartyOf(row: TransactionEntity, saved: List<CategoryRule>): Counterparty? {
+    /** New transfers get the usual guess again. Entries that already have the category keep it. */
+    suspend fun forgetCategory(row: TransactionEntity) = database.withTransaction {
+        // An own transfer without a matching entry needs the rule, so keep it as the user's choice.
+        sameCounterparty(row).filter { it.categoryEnum.isOwnTransfer }
+            .forEach { transactions.updateCategory(it.id, it.category) }
+        rules.delete(row.ruleKeys())
+    }
+
+    private suspend fun counterpartyOf(row: TransactionEntity, saved: Map<String, Category>): Counterparty? {
         val account = SmsIngestor.counterpartyAccount(row) ?: return null
-        val rule = row.ruleKeys().firstNotNullOfOrNull { key -> saved.find { it.key == key } }
         return Counterparty(
             account = account,
             otherRows = sameCounterparty(row).size - 1,
-            remembered = rule?.let { Category.fromName(it.category) },
+            remembered = row.ruleKeys().firstNotNullOfOrNull { saved[it] },
         )
+    }
+
+    private suspend fun matchFor(row: TransactionEntity, saved: Map<String, Category>): TransactionEntity? {
+        val amount = row.amount ?: return null
+        return ownTransfers(transactions.findByAmounts(listOf(amount)), saved)[row.id]
+    }
+
+    /**
+     * Files transfers between the user's accounts. It takes both messages to recognize one, so entries with
+     * these amounts are compared again. When a match no longer holds, the usual guess comes back.
+     */
+    private suspend fun matchOwnTransfers(amounts: List<Long>) {
+        val ruleMap = rules.getAll().byKey()
+        for (batch in amounts.distinct().chunked(500)) {
+            val rows = transactions.findByAmounts(batch)
+            val matches = ownTransfers(rows, ruleMap)
+            val updates = rows.filterNot { it.categoryEdited }.mapNotNull { row ->
+                val category = when {
+                    row.id in matches && row.isIncome -> Category.OWN_TRANSFER_IN.name
+                    row.id in matches -> Category.OWN_TRANSFER_OUT.name
+                    row.categoryEnum.isOwnTransfer -> row.guessCategory(ruleMap)
+                    else -> null
+                }
+                category?.takeIf { it != row.category }?.let { row.copy(category = it) }
+            }
+            transactions.updateAll(updates)
+        }
     }
 
     private suspend fun sameCounterparty(row: TransactionEntity): List<TransactionEntity> {
@@ -185,12 +221,18 @@ class TransactionRepository(private val database: HesabDatabase, private val app
             if (additions.isNotEmpty()) transactions.insertAll(additions).filterTo(affected) { it != -1L }
             if (updates.isNotEmpty()) transactions.updateAll(updates.values.toList())
         }
+        matchOwnTransfers(rows.mapNotNull { it.amount })
         return affected.size
     }
 }
 
+private fun List<CategoryRule>.byKey(): Map<String, Category> = associate { it.key to Category.fromName(it.category) }
+
 private fun TransactionEntity.ruleKeys(): List<String> =
     Categorizer.ruleKeys(direction, SmsIngestor.counterpartyAccount(this))
+
+private fun TransactionEntity.guessCategory(rules: Map<String, Category> = emptyMap()): String? =
+    SmsIngestor.toEntity(RawSms(sender, body, timestamp), rules)?.category
 
 private fun TransactionEntity.recheckOverdraft(): TransactionEntity {
     val corrected = SmsIngestor.correctedOverdraft(this) ?: return this
@@ -220,6 +262,9 @@ private fun TransactionEntity.canRestoreCategory(saved: TransactionEntity, local
     if (category == saved.category && !saved.categoryEdited) return false
     if (ruleKeys().any { it in localRules }) return false
     if (Category.entries.none { it.name == saved.category && it.isIncome == isIncome }) return false
+    val guess = guessCategory()
+    // A match is a guess too, so only a choice by the user replaces it.
+    if (categoryEnum.isOwnTransfer) return saved.categoryEdited || saved.category != guess
     // Version 1 did not mark edits. Keep any category we cannot reproduce from the SMS alone.
-    return SmsIngestor.toEntity(RawSms(sender, body, timestamp))?.category == category
+    return category == guess
 }

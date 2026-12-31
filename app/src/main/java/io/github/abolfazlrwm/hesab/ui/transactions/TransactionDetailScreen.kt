@@ -99,7 +99,7 @@ fun TransactionDetailScreen(
         },
     ) { padding ->
         if (detail == null) return@Scaffold
-        val (row, counterparty) = detail
+        val (row, counterparty, matchedWith) = detail
         Column(
             Modifier
                 .fillMaxSize()
@@ -118,7 +118,7 @@ fun TransactionDetailScreen(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = when {
-                            !row.isTransaction -> MaterialTheme.colorScheme.onSurface
+                            !row.isTransaction || row.categoryEnum.isOwnTransfer -> MaterialTheme.colorScheme.onSurface
                             row.isIncome -> IncomeGreen
                             else -> ExpenseRed
                         },
@@ -142,6 +142,9 @@ fun TransactionDetailScreen(
                                 )
                             },
                         )
+                    }
+                    if (row.categoryEnum.isOwnTransfer) {
+                        Text(ownTransferFa(matchedWith), style = MaterialTheme.typography.bodyMedium)
                     }
                     counterparty?.let { RememberedCategory(row, it, onForget = { onForgetCategory(row) }) }
                 }
@@ -180,6 +183,15 @@ fun TransactionDetailScreen(
             )
         }
     }
+}
+
+private fun ownTransferFa(matchedWith: TransactionEntity?): String {
+    if (matchedWith == null) return "این جابه‌جایی در جمع خرج و واریز نمی‌آید."
+    val account = matchedWith.accountLast4?.let { " (حساب ${maskedNumber(it)})" }.orEmpty()
+    val place = (matchedWith.bankName ?: "بانک دیگر") + account
+    val move = if (matchedWith.isIncome) "به $place واریز" else "از $place برداشت"
+    return "ساعت ${clockOf(matchedWith.timestamp)} همین مبلغ $move شده، پس در جمع خرج و واریز نمی‌آید. " +
+        "اگر این دو تراکنش به هم ربطی ندارند، دستهٔ دیگری انتخاب کنید."
 }
 
 private fun transfersFa(row: TransactionEntity, counterparty: Counterparty): String =

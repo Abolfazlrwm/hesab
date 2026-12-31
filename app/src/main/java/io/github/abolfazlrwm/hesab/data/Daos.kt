@@ -53,6 +53,12 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE counterpartyLast4 = :last4 AND direction = :direction")
     suspend fun findByCounterparty(last4: String, direction: String): List<TransactionEntity>
 
+    @Query("SELECT DISTINCT amount FROM transactions WHERE amount IS NOT NULL")
+    suspend fun amounts(): List<Long>
+
+    @Query("SELECT * FROM transactions WHERE amount IN (:amounts) ORDER BY timestamp")
+    suspend fun findByAmounts(amounts: List<Long>): List<TransactionEntity>
+
     @Query("UPDATE transactions SET note = :note, noteEdited = 1 WHERE id = :id")
     suspend fun updateNote(id: Long, note: String)
 

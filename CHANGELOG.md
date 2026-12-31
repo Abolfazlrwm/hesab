@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ### Added
 - Monthly budgets. Set the most you want to spend on a category, and Home and Reports show what is left. It starts over with each Jalali month and is part of encrypted backups.
+- Transfers between your own accounts no longer count as spending or income. When the same amount leaves one account and reaches another within 10 minutes, Hesab files both entries under «بین حساب‌های خودم». Change the category of one and both count again. Entries you already have are checked once after the upgrade, so the totals of past months can go down.
 
 ## [0.4.0] - 2026-12-31
 

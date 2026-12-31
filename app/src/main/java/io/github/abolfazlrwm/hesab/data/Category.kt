@@ -12,14 +12,19 @@ enum class Category(val fa: String, val isIncome: Boolean) {
     ENTERTAINMENT("تفریح", false),
     CASH("برداشت نقدی", false),
     TRANSFER_OUT("انتقال به دیگران", false),
+    OWN_TRANSFER_OUT("بین حساب‌های خودم", false),
     FEES("کارمزد", false),
     OTHER_OUT("سایر هزینه‌ها", false),
     SALARY("حقوق", true),
     INTEREST("سود سپرده", true),
     TRANSFER_IN("واریز دیگران", true),
+    OWN_TRANSFER_IN("بین حساب‌های خودم", true),
     REFUND("برگشت وجه", true),
     OTHER_IN("سایر درآمدها", true),
     ;
+
+    /** Money that only moved between the user's accounts. It is neither spending nor income. */
+    val isOwnTransfer: Boolean get() = this == OWN_TRANSFER_OUT || this == OWN_TRANSFER_IN
 
     companion object {
         fun fromName(name: String): Category = entries.firstOrNull { it.name == name } ?: OTHER_OUT

@@ -25,7 +25,9 @@ import io.github.abolfazlrwm.hesab.HesabRoot
 import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.Counterparty
+import io.github.abolfazlrwm.hesab.data.HesabDatabase
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
+import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
@@ -44,6 +46,9 @@ import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,20 +66,25 @@ class ScreenshotTest {
     val compose = createComposeRule()
 
     private val now = ZonedDateTime.parse("2026-12-08T09:00:00+03:30").toInstant().toEpochMilli()
-    private val rows = DemoData.messages(now)
-        .mapNotNull { SmsIngestor.toEntity(it) }
-        .sortedByDescending { it.timestamp }
-        .mapIndexed { index, row -> row.copy(id = index + 1L) }
+    private val database = HesabDatabase.inMemory(ApplicationProvider.getApplicationContext())
+    private val repository = TransactionRepository(database, "test")
+    private val rows = runBlocking {
+        repository.ingest(DemoData.messages(now))
+        repository.observeAll().first()
+    }
     private val month = JalaliCalendar.fromEpochMillis(now).let { JalaliMonth(it.year, it.month) }
     private val monthRows = rows.filter { it.jalaliYear == month.year && it.jalaliMonth == month.month }
     private val budgets = budgetProgress(
         summarize(monthRows),
         listOf(Budget("OTHER_OUT", 30_000_000), Budget("BILLS", 5_000_000), Budget("PURCHASE", 30_000_000)),
     )
-    private val budgetRows = Category.forDirection(income = false).map { category ->
+    private val budgetRows = Category.forDirection(income = false).filterNot { it.isOwnTransfer }.map { category ->
         val spent = summarize(monthRows).expenseByCategory.find { it.category == category }?.total ?: 0
         BudgetRow(category, spent, budgets.find { it.category == category }?.limit)
     }
+
+    @After
+    fun closeDatabase() = database.close()
 
     private fun transferDetail(category: Category, remembered: Category?): TransactionDetail {
         val body = "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000\nمانده 211,500,410"
@@ -219,6 +229,14 @@ class ScreenshotTest {
         }
         compose.onNodeWithText("فراموش کردن").performClick()
         compose.runOnIdle { assertEquals(1, forgotten) }
+    }
+
+    @Test
+    fun anOwnTransferNamesTheOtherAccount() {
+        val withdrawal = rows.first { it.categoryEnum == Category.OWN_TRANSFER_OUT }
+        val detail = runBlocking { repository.observeDetail(withdrawal.id).first() }
+        shot("19-own-transfer") { TransactionDetailScreen(detail, {}, { _, _, _ -> }, {}, {}) }
+        compose.onNodeWithText("به بانک صادرات ایران", substring = true).assertIsDisplayed()
     }
 
     @Test

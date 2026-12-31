@@ -118,7 +118,7 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             color = when {
-                isBalance -> MaterialTheme.colorScheme.onSurfaceVariant
+                isBalance || category.isOwnTransfer -> MaterialTheme.colorScheme.onSurfaceVariant
                 row.isIncome -> IncomeGreen
                 else -> ExpenseRed
             },

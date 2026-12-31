@@ -14,17 +14,18 @@ data class MonthSummary(
     val expenseByCategory: List<CategoryTotal>,
     val incomeByCategory: List<CategoryTotal>,
     val transactionCount: Int,
+    val ownTransferCount: Int,
 ) {
     val net: Long get() = income - expense
 
     companion object {
-        val EMPTY = MonthSummary(0, 0, 0, emptyList(), emptyList(), 0)
+        val EMPTY = MonthSummary(0, 0, 0, emptyList(), emptyList(), 0, 0)
     }
 }
 
 /**
- * Totals for a set of rows. Balance notices are ignored; transfers between the user's own
- * accounts are not detected yet and count on both sides.
+ * Totals for a set of rows, without balance notices. A transfer between the user's own accounts is
+ * neither income nor spending, but its fee still counts.
  */
 fun summarize(rows: List<TransactionEntity>): MonthSummary {
     val transactions = rows.filter { it.isTransaction && it.amount != null }
@@ -32,8 +33,8 @@ fun summarize(rows: List<TransactionEntity>): MonthSummary {
         .groupBy { it.categoryEnum }
         .map { (category, list) -> CategoryTotal(category, list.sumOf { it.amount ?: 0 }, list.size) }
         .sortedByDescending { it.total }
-    val income = transactions.filter { it.isIncome }
-    val expense = transactions.filter { !it.isIncome }
+    val (ownTransfers, others) = transactions.partition { it.categoryEnum.isOwnTransfer }
+    val (income, expense) = others.partition { it.isIncome }
     return MonthSummary(
         income = income.sumOf { it.amount ?: 0 },
         expense = expense.sumOf { it.amount ?: 0 },
@@ -41,6 +42,7 @@ fun summarize(rows: List<TransactionEntity>): MonthSummary {
         expenseByCategory = byCategory(expense),
         incomeByCategory = byCategory(income),
         transactionCount = transactions.size,
+        ownTransferCount = ownTransfers.size,
     )
 }
 

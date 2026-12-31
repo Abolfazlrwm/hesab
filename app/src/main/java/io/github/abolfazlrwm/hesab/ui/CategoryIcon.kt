@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Percent
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.abolfazlrwm.hesab.data.Category
@@ -33,6 +34,7 @@ val Category.icon: ImageVector
         Category.ENTERTAINMENT -> Icons.Outlined.Movie
         Category.CASH -> Icons.Outlined.Payments
         Category.TRANSFER_OUT -> Icons.AutoMirrored.Outlined.CallMade
+        Category.OWN_TRANSFER_OUT, Category.OWN_TRANSFER_IN -> Icons.Outlined.SwapHoriz
         Category.FEES -> Icons.Outlined.Percent
         Category.OTHER_OUT -> Icons.Outlined.MoreHoriz
         Category.SALARY -> Icons.Outlined.Work

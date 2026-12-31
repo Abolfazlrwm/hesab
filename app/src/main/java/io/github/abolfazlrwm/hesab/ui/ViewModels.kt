@@ -155,7 +155,8 @@ class BudgetsViewModel(private val repository: TransactionRepository) : ViewMode
             combine(repository.observeMonth(month), repository.observeBudgets()) { transactions, budgets ->
                 val spent = summarize(transactions).expenseByCategory.associate { it.category to it.total }
                 val limits = budgets.associate { it.category to it.amount }
-                Category.forDirection(income = false).map { BudgetRow(it, spent[it] ?: 0, limits[it.name]) }
+                Category.forDirection(income = false).filterNot { it.isOwnTransfer }
+                    .map { BudgetRow(it, spent[it] ?: 0, limits[it.name]) }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
