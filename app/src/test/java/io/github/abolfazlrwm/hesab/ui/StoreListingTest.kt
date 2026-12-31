@@ -4,12 +4,39 @@ import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.AdaptiveIconDrawable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -30,7 +57,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Draws the images in fastlane/metadata: the launcher icon and 1080×1920 screens with fictional messages. */
+/** Draws the images in fastlane/metadata: the launcher icon and 1080×1920 pages with fictional messages. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = HesabApp::class, sdk = [34], qualifiers = "w432dp-h768dp-400dpi")
@@ -67,35 +94,101 @@ class StoreListingTest {
         setBudget(Category.HEALTH, 20_000_000)
     }
 
-    @Test
-    fun aWalkThroughTheApp() {
+    private fun startWithAMonthOfSpending() {
         shadowOf(app).grantPermissions(Manifest.permission.RECEIVE_SMS)
         app.container.settings.setOnboarded(true)
         runBlocking { app.container.repository.addAMonthOfSpending() }
-        compose.setContent { HesabTheme(darkTheme = false) { HesabRoot(app.container) {} } }
+    }
 
+    /** A headline above the running app, in the frame of a phone that stands on the bottom edge. */
+    @Composable
+    private fun Page(topic: String, headline: String) = HesabTheme(darkTheme = false) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary)) {
+            Column(
+                Modifier.height(180.dp).align(Alignment.CenterHorizontally),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            ) {
+                Text(
+                    topic,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    headline,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+            }
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * 0.85f)) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 32.dp)
+                        .clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp))
+                        .background(MaterialTheme.colorScheme.onPrimaryContainer)
+                        .padding(start = 8.dp, top = 8.dp, end = 8.dp)
+                        .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
+                ) {
+                    HesabRoot(app.container) {}
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aWalkThroughTheApp() {
+        startWithAMonthOfSpending()
+        var topic by mutableStateOf("حساب")
+        var headline by mutableStateOf("خرج این ماه\nاز روی پیامک‌های بانک")
+        compose.setContent { Page(topic, headline) }
         waitForText("موجودی حساب‌ها")
         save("1-home")
+
+        topic = "گزارش ماهانه"
+        headline = "ببینید هر ماه\nپولتان کجا رفته"
         compose.onNodeWithText("گزارش").performClick()
         waitForText("هزینه‌ها بر اساس دسته")
         save("2-report")
+
+        topic = "انتقال بین حساب‌ها"
+        headline = "پولی که جابه‌جا کرده‌اید\nخرج حساب نمی‌شود"
         compose.onNodeWithText("تراکنش‌ها").performClick()
         waitForText("مسکن و اجاره")
-        save("3-transactions")
-        compose.onNodeWithText("مسکن و اجاره").performClick()
-        waitForText("طرف مقابل")
-        save("4-details")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("بین حساب‌های خودم"))
+        compose.onAllNodesWithText("بین حساب‌های خودم").onFirst().performClick()
+        waitForText("پیامک اصلی")
+        save("3-own-transfer")
+
+        topic = "بودجهٔ ماهانه"
+        headline = "برای هر دسته سقف بگذارید\nو ببینید چقدر مانده"
         compose.onNodeWithContentDescription("بازگشت").performClick()
         compose.onNodeWithText("خانه").performClick()
         compose.onNodeWithText("ویرایش").performClick()
         waitForText("بدون سقف")
-        save("5-budgets")
+        save("4-budgets")
     }
 
     @Test
     fun theFirstScreen() {
-        compose.setContent { HesabTheme(darkTheme = false) { HesabRoot(app.container) {} } }
-        save("6-first-screen")
+        compose.setContent { Page("حریم خصوصی", "پیامک‌ها روی خود گوشی\nو بدون اینترنت بررسی می‌شوند") }
+        save("5-first-screen")
+    }
+
+    /** Myket wants at least three plain screenshots. */
+    @Test
+    fun screenshotsInTheDarkTheme() {
+        startWithAMonthOfSpending()
+        compose.setContent { HesabTheme(darkTheme = true) { HesabRoot(app.container) {} } }
+        waitForText("موجودی حساب‌ها")
+        save("6-dark-home")
+        compose.onNodeWithText("تراکنش‌ها").performClick()
+        waitForText("مسکن و اجاره")
+        save("7-dark-transactions")
+        compose.onNodeWithText("مسکن و اجاره").performClick()
+        waitForText("طرف مقابل")
+        save("8-dark-details")
     }
 
     @Test
