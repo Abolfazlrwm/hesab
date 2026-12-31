@@ -46,6 +46,13 @@ jobs:
       - name: Build debug and release APKs
         run: ./gradlew assembleDebug assembleRelease
 
+      - name: Check that the exported Room schema is committed
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            echo "::error::Commit app/schemas. The new file is in the reports artifact."
+            exit 1
+          fi
+
       - name: Check the permissions of both APKs
         run: bash .github/scripts/check-permissions.sh app/build/outputs/apk/*/*.apk
 
@@ -67,3 +74,4 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            app/schemas/
