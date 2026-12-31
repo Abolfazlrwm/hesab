@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Added
+- Cash entries. Add what you pay or receive in cash with the button on Home and Transactions. Type «۱۸۰», tap «هزار» and check the amount in words, then pick a category and a day from a Persian calendar. You can edit and delete these entries later, and encrypted backups include them.
+
 ### Fixed
 - The arrows next to the month in Reports point the way they go.
 

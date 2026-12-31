@@ -78,6 +78,26 @@ class MoneyTest {
     }
 
     @Test
+    fun amountsInWords() {
+        val words = mapOf(
+            7L to "هفت",
+            1_000L to "هزار",
+            180_000L to "صد و هشتاد هزار",
+            1_001_015L to "یک میلیون و هزار و پانزده",
+            2_340_500L to "دو میلیون و سیصد و چهل هزار و پانصد",
+            99_000_000_021L to "نود و نه میلیارد و بیست و یک",
+        )
+        for ((amount, text) in words) assertEquals(text, amount.toPersianWords())
+    }
+
+    @Test
+    fun aTypedOrPastedAmountIsReducedToItsDigits() {
+        assertEquals("180000", tomanDigits("۱۸۰٬۰۰۰ تومان"))
+        assertEquals("", tomanDigits("۰۰"))
+        assertEquals("9".repeat(MAX_TOMAN_DIGITS), tomanDigits("9".repeat(20)))
+    }
+
+    @Test
     fun shortForms() {
         assertEquals("۴۵ میلیون تومان", formatTomanShort(450_000_000L))
         assertEquals("۱٫۲ میلیون تومان", formatTomanShort(12_000_000L))
@@ -105,6 +125,14 @@ class JalaliCalendarTest {
         assertEquals(JalaliMonth(1404, 12), JalaliMonth(1405, 1).previous())
         assertEquals(JalaliMonth(1406, 1), JalaliMonth(1405, 12).next())
         assertEquals("آذر ۱۴۰۵", JalaliMonth(1405, 9).format())
+    }
+
+    @Test
+    fun daysOfAMonth() {
+        assertEquals(LocalDate.of(2026, 3, 21), JalaliMonth(1405, 1).days().first())
+        assertEquals(LocalDate.of(2027, 1, 20), JalaliMonth(1405, 10).days().last())
+        // 1403 was a leap year.
+        assertEquals(listOf(30, 29, 29), listOf(1403, 1404, 1405).map { JalaliMonth(it, 12).days().size })
     }
 
     @Test

@@ -65,6 +65,9 @@ interface TransactionDao {
     @Query("UPDATE transactions SET note = :note, noteEdited = 1 WHERE id = :id")
     suspend fun updateNote(id: Long, note: String)
 
+    @Query("DELETE FROM transactions WHERE id = :id AND channel = '$CASH_CHANNEL'")
+    suspend fun deleteCash(id: Long)
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 }

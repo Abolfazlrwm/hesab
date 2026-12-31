@@ -35,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
+import io.github.abolfazlrwm.hesab.ui.cash.CashRoute
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
 import io.github.abolfazlrwm.hesab.ui.lock.LockRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
@@ -118,6 +119,7 @@ internal fun LedgerNavigation(
     val showBar = Tab.entries.any { it.route == currentRoute }
     val openSettings: () -> Unit = { nav.navigate("settings") }
     val openBudgets: () -> Unit = { nav.navigate("budgets") }
+    val addCash: () -> Unit = { nav.navigate("cash") { launchSingleTop = true } }
     Scaffold(
         bottomBar = {
             if (showBar) {
@@ -148,10 +150,11 @@ internal fun LedgerNavigation(
                     onOpenSettings = if (settings == null) null else openSettings,
                     onSeeAll = { nav.switchTab(Tab.TRANSACTIONS.route) },
                     onOpenBudgets = openBudgets,
+                    onAddCash = addCash,
                 )
             }
             composable(Tab.TRANSACTIONS.route) {
-                TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") })
+                TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") }, onAddCash = addCash)
             }
             composable(Tab.REPORTS.route) { ReportsRoute(repository, onOpenBudgets = openBudgets) }
             composable("budgets") { BudgetsRoute(repository, onBack = { nav.popBackStack() }) }
@@ -159,18 +162,28 @@ internal fun LedgerNavigation(
                 composable("settings") { settings({ nav.popBackStack() }, { nav.navigate("privacy") }) }
                 composable("privacy") { PrivacyScreen(onBack = { nav.popBackStack() }) }
             }
-            composable(
-                route = "transaction/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.LongType }),
-            ) { entry ->
+            composable("cash") { CashRoute(repository, id = null, onDone = { nav.leave("cash") }) }
+            val idArgument = listOf(navArgument("id") { type = NavType.LongType })
+            composable("cash/{id}", idArgument) { entry ->
+                val id = requireNotNull(entry.arguments).getLong("id")
+                CashRoute(repository, id, onDone = { nav.leave("cash/{id}") })
+            }
+            composable("transaction/{id}", idArgument) { entry ->
+                val id = requireNotNull(entry.arguments).getLong("id")
                 TransactionDetailRoute(
                     repository = repository,
-                    id = requireNotNull(entry.arguments).getLong("id"),
-                    onBack = { nav.popBackStack() },
+                    id = id,
+                    onBack = { nav.leave("transaction/{id}") },
+                    onEditCash = { nav.navigate("cash/$id") { launchSingleTop = true } },
                 )
             }
         }
     }
+}
+
+/** Unlike a plain pop, this does nothing if the user has already left the screen by the time a change is saved. */
+private fun NavHostController.leave(route: String) {
+    popBackStack(route, inclusive = true)
 }
 
 private fun NavHostController.switchTab(route: String) {

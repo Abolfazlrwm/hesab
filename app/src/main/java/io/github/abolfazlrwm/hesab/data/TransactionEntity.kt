@@ -5,7 +5,11 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import io.github.abolfazlrwm.banksms.AccountRef
+import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import kotlinx.serialization.Serializable
+
+/** The channel of entries typed in by the user. The parser never returns it. */
+const val CASH_CHANNEL = "cash"
 
 /** Amounts are in rials. The original message lets us recheck parser output without reading the inbox again. */
 @Serializable
@@ -51,7 +55,14 @@ data class TransactionEntity(
 ) {
     val isIncome: Boolean get() = direction == "in"
     val isTransaction: Boolean get() = kind == "transaction"
+
+    /** Typed in by the user, so there is no message behind it. */
+    val isCash: Boolean get() = channel == CASH_CHANNEL
     val categoryEnum: Category get() = Category.fromName(category)
+    val date: JalaliDate get() = JalaliDate(jalaliYear, jalaliMonth, jalaliDay)
+
+    /** The bank, or that it was cash. */
+    val sourceFa: String? get() = if (isCash) "نقدی" else bankName
 }
 
 /** A user decision remembered for future messages, e.g. counterparty card ...1234 → RENT. */

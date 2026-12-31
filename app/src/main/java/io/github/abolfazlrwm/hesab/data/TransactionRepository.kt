@@ -147,6 +147,15 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     suspend fun setNote(id: Long, note: String) = transactions.updateNote(id, note.trim())
 
+    /** Adds an entry, or changes [old] into it. */
+    suspend fun saveCash(entry: CashEntry, old: TransactionEntity? = null) {
+        val rows = listOf(entry.toRow(old))
+        if (old == null) transactions.insertAll(rows) else transactions.updateAll(rows)
+    }
+
+    /** Rows from bank messages stay, because the next import would bring them back. */
+    suspend fun deleteCash(id: Long) = transactions.deleteCash(id)
+
     suspend fun deleteAll() = database.withTransaction {
         transactions.deleteAll()
         rules.deleteAll()

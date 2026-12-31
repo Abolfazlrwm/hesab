@@ -1,5 +1,6 @@
 package io.github.abolfazlrwm.hesab.domain
 
+import io.github.abolfazlrwm.hesab.data.CASH_CHANNEL
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.ui.DirectionFilter
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
@@ -34,6 +35,12 @@ class LedgerQueryTest {
         }
         assertFalse(LedgerQuery("قسط ۱۲۵").matches(purchase))
         assertFalse(LedgerQuery("125/00").matches(purchase))
+    }
+
+    @Test
+    fun cashIsFoundByTheNameItHasInTheList() {
+        assertTrue(LedgerQuery("نقدي").matches(purchase.copy(bankName = null, channel = CASH_CHANNEL)))
+        assertFalse(LedgerQuery("نقدی").matches(purchase))
     }
 
     @Test

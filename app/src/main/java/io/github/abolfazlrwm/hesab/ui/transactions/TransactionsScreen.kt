@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Search
@@ -30,6 +31,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
+import io.github.abolfazlrwm.hesab.ui.ADD_BUTTON_SPACE
+import io.github.abolfazlrwm.hesab.ui.AddCashButton
 import io.github.abolfazlrwm.hesab.ui.DirectionFilter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
@@ -37,10 +40,10 @@ import io.github.abolfazlrwm.hesab.ui.TransactionsState
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 
 @Composable
-fun TransactionsRoute(repository: TransactionRepository, onOpenTransaction: (Long) -> Unit) {
+fun TransactionsRoute(repository: TransactionRepository, onOpenTransaction: (Long) -> Unit, onAddCash: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TransactionsScreen(state, viewModel::setQuery, viewModel::setFilter, onOpenTransaction)
+    TransactionsScreen(state, viewModel::setQuery, viewModel::setFilter, onOpenTransaction, onAddCash)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,9 +53,18 @@ fun TransactionsScreen(
     onQuery: (String) -> Unit,
     onFilter: (DirectionFilter) -> Unit,
     onOpenTransaction: (Long) -> Unit,
+    onAddCash: () -> Unit,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text("تراکنش‌ها", fontWeight = FontWeight.Bold) }) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val list = rememberLazyListState()
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("تراکنش‌ها", fontWeight = FontWeight.Bold) }) },
+        floatingActionButton = { AddCashButton(list, onAddCash) },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            state = list,
+            contentPadding = PaddingValues(bottom = ADD_BUTTON_SPACE),
+        ) {
             item {
                 OutlinedTextField(
                     value = state.query,
