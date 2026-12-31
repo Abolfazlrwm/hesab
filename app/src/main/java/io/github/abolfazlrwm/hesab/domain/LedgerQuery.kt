@@ -44,6 +44,8 @@ internal class LedgerQuery(input: String) {
 
 private fun String.ledgerText(): String = buildString(length) {
     for (ch in this@ledgerText) {
+        // Direction marks in a copied amount only affect how it is displayed.
+        if (ch == '\u200E' || ch == '\u200F') continue
         append(
             when (ch) {
                 in '۰'..'۹' -> '0' + (ch - '۰')

@@ -28,12 +28,12 @@ class MoneyTest {
     fun persianDigitsAndGrouping() {
         assertEquals("۱٬۲۳۴٬۵۶۷", 1_234_567L.groupedPersian())
         assertEquals("۰", 0L.groupedPersian())
-        assertEquals("−۱٬۰۰۰", (-1_000L).groupedPersian())
+        assertEquals("\u200E−۱٬۰۰۰", (-1_000L).groupedPersian())
     }
 
     @Test
     fun groupingHandlesBothLongLimitsWithOneSign() {
-        assertEquals("−۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۸", Long.MIN_VALUE.groupedPersian())
+        assertEquals("\u200E−۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۸", Long.MIN_VALUE.groupedPersian())
         assertEquals("۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷", Long.MAX_VALUE.groupedPersian())
     }
 
@@ -42,8 +42,8 @@ class MoneyTest {
         for (rial in -10L..10L) {
             assertEquals(formatToman(rial), formatTomanShort(rial))
         }
-        assertEquals("−۰٫۹ تومان", formatTomanShort(-9L))
-        assertEquals("−۱ تومان", formatTomanShort(-10L))
+        assertEquals("\u200E−۰٫۹ تومان", formatTomanShort(-9L))
+        assertEquals("\u200E−۱ تومان", formatTomanShort(-10L))
     }
 
     @Test
@@ -54,17 +54,23 @@ class MoneyTest {
     @Test
     fun finalRialIsNeverLostOnTheFullAmount() {
         assertEquals("۰٫۱ تومان", formatToman(1L))
-        assertEquals("−۱٫۱ تومان", formatToman(-11L))
+        assertEquals("\u200E−۱٫۱ تومان", formatToman(-11L))
         assertEquals("۹۰٬۵۳۳٬۰۲۱٫۴ تومان", formatToman(905_330_214L))
         assertEquals("۹۲۲٬۳۳۷٬۲۰۳٬۶۸۵٬۴۷۷٬۵۸۰٫۷ تومان", formatToman(Long.MAX_VALUE))
-        assertEquals("−۹۲۲٬۳۳۷٬۲۰۳٬۶۸۵٬۴۷۷٬۵۸۰٫۸ تومان", formatToman(Long.MIN_VALUE))
+        assertEquals("\u200E−۹۲۲٬۳۳۷٬۲۰۳٬۶۸۵٬۴۷۷٬۵۸۰٫۸ تومان", formatToman(Long.MIN_VALUE))
+    }
+
+    @Test
+    fun transactionAmountsShowTheirDirection() {
+        assertEquals("\u200E+۴۵٬۰۰۰٬۰۰۰ تومان", formatSignedToman(450_000_000L, income = true))
+        assertEquals("\u200E−۳۴۰٬۰۰۰ تومان", formatSignedToman(3_400_000L, income = false))
     }
 
     @Test
     fun compactAmountsPromoteOnlyAtTheRoundingBoundary() {
         assertEquals("۹۹۹٫۹ تومان", formatTomanShort(9_999L))
         assertEquals("۱ هزار تومان", formatTomanShort(10_000L))
-        assertEquals("−۱٫۵ هزار تومان", formatTomanShort(-15_000L))
+        assertEquals("\u200E−۱٫۵ هزار تومان", formatTomanShort(-15_000L))
         assertEquals("۹۹۹٫۹ هزار تومان", formatTomanShort(9_999_499L))
         assertEquals("۱ میلیون تومان", formatTomanShort(9_999_500L))
         assertEquals("۱ میلیارد تومان", formatTomanShort(9_999_500_000L))
