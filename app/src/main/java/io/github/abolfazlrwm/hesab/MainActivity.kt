@@ -43,6 +43,7 @@ import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailRoute
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsRoute
+import io.github.abolfazlrwm.hesab.widget.SpendingWidget
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         container.lock.onLeave()
+        SpendingWidget.update(this)
         super.onStop()
     }
 }
