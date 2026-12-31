@@ -4,6 +4,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+<div dir="rtl" lang="fa">
+
+[دریافت حساب برای اندروید ۸ و بالاتر](https://github.com/Abolfazlrwm/hesab/releases/download/v0.5.0/hesab-v0.5.0.apk) · [حریم خصوصی](https://github.com/Abolfazlrwm/hesab/blob/v0.5.0/PRIVACY.md)
+
+- برای هر دسته سقف خرج ماهانه بگذارید. خانه و گزارش نشان می‌دهند چقدر مانده است.
+- انتقال بین حساب‌های خودتان دیگر خرج یا واریز حساب نمی‌شود. اگر دو تراکنش به هم ربطی نداشتند، دستهٔ یکی را عوض کنید تا هر دو دوباره حساب شوند.
+- پولی که در بلوبانک به باکس می‌برید یا از آن برمی‌دارید در جمع خرج و واریز نمی‌آید.
+- «حساب» را از تنظیمات با اثر انگشت، چهره یا رمز گوشی قفل کنید.
+- خرج این ماه را با ویجت روی صفحهٔ اصلی گوشی ببینید. از تنظیمات اضافه‌اش کنید.
+- عنوان و دکمه‌های بالای صفحه‌ها دیگر زیر نوار وضعیت گوشی نمی‌روند.
+
+بار اول که بعد از ارتقا برنامه را باز کنید، تراکنش‌های قبلی هم بررسی می‌شوند. برای همین جمع ماه‌های گذشته ممکن است کمتر شود.
+
+پیش از ارتقا از تنظیمات پشتیبان بگیرید. اگر گوشی با پیام «App blocked to protect your device» جلوی نصب را گرفت، دلیل و راه نصب را در [راهنما](https://github.com/Abolfazlrwm/hesab/tree/v0.5.0#فارسی) ببینید.
+
+</div>
+
 ### Added
 - Monthly budgets. Set the most you want to spend on a category, and Home and Reports show what is left. It starts over with each Jalali month and is part of encrypted backups.
 - Transfers between your own accounts no longer count as spending or income. When the same amount leaves one account and reaches another within 10 minutes, Hesab files both entries under «بین حساب‌های خودم». Change the category of one and both count again. Entries you already have are checked once after the upgrade, so the totals of past months can go down.
@@ -18,6 +37,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - The title and buttons at the top of each screen no longer slip under the status bar.
 - When another account reports its balance, its card is the first one you see on Home.
 - Masked account numbers no longer break into two lines on Android 8.
+
+Back up your ledger in Settings before upgrading. If your phone blocks the installation, [the README](https://github.com/Abolfazlrwm/hesab/tree/v0.5.0#english) explains why and what you can do.
 
 ## [0.4.0] - 2026-12-31
 
@@ -110,7 +131,8 @@ Back up your ledger in Settings before upgrading. Existing duplicates and sample
 - No `INTERNET` / `ACCESS_NETWORK_STATE` permission — enforced in the manifest and verified on every CI build.
 - Android cloud backup and device-to-device transfer disabled for app data.
 
-[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.2.0

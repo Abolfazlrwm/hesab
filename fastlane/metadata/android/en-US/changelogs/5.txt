@@ -1,0 +1,6 @@
+• A monthly limit for each category
+• Transfers between your own accounts no longer count as spending or income
+• Money moved into or out of a Blu box is left out of the totals
+• App lock with your fingerprint, face or screen lock
+• Home screen widget with this month's spending
+• Clearer help when SMS access is blocked
