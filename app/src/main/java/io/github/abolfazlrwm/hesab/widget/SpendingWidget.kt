@@ -12,6 +12,7 @@ import io.github.abolfazlrwm.hesab.AppContainer
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.summarize
 import kotlinx.coroutines.CoroutineScope
@@ -51,8 +52,11 @@ class SpendingWidget : AppWidgetProvider() {
     }
 }
 
-internal suspend fun spendingViews(context: Context, container: AppContainer): RemoteViews {
-    val month = JalaliCalendar.currentMonth()
+internal suspend fun spendingViews(
+    context: Context,
+    container: AppContainer,
+    month: JalaliMonth = JalaliCalendar.currentMonth(),
+): RemoteViews {
     val message = when {
         container.settings.isLockEnabled.value -> "«حساب» قفل است"
         container.repository.count() == 0 -> "هنوز تراکنشی نیست"

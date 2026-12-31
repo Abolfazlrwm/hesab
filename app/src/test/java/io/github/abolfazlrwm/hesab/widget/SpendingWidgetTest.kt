@@ -16,7 +16,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.MainActivity
 import io.github.abolfazlrwm.hesab.R
-import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -27,22 +27,24 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
+import java.time.ZonedDateTime
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = HesabApp::class, sdk = [34], qualifiers = "xxhdpi")
 class SpendingWidgetTest {
     private val app get() = ApplicationProvider.getApplicationContext<HesabApp>()
+    private val now = ZonedDateTime.parse("2026-12-08T09:00:00+03:30").toInstant().toEpochMilli()
 
     /** The same purchase now and in an earlier month. */
-    private fun buyTwice() = runBlocking {
+    private fun buyTwice(now: Long = this.now) = runBlocking {
         val body = "کارت:7731\nخرید شتابي:12,750,000\nمانده:27,968,902"
-        val now = System.currentTimeMillis()
         val earlier = now - Duration.ofDays(40).toMillis()
         app.container.repository.ingest(listOf(now, earlier).map { RawSms("98700719", body, it) })
     }
 
-    private fun widget(): View = runBlocking { spendingViews(app, app.container) }.apply(app, FrameLayout(app))
+    private fun widget(): View =
+        runBlocking { spendingViews(app, app.container, JalaliMonth(1405, 9)) }.apply(app, FrameLayout(app))
 
     private fun View.shownText(id: Int): String? =
         findViewById<TextView>(id).takeIf { it.visibility == View.VISIBLE }?.text?.toString()
@@ -75,7 +77,7 @@ class SpendingWidgetTest {
 
         buyTwice()
         val open = widget()
-        assertEquals("خرج ${JalaliCalendar.currentMonth().format()}", open.shownText(R.id.month))
+        assertEquals("خرج آذر ۱۴۰۵", open.shownText(R.id.month))
         assertEquals("۱٬۲۷۵٬۰۰۰ تومان", open.shownText(R.id.amount))
         assertNull(open.shownText(R.id.message))
 
@@ -90,7 +92,7 @@ class SpendingWidgetTest {
         val manager = AppWidgetManager.getInstance(app)
         shadowOf(manager).setAllowedToBindAppWidgets(true)
         manager.bindAppWidgetIdIfAllowed(7, ComponentName(app, SpendingWidget::class.java))
-        buyTwice()
+        buyTwice(System.currentTimeMillis())
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertNull(shadowOf(manager).getViewFor(7))
@@ -105,13 +107,16 @@ class SpendingWidgetTest {
     }
 
     @Test
-    fun picture() {
-        buyTwice()
-        widget().toBitmap().captureRoboImage("build/outputs/roborazzi/widget-preview.png")
-        saveBothStates("21-widget")
-    }
+    fun picture() = saveBothStates("21-widget")
 
     @Test
     @Config(qualifiers = "+night")
     fun pictureInTheDarkTheme() = saveBothStates("22-widget-dark")
+
+    /** Copied to drawable-nodpi/widget_preview.png, which Android shows in its list of widgets. */
+    @Test
+    fun preview() {
+        buyTwice()
+        widget().toBitmap().captureRoboImage("build/outputs/roborazzi/widget-preview.png")
+    }
 }
