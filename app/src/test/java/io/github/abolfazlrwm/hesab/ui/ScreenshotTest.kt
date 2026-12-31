@@ -231,6 +231,7 @@ class ScreenshotTest {
         compose.onNodeWithText("تراکنش‌ها").performClick()
         compose.onNodeWithText("جست‌وجوی تراکنش‌ها").assertIsDisplayed()
         compose.onNodeWithText("خروج از نمونه").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/15-navigation.png")
     }
 
     @Test
