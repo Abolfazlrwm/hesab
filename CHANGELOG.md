@@ -4,6 +4,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+<div dir="rtl" lang="fa">
+
+[دریافت حساب برای اندروید ۸ و بالاتر](https://github.com/Abolfazlrwm/hesab/releases/download/v0.4.0/hesab-v0.4.0.apk) · [حریم خصوصی](https://github.com/Abolfazlrwm/hesab/blob/v0.4.0/PRIVACY.md)
+
+- عوض کردن دستهٔ یک تراکنش دیگر بقیه را تغییر نمی‌دهد. اگر همان دسته را برای همهٔ انتقال‌های یک کارت یا حساب بخواهید، خودتان انتخابش می‌کنید و قبلش می‌بینید چند تراکنش عوض می‌شود.
+- اگر دسترسی به پیامک بسته باشد، برنامه راه باز کردنش را نشان می‌دهد و بعد از اجازه خودش ادامه می‌دهد. خانه هم خبر می‌دهد که پیامک‌های جدید ثبت نمی‌شوند.
+- خانه و گزارش با شروع ماه شمسی خودشان به ماه جدید می‌روند.
+- متن کامل حریم خصوصی داخل برنامه است. از صفحهٔ اول یا تنظیمات بازش کنید.
+- دسته‌ها آیکون دارند، علامت مثبت و منفی سمت چپ مبلغ است و مبلغ‌ها در پوستهٔ روشن خواناترند.
+
+دسته‌هایی که نسخه‌های قبلی برای یک کارت یا حساب به خاطر سپرده‌اند، هنوز فعال‌اند. اگر یکی را نمی‌خواهید، در جزئیات یکی از همان انتقال‌ها «فراموش کردن» را بزنید.
+
+پیش از ارتقا از تنظیمات پشتیبان بگیرید. در اندروید ۱۵ و بالاتر ممکن است لازم باشد اول در «اطلاعات برنامه» تنظیمات محدودشده را مجاز کنید.
+
+</div>
+
 ### Added
 - The full privacy policy is in the app. Open it from the first screen or Settings.
 - Transaction details show a category you chose for every transfer with a card or account, and can forget it.
@@ -20,6 +38,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - A failed inbox import is reported and can be retried. The first screen used to stop without saying anything.
 - Home says when Android has stopped passing new messages to Hesab, for example after access was revoked or reset.
 - Home and Reports move to the new Jalali month at midnight in Tehran, even if the app stays open. A month you picked in Reports stays selected.
+
+Categories that earlier versions remembered for a card or account still apply. To remove one, open any of those transfers and choose «فراموش کردن». Back up your ledger in Settings before upgrading.
 
 ## [0.3.0] - 2026-12-30
 
@@ -75,7 +95,8 @@ Back up your ledger in Settings before upgrading. Existing duplicates and sample
 - No `INTERNET` / `ACCESS_NETWORK_STATE` permission — enforced in the manifest and verified on every CI build.
 - Android cloud backup and device-to-device transfer disabled for app data.
 
-[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/hesab/tree/7b33bf5f6c89da6dc6de0270e3f5c3d197ce40ff

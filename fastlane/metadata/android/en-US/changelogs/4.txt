@@ -1,0 +1,5 @@
+• Changing the category of one transaction no longer changes others
+• Help when SMS access is blocked
+• Moves to the new month on its own
+• The full privacy policy inside the app
+• Category icons and amounts that are easier to read in the light theme

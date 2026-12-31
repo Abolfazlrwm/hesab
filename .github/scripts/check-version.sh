@@ -23,4 +23,10 @@ fi
 if ! grep -qF "## [$name] - " CHANGELOG.md; then
   fail CHANGELOG.md "There is no section for $name"
 fi
+for locale in fa en-US; do
+  notes="fastlane/metadata/android/$locale/changelogs/$code.txt"
+  if [ ! -s "$notes" ]; then
+    fail "$notes" "There are no store notes for version code $code"
+  fi
+done
 echo "$name ($code) follows $previous"
