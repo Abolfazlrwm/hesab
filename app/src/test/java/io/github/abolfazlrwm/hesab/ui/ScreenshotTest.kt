@@ -1,6 +1,7 @@
 package io.github.abolfazlrwm.hesab.ui
 
 import android.app.Application
+import android.app.KeyguardManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -38,6 +39,7 @@ import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsScreen
 import io.github.abolfazlrwm.hesab.ui.home.HomeScreen
+import io.github.abolfazlrwm.hesab.ui.lock.LockScreen
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
@@ -54,6 +56,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZonedDateTime
@@ -273,6 +276,8 @@ class ScreenshotTest {
     @Test
     @Config(application = HesabApp::class)
     fun settings() {
+        val keyguard = ApplicationProvider.getApplicationContext<HesabApp>().getSystemService(KeyguardManager::class.java)
+        shadowOf(keyguard).setIsDeviceSecure(true)
         var opened = false
         shot("6-settings") { SettingsRoute(onBack = {}, onOpenDemo = { opened = true }, onOpenPrivacy = {}) }
         compose.onNodeWithText("دیدن داده‌های نمونه").performClick()
@@ -307,6 +312,9 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("بازگشت").performClick()
         compose.onNodeWithText("بازگردانی پشتیبان").assertIsDisplayed()
     }
+
+    @Test
+    fun lockedLedger() = shot("20-lock") { LockScreen(onUnlock = {}) }
 
     @Test
     fun privacyPolicy() = shot("16-privacy", darkTheme = false) { PrivacyScreen(onBack = {}) }

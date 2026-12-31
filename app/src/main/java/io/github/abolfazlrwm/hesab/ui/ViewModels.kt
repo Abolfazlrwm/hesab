@@ -173,8 +173,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val repository = container.repository
     private val _state = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = _state.asStateFlow()
+    val isLockEnabled: StateFlow<Boolean> = container.settings.isLockEnabled
 
     fun consumeMessage() = _state.update { it.copy(message = null) }
+
+    fun setLockEnabled(enabled: Boolean) = container.lock.setEnabled(enabled)
 
     private fun launchTask(failure: String? = null, block: suspend () -> String) {
         if (_state.value.busy) return

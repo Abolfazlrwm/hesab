@@ -9,12 +9,19 @@ import kotlinx.coroutines.flow.asStateFlow
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("hesab", Context.MODE_PRIVATE)
     private val onboarded = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDED, false))
+    private val lockEnabled = MutableStateFlow(prefs.getBoolean(KEY_LOCK_ENABLED, false))
 
     val isOnboarded: StateFlow<Boolean> = onboarded.asStateFlow()
+    val isLockEnabled: StateFlow<Boolean> = lockEnabled.asStateFlow()
 
     fun setOnboarded(value: Boolean) {
         prefs.edit().putBoolean(KEY_ONBOARDED, value).apply()
         onboarded.value = value
+    }
+
+    fun setLockEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_LOCK_ENABLED, value).apply()
+        lockEnabled.value = value
     }
 
     internal var checkedOverdrafts: Boolean
@@ -27,6 +34,7 @@ class Settings(context: Context) {
 
     private companion object {
         const val KEY_ONBOARDED = "onboarded"
+        const val KEY_LOCK_ENABLED = "lock_enabled"
         const val KEY_OVERDRAFTS_CHECKED = "overdrafts_checked"
         const val KEY_OWN_TRANSFERS_MATCHED = "own_transfers_matched"
     }
