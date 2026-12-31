@@ -125,6 +125,11 @@ class ScreenshotTest {
     }
 
     @Test
+    fun homeInTheLightTheme() = shot("14-home-light", darkTheme = false) {
+        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {})
+    }
+
+    @Test
     fun emptyLedger() = shot("8-empty-ledger") {
         HomeScreen(HomeState(month, loaded = true), {}, {}, {}, smsOff = true)
     }
@@ -226,6 +231,7 @@ class ScreenshotTest {
         compose.onNodeWithText("تراکنش‌ها").performClick()
         compose.onNodeWithText("جست‌وجوی تراکنش‌ها").assertIsDisplayed()
         compose.onNodeWithText("خروج از نمونه").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/15-navigation.png")
     }
 
     @Test

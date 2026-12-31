@@ -7,6 +7,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -21,15 +23,29 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
-val IncomeGreen = Color(0xFF10B981)
-val ExpenseRed = Color(0xFFEF4444)
+internal class MoneyColors(val income: Color, val expense: Color)
 
-private val DarkColors = darkColorScheme(
+internal val DarkMoneyColors = MoneyColors(income = Color(0xFF10B981), expense = Color(0xFFEF4444))
+internal val LightMoneyColors = MoneyColors(income = Color(0xFF047857), expense = Color(0xFFDC2626))
+
+private val LocalMoneyColors = staticCompositionLocalOf { DarkMoneyColors }
+
+val IncomeGreen: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalMoneyColors.current.income
+
+val ExpenseRed: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalMoneyColors.current.expense
+
+internal val DarkColors = darkColorScheme(
     primary = Color(0xFF2DD4BF),
     onPrimary = Color(0xFF042F2E),
     primaryContainer = Color(0xFF115E59),
     onPrimaryContainer = Color(0xFFCCFBF1),
     secondary = Color(0xFF7DD3FC),
+    secondaryContainer = Color(0xFF134E4A),
+    onSecondaryContainer = Color(0xFFCCFBF1),
     background = Color(0xFF0B1120),
     onBackground = Color(0xFFE5E9F2),
     surface = Color(0xFF0B1120),
@@ -42,12 +58,14 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF24314F),
 )
 
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = Color(0xFF0F766E),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFCCFBF1),
     onPrimaryContainer = Color(0xFF042F2E),
     secondary = Color(0xFF0369A1),
+    secondaryContainer = Color(0xFF99F6E4),
+    onSecondaryContainer = Color(0xFF134E4A),
     background = Color(0xFFF8FAFC),
     surface = Color(0xFFF8FAFC),
     surfaceVariant = Color(0xFFE2E8F0),
@@ -73,6 +91,10 @@ fun HesabTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = Typography().withFont(Vazirmatn),
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalMoneyColors provides if (darkTheme) DarkMoneyColors else LightMoneyColors,
+            content = content,
+        )
     }
 }
