@@ -135,7 +135,7 @@ class CategorizerTest {
     @Test
     fun rememberedCounterpartyWins() {
         val body = "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000"
-        val rules = mapOf(Categorizer.ruleKey("out", "8820") to Category.HOUSING)
+        val rules = mapOf("cp:out:card:8820" to Category.HOUSING)
         assertEquals(Category.HOUSING, guess(body, "+9820004861", rules))
         assertEquals(Category.TRANSFER_OUT, guess(body, "+9820004861"))
     }

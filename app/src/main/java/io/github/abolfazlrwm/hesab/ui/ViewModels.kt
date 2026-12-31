@@ -9,6 +9,7 @@ import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.data.AccountBalance
 import io.github.abolfazlrwm.hesab.data.Category
+import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
@@ -81,10 +82,14 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
 
     fun setFilter(value: DirectionFilter) = filter.update { value }
 
-    fun observe(id: Long): Flow<TransactionEntity?> = repository.observe(id)
+    fun observe(id: Long): Flow<TransactionDetail?> = repository.observeDetail(id)
 
     fun setCategory(row: TransactionEntity, category: Category, remember: Boolean) {
         viewModelScope.launch { repository.setCategory(row, category, remember) }
+    }
+
+    fun forgetCategory(row: TransactionEntity) {
+        viewModelScope.launch { repository.forgetCategory(row) }
     }
 
     fun setNote(id: Long, note: String) {

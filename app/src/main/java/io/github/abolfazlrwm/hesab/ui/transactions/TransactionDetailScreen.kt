@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -35,30 +36,37 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.Category
+import io.github.abolfazlrwm.hesab.data.Counterparty
+import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import io.github.abolfazlrwm.hesab.domain.formatToman
+import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
+import io.github.abolfazlrwm.hesab.ui.accountFa
 import io.github.abolfazlrwm.hesab.ui.channelFa
 import io.github.abolfazlrwm.hesab.ui.clockOf
+import io.github.abolfazlrwm.hesab.ui.maskedNumber
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
 fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
-    val row by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
+    val detail by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
     TransactionDetailScreen(
-        row = row,
+        detail = detail,
         onBack = onBack,
         onCategory = { tx, category, rememberIt -> viewModel.setCategory(tx, category, rememberIt) },
+        onForgetCategory = viewModel::forgetCategory,
         onNote = { note -> viewModel.setNote(id, note) },
     )
 }
@@ -66,9 +74,10 @@ fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionDetailScreen(
-    row: TransactionEntity?,
+    detail: TransactionDetail?,
     onBack: () -> Unit,
     onCategory: (TransactionEntity, Category, Boolean) -> Unit,
+    onForgetCategory: (TransactionEntity) -> Unit,
     onNote: (String) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
@@ -82,7 +91,8 @@ fun TransactionDetailScreen(
             )
         },
     ) { padding ->
-        if (row == null) return@Scaffold
+        if (detail == null) return@Scaffold
+        val (row, counterparty) = detail
         Column(
             Modifier
                 .fillMaxSize()
@@ -113,13 +123,14 @@ fun TransactionDetailScreen(
                             label = { Text("${row.categoryEnum.emoji}  ${row.categoryEnum.fa}  ▾") },
                         )
                     }
+                    counterparty?.let { RememberedCategory(row, it, onForget = { onForgetCategory(row) }) }
                 }
             }
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     InfoRow("بانک", row.bankName ?: "—")
-                    InfoRow("حساب", row.accountLast4?.let { "…$it" } ?: "—")
-                    row.counterpartyLast4?.let { InfoRow("طرف مقابل", "…$it") }
+                    InfoRow("حساب", row.accountLast4?.let(::maskedNumber) ?: "—")
+                    counterparty?.let { InfoRow("طرف مقابل", accountFa(it.account)) }
                     InfoRow("نوع", if (row.isTransaction) channelFa(row.channel) else "اعلام موجودی")
                     row.fee?.let { InfoRow("کارمزد", formatToman(it)) }
                     row.balance?.let { InfoRow("مانده پس از تراکنش", formatToman(it)) }
@@ -140,6 +151,7 @@ fun TransactionDetailScreen(
         if (picking) {
             CategoryPicker(
                 row = row,
+                counterparty = counterparty,
                 onDismiss = { picking = false },
                 onPick = { category, rememberForCounterparty ->
                     onCategory(row, category, rememberForCounterparty)
@@ -147,6 +159,22 @@ fun TransactionDetailScreen(
                 },
             )
         }
+    }
+}
+
+private fun transfersFa(row: TransactionEntity, counterparty: Counterparty): String =
+    (if (row.isIncome) "از " else "به ") + accountFa(counterparty.account)
+
+@Composable
+private fun RememberedCategory(row: TransactionEntity, counterparty: Counterparty, onForget: () -> Unit) {
+    val category = counterparty.remembered ?: return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "انتقال‌های بعدی ${transfersFa(row, counterparty)} خودکار در «${category.fa}» ثبت می‌شوند.",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        TextButton(onClick = onForget) { Text("فراموش کردن") }
     }
 }
 
@@ -179,32 +207,71 @@ private fun NoteEditor(note: String, onSave: (String) -> Unit) {
 }
 
 @Composable
-private fun CategoryPicker(row: TransactionEntity, onDismiss: () -> Unit, onPick: (Category, Boolean) -> Unit) {
-    var rememberChoice by remember { mutableStateOf(row.counterpartyLast4 != null) }
+private fun CategoryPicker(
+    row: TransactionEntity,
+    counterparty: Counterparty?,
+    onDismiss: () -> Unit,
+    onPick: (Category, Boolean) -> Unit,
+) {
+    var applyToAll by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } },
         title = { Text("دسته‌بندی") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Category.forDirection(row.isIncome).forEach { category ->
-                    Text(
-                        text = "${category.emoji}  ${category.fa}",
-                        fontWeight = if (category == row.categoryEnum) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(category, rememberChoice) }
-                            .padding(vertical = 10.dp),
-                    )
+            Column {
+                // Picking a category closes the dialog, so this choice has to come before the list.
+                if (counterparty != null) {
+                    ApplyToAll(row, counterparty, applyToAll) { applyToAll = it }
                     HorizontalDivider()
                 }
-                if (row.counterpartyLast4 != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = rememberChoice, onCheckedChange = { rememberChoice = it })
-                        Text("برای طرف مقابل …${row.counterpartyLast4} همیشه همین باشد")
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Category.forDirection(row.isIncome).forEach { category ->
+                        Text(
+                            text = "${category.emoji}  ${category.fa}",
+                            fontWeight = if (category == row.categoryEnum) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onPick(category, applyToAll) }
+                                .padding(vertical = 10.dp),
+                        )
+                        HorizontalDivider()
                     }
                 }
             }
         },
     )
+}
+
+@Composable
+private fun ApplyToAll(row: TransactionEntity, counterparty: Counterparty, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("اعمال برای همهٔ انتقال‌ها ${transfersFa(row, counterparty)}")
+            Text(
+                applyToAllEffect(counterparty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private fun applyToAllEffect(counterparty: Counterparty): String = buildString {
+    if (counterparty.otherRows > 0) {
+        append(counterparty.otherRows.toString().toPersianDigits())
+        append(" تراکنش دیگر هم عوض می‌شود و پیامک‌های بعدی همین دسته را می‌گیرند.")
+    } else {
+        append("پیامک‌های بعدی هم همین دسته را می‌گیرند.")
+    }
+    if (counterparty.account.number.count(Char::isDigit) <= 4) {
+        append(" بانک فقط ۴ رقم آخر را نوشته، پس شمارهٔ دیگری با همین ۴ رقم هم شامل می‌شود.")
+    }
 }

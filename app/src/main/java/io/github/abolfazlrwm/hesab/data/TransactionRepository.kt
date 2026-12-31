@@ -11,6 +11,8 @@ import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -25,6 +27,11 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     fun observeMonth(month: JalaliMonth): Flow<List<TransactionEntity>> = transactions.observeMonth(month.year, month.month)
 
     fun observe(id: Long): Flow<TransactionEntity?> = transactions.observeById(id)
+
+    fun observeDetail(id: Long): Flow<TransactionDetail?> =
+        combine(observe(id), rules.observeAll()) { row, saved ->
+            row?.let { TransactionDetail(it, counterpartyOf(it, saved)) }
+        }.flowOn(Dispatchers.Default)
 
     fun observeBalances(): Flow<List<AccountBalance>> = transactions.observeWithBalance().map(::latestBalances)
 
@@ -57,16 +64,36 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     }
 
     suspend fun setCategory(row: TransactionEntity, category: Category, rememberForCounterparty: Boolean) {
-        val counterparty = row.counterpartyLast4
-        val direction = row.direction
-        if (!rememberForCounterparty || counterparty == null || direction == null) {
+        val keys = if (rememberForCounterparty) row.ruleKeys() else emptyList()
+        if (keys.isEmpty()) {
             transactions.updateCategory(row.id, category.name)
             return
         }
         database.withTransaction {
-            rules.upsert(CategoryRule(Categorizer.ruleKey(direction, counterparty), category.name))
-            transactions.recategorizeCounterparty(counterparty, direction, category.name)
+            rules.delete(keys)
+            rules.upsert(CategoryRule(keys.first(), category.name))
+            sameCounterparty(row).forEach { transactions.updateCategory(it.id, category.name) }
         }
+    }
+
+    /** New transfers get the usual guess again. Entries that already have the category keep it. */
+    suspend fun forgetCategory(row: TransactionEntity) = rules.delete(row.ruleKeys())
+
+    private suspend fun counterpartyOf(row: TransactionEntity, saved: List<CategoryRule>): Counterparty? {
+        val account = SmsIngestor.counterpartyAccount(row) ?: return null
+        val rule = row.ruleKeys().firstNotNullOfOrNull { key -> saved.find { it.key == key } }
+        return Counterparty(
+            account = account,
+            otherRows = sameCounterparty(row).size - 1,
+            remembered = rule?.let { Category.fromName(it.category) },
+        )
+    }
+
+    private suspend fun sameCounterparty(row: TransactionEntity): List<TransactionEntity> {
+        val last4 = row.counterpartyLast4 ?: return emptyList()
+        val direction = row.direction ?: return emptyList()
+        val account = SmsIngestor.counterpartyAccount(row)
+        return transactions.findByCounterparty(last4, direction).filter { SmsIngestor.counterpartyAccount(it) == account }
     }
 
     suspend fun setNote(id: Long, note: String) = transactions.updateNote(id, note.trim())
@@ -151,6 +178,9 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     }
 }
 
+private fun TransactionEntity.ruleKeys(): List<String> =
+    Categorizer.ruleKeys(direction, SmsIngestor.counterpartyAccount(this))
+
 private fun TransactionEntity.recheckOverdraft(): TransactionEntity {
     val corrected = SmsIngestor.correctedOverdraft(this) ?: return this
     return copy(balance = corrected)
@@ -177,9 +207,7 @@ private fun TransactionEntity.restoreEdits(saved: TransactionEntity, localRules:
 private fun TransactionEntity.canRestoreCategory(saved: TransactionEntity, localRules: Set<String>): Boolean {
     if (categoryEdited || !isTransaction || !saved.isTransaction || direction != saved.direction) return false
     if (category == saved.category && !saved.categoryEdited) return false
-    if (direction != null && counterpartyLast4 != null && Categorizer.ruleKey(direction, counterpartyLast4) in localRules) {
-        return false
-    }
+    if (ruleKeys().any { it in localRules }) return false
     if (Category.entries.none { it.name == saved.category && it.isIncome == isIncome }) return false
     // Version 1 did not mark edits. Keep any category we cannot reproduce from the SMS alone.
     return SmsIngestor.toEntity(RawSms(sender, body, timestamp))?.category == category

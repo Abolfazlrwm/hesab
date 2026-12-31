@@ -4,7 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Added
+- Transaction details show a category you chose for every transfer with a card or account, and can forget it.
+
 ### Fixed
+- Changing a category only affects that entry. Applying it to every transfer with the same card or account used to be on by default. It is now a box you tick, next to the number of entries it will change.
+- Category rules compare the whole number when the bank prints it, so two accounts that end in the same four digits no longer share a category.
 - Onboarding and Settings explain what to do when SMS access is blocked, including the extra step Android 15 can require for a downloaded APK. They continue on their own once you allow it in App info.
 - A failed inbox import is reported and can be retried. The first screen used to stop without saying anything.
 - Home says when Android has stopped passing new messages to Hesab, for example after access was revoked or reset.

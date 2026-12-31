@@ -3,6 +3,7 @@ package io.github.abolfazlrwm.hesab.ui
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,17 +12,23 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.abolfazlrwm.hesab.DemoFrame
 import io.github.abolfazlrwm.hesab.DemoRoute
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.HesabRoot
+import io.github.abolfazlrwm.hesab.data.Category
+import io.github.abolfazlrwm.hesab.data.Counterparty
+import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.sms.DemoData
+import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import io.github.abolfazlrwm.hesab.ui.home.HomeScreen
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
@@ -54,6 +61,13 @@ class ScreenshotTest {
         .mapIndexed { index, row -> row.copy(id = index + 1L) }
     private val month = JalaliCalendar.fromEpochMillis(now).let { JalaliMonth(it.year, it.month) }
     private val monthRows = rows.filter { it.jalaliYear == month.year && it.jalaliMonth == month.month }
+
+    private fun transferDetail(category: Category, remembered: Category?): TransactionDetail {
+        val body = "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000\nمانده 211,500,410"
+        val row = requireNotNull(SmsIngestor.toEntity(RawSms("+9820004861", body, now))).copy(category = category.name)
+        val account = requireNotNull(SmsIngestor.counterpartyAccount(row))
+        return TransactionDetail(row, Counterparty(account, otherRows = 3, remembered))
+    }
 
     private fun shot(name: String, darkTheme: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent { HesabTheme(darkTheme = darkTheme, content = content) }
@@ -138,7 +152,44 @@ class ScreenshotTest {
 
     @Test
     fun detail() = shot("4-detail") {
-        TransactionDetailScreen(rows.first { it.counterpartyLast4 != null || it.accountLast4 != null }, {}, { _, _, _ -> }, {})
+        TransactionDetailScreen(TransactionDetail(rows.first { it.accountLast4 != null }), {}, { _, _, _ -> }, {}, {})
+    }
+
+    @Test
+    @OptIn(ExperimentalRoborazziApi::class)
+    fun aCategoryReachesOtherTransfersOnlyWhenTheBoxIsTicked() {
+        val picked = mutableListOf<Pair<Category, Boolean>>()
+        compose.setContent {
+            HesabTheme(darkTheme = true) {
+                TransactionDetailScreen(
+                    transferDetail(Category.TRANSFER_OUT, remembered = null),
+                    onBack = {},
+                    onCategory = { _, category, forAll -> picked += category to forAll },
+                    onForgetCategory = {},
+                    onNote = {},
+                )
+            }
+        }
+        compose.onNodeWithText("انتقال به دیگران", substring = true).performClick()
+        compose.onNodeWithText("اعمال برای همهٔ انتقال‌ها", substring = true).assertIsOff()
+        captureScreenRoboImage("build/outputs/roborazzi/12-category-picker.png")
+        compose.onNodeWithText("مسکن و اجاره", substring = true).performClick()
+
+        compose.onNodeWithText("انتقال به دیگران", substring = true).performClick()
+        compose.onNodeWithText("اعمال برای همهٔ انتقال‌ها", substring = true).assertIsOff().performClick()
+        compose.onNodeWithText("مسکن و اجاره", substring = true).performClick()
+        compose.runOnIdle { assertEquals(listOf(Category.HOUSING to false, Category.HOUSING to true), picked) }
+    }
+
+    @Test
+    fun aRememberedCategoryCanBeForgotten() {
+        val detail = transferDetail(Category.HOUSING, remembered = Category.HOUSING)
+        var forgotten = 0
+        shot("13-remembered-category", darkTheme = false) {
+            TransactionDetailScreen(detail, {}, { _, _, _ -> }, onForgetCategory = { forgotten++ }, onNote = {})
+        }
+        compose.onNodeWithText("فراموش کردن").performClick()
+        compose.runOnIdle { assertEquals(1, forgotten) }
     }
 
     @Test
