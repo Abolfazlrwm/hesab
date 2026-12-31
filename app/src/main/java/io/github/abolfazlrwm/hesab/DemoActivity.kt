@@ -28,6 +28,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.sms.DemoData
@@ -58,6 +59,7 @@ internal class DemoViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch(Dispatchers.IO) {
             _status.value = try {
                 val added = repository.ingest(DemoData.messages())
+                repository.setBudget(Category.PURCHASE, 30_000_000)
                 if (added > 0) DemoStatus.READY else DemoStatus.FAILED
             } catch (_: SQLiteException) {
                 DemoStatus.FAILED

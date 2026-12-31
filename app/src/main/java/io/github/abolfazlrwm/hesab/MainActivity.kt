@@ -31,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
@@ -83,6 +84,7 @@ internal fun LedgerNavigation(
     val currentRoute = backStack?.destination?.route
     val showBar = Tab.entries.any { it.route == currentRoute }
     val openSettings: () -> Unit = { nav.navigate("settings") }
+    val openBudgets: () -> Unit = { nav.navigate("budgets") }
     Scaffold(
         bottomBar = {
             if (showBar) {
@@ -110,12 +112,14 @@ internal fun LedgerNavigation(
                     onOpenTransaction = { nav.navigate("transaction/$it") },
                     onOpenSettings = if (settings == null) null else openSettings,
                     onSeeAll = { nav.switchTab(Tab.TRANSACTIONS.route) },
+                    onOpenBudgets = openBudgets,
                 )
             }
             composable(Tab.TRANSACTIONS.route) {
                 TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") })
             }
-            composable(Tab.REPORTS.route) { ReportsRoute(repository) }
+            composable(Tab.REPORTS.route) { ReportsRoute(repository, onOpenBudgets = openBudgets) }
+            composable("budgets") { BudgetsRoute(repository, onBack = { nav.popBackStack() }) }
             if (settings != null) {
                 composable("settings") { settings({ nav.popBackStack() }, { nav.navigate("privacy") }) }
                 composable("privacy") { PrivacyScreen(onBack = { nav.popBackStack() }) }

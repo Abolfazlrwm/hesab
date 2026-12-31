@@ -62,6 +62,9 @@ class StoreListingTest {
         sort(18_500_000, Category.FOOD)
         sort(12_750_000, Category.TRANSPORT)
         sort(2_500_000, Category.HEALTH)
+        setBudget(Category.FOOD, 40_000_000)
+        setBudget(Category.TRANSPORT, 15_000_000)
+        setBudget(Category.HEALTH, 20_000_000)
     }
 
     @Test
@@ -82,12 +85,17 @@ class StoreListingTest {
         compose.onNodeWithText("مسکن و اجاره").performClick()
         waitForText("طرف مقابل")
         save("4-details")
+        compose.onNodeWithContentDescription("بازگشت").performClick()
+        compose.onNodeWithText("خانه").performClick()
+        compose.onNodeWithText("ویرایش").performClick()
+        waitForText("بدون سقف")
+        save("5-budgets")
     }
 
     @Test
     fun theFirstScreen() {
         compose.setContent { HesabTheme(darkTheme = false) { HesabRoot(app.container) {} } }
-        save("5-first-screen")
+        save("6-first-screen")
     }
 
     @Test

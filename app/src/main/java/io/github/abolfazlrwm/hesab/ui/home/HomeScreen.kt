@@ -43,6 +43,7 @@ import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.ui.AppCard
+import io.github.abolfazlrwm.hesab.ui.BudgetMeter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
 import io.github.abolfazlrwm.hesab.ui.HomeState
 import io.github.abolfazlrwm.hesab.ui.HomeViewModel
@@ -59,11 +60,12 @@ fun HomeRoute(
     onOpenTransaction: (Long) -> Unit,
     onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
+    onOpenBudgets: () -> Unit,
 ) {
     val viewModel = viewModel { HomeViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val receivesSms = rememberReceivesSms()
-    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, smsOff = !receivesSms)
+    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, onOpenBudgets, smsOff = !receivesSms)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,6 +75,7 @@ fun HomeScreen(
     onOpenTransaction: (Long) -> Unit,
     onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
+    onOpenBudgets: () -> Unit,
     smsOff: Boolean = false,
 ) {
     Scaffold(
@@ -92,17 +95,22 @@ fun HomeScreen(
             if (smsOff && onOpenSettings != null && state.recent.isNotEmpty()) {
                 item { SmsOffNotice(onOpenSettings) }
             }
-            item { MonthCard(state) }
+            item { MonthCard(state, onOpenBudgets) }
+            if (state.budgets.isNotEmpty()) {
+                item { SectionHeader("بودجهٔ این ماه", "ویرایش", onOpenBudgets) }
+                items(state.budgets.take(3), key = { it.category.name }) { budget ->
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        Text(budget.category.fa, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.height(6.dp))
+                        BudgetMeter(budget)
+                    }
+                }
+            }
             if (state.balances.isNotEmpty()) {
                 item { SectionTitle("موجودی حساب‌ها") }
                 item { BalancesRow(state.balances) }
             }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    SectionTitle("آخرین تراکنش‌ها")
-                    if (state.recent.isNotEmpty()) TextButton(onClick = onSeeAll) { Text("همه") }
-                }
-            }
+            item { SectionHeader("آخرین تراکنش‌ها", "همه", onSeeAll.takeIf { state.recent.isNotEmpty() }) }
             if (state.loaded && state.recent.isEmpty()) {
                 item {
                     EmptyState(
@@ -117,6 +125,14 @@ fun HomeScreen(
             }
             items(state.recent, key = { it.id }) { row -> TransactionRow(row) { onOpenTransaction(row.id) } }
         }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, action: String, onAction: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        SectionTitle(title)
+        if (onAction != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
 
@@ -141,10 +157,10 @@ private fun SmsOffNotice(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun MonthCard(state: HomeState) {
+private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
     val summary = state.summary
     AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = "خرج ${state.month.format()}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -161,6 +177,9 @@ private fun MonthCard(state: HomeState) {
                 Stat("واریزی", formatTomanShort(summary.income), IncomeGreen)
                 Stat("خالص", formatTomanShort(summary.net), MaterialTheme.colorScheme.onSurface)
                 Stat("کارمزد", formatTomanShort(summary.fees), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (state.budgets.isEmpty() && summary.transactionCount > 0) {
+                TextButton(onClick = onOpenBudgets, modifier = Modifier.align(Alignment.End)) { Text("تعیین بودجهٔ ماهانه") }
             }
         }
     }

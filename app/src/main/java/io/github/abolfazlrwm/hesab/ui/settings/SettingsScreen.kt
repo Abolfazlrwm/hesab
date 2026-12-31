@@ -187,7 +187,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("حذف همه‌ی داده‌ها؟") },
-            text = { Text("همه‌ی تراکنش‌ها و دسته‌بندی‌های ذخیره‌شده پاک می‌شوند. پیامک‌های گوشی دست نمی‌خورند.") },
+            text = { Text("همه‌ی تراکنش‌ها، دسته‌بندی‌ها و بودجه‌های ذخیره‌شده پاک می‌شوند. پیامک‌های گوشی دست نمی‌خورند.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false

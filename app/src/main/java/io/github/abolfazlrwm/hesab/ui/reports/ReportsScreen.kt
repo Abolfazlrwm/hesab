@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,11 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.CategoryTotal
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
+import io.github.abolfazlrwm.hesab.ui.BudgetText
 import io.github.abolfazlrwm.hesab.ui.EmptyState
 import io.github.abolfazlrwm.hesab.ui.ReportsState
 import io.github.abolfazlrwm.hesab.ui.ReportsViewModel
@@ -48,15 +51,15 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun ReportsRoute(repository: TransactionRepository) {
+fun ReportsRoute(repository: TransactionRepository, onOpenBudgets: () -> Unit) {
     val viewModel = viewModel { ReportsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth)
+    ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth, onOpenBudgets)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Unit) {
+fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Unit, onOpenBudgets: () -> Unit) {
     val summary = state.summary
     Scaffold(topBar = { TopAppBar(title = { Text("گزارش ماهانه", fontWeight = FontWeight.Bold) }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -89,9 +92,14 @@ fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Uni
                 item { EmptyState(Icons.Outlined.EventBusy, "این ماه تراکنشی ثبت نشده", "ماه دیگری را انتخاب کنید.") }
             }
             if (summary.expenseByCategory.isNotEmpty()) {
-                item { SectionTitle("هزینه‌ها بر اساس دسته") }
-                items(summary.expenseByCategory, key = { "out-" + it.category.name }) {
-                    CategoryLine(it, summary.expense, ExpenseRed)
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        SectionTitle("هزینه‌ها بر اساس دسته")
+                        TextButton(onClick = onOpenBudgets) { Text("بودجه") }
+                    }
+                }
+                items(summary.expenseByCategory, key = { "out-" + it.category.name }) { line ->
+                    CategoryLine(line, summary.expense, ExpenseRed, state.budgets.find { it.category == line.category })
                 }
             }
             if (summary.incomeByCategory.isNotEmpty()) {
@@ -113,7 +121,7 @@ private fun Total(label: String, value: Long, color: Color) {
 }
 
 @Composable
-private fun CategoryLine(item: CategoryTotal, total: Long, color: Color) {
+private fun CategoryLine(item: CategoryTotal, total: Long, color: Color, budget: BudgetProgress? = null) {
     val share = if (total > 0) item.total.toFloat() / total else 0f
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
@@ -135,5 +143,9 @@ private fun CategoryLine(item: CategoryTotal, total: Long, color: Color) {
         }
         Spacer(Modifier.height(6.dp))
         ShareBar(share, color)
+        if (budget != null) {
+            Spacer(Modifier.height(4.dp))
+            BudgetText(budget)
+        }
     }
 }

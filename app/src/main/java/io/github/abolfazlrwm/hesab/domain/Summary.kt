@@ -1,6 +1,7 @@
 package io.github.abolfazlrwm.hesab.domain
 
 import io.github.abolfazlrwm.hesab.data.AccountBalance
+import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 
@@ -41,6 +42,23 @@ fun summarize(rows: List<TransactionEntity>): MonthSummary {
         incomeByCategory = byCategory(income),
         transactionCount = transactions.size,
     )
+}
+
+data class BudgetProgress(val category: Category, val spent: Long, val limit: Long) {
+    val share: Float get() = spent.toFloat() / limit
+    val isOver: Boolean get() = spent > limit
+}
+
+/** Budgets of one month, the one closest to its limit first. */
+fun budgetProgress(summary: MonthSummary, budgets: List<Budget>): List<BudgetProgress> {
+    val spent = summary.expenseByCategory.associate { it.category to it.total }
+    return budgets
+        .mapNotNull { budget ->
+            // A backup from a newer version can have a category that isn't known here.
+            val category = Category.entries.find { it.name == budget.category } ?: return@mapNotNull null
+            BudgetProgress(category, spent[category] ?: 0, budget.amount)
+        }
+        .sortedByDescending { it.share }
 }
 
 /** Latest balance per account, newest first. Rows must be ordered newest first. */

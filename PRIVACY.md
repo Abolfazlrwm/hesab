@@ -17,7 +17,7 @@
 
 برای اینکه پیامک هنگام دریافت و خواندن دوبارهٔ صندوق دو بار ثبت نشود، «حساب» از فرستنده، متن و زمان پیامک یک شناسه می‌سازد و کنار تراکنش نگه می‌دارد. اگر اندروید زمان ارسال و دریافت را جداگانه بدهد، برنامه برای هر دو زمان شناسه نگه می‌دارد.
 
-یادداشت‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
+یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
 
 ## حالت نمونه
 
@@ -27,9 +27,9 @@
 
 ## پشتیبان و حذف داده‌ها
 
-پشتیبان‌گیری ابری و انتقال خودکار داده‌های برنامه به دستگاه دیگر در اندروید غیرفعال شده‌اند. اگر خودتان پشتیبان بگیرید، فایل شامل رکوردها، متن پیامک‌های ذخیره‌شده، یادداشت‌ها و قواعد دسته‌بندی است. برنامه فایل را با رمز شما و `AES-256-GCM` رمزنگاری می‌کند و در محلی که انتخاب می‌کنید می‌نویسد.
+پشتیبان‌گیری ابری و انتقال خودکار داده‌های برنامه به دستگاه دیگر در اندروید غیرفعال شده‌اند. اگر خودتان پشتیبان بگیرید، فایل شامل رکوردها، متن پیامک‌های ذخیره‌شده، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی است. برنامه فایل را با رمز شما و `AES-256-GCM` رمزنگاری می‌کند و در محلی که انتخاب می‌کنید می‌نویسد.
 
-«حذف همه‌ی داده‌ها» رکوردها، یادداشت‌ها و قواعد دسته‌بندی را از برنامه پاک می‌کند، نه پیامک‌های گوشی یا فایل‌های پشتیبان را. برای توقف ثبت پیامک‌های بعدی، دسترسی به پیامک را هم در تنظیمات اندروید لغو کنید.
+«حذف همه‌ی داده‌ها» رکوردها، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را از برنامه پاک می‌کند، نه پیامک‌های گوشی یا فایل‌های پشتیبان را. برای توقف ثبت پیامک‌های بعدی، دسترسی به پیامک را هم در تنظیمات اندروید لغو کنید.
 
 </div>
 
@@ -50,7 +50,7 @@ Hesab saves a message in its local database only if it recognizes a transaction 
 
 To match a new message with its inbox copy, Hesab stores a fingerprint of the sender, text and timestamp alongside the entry. When Android supplies both send and receipt times, Hesab keeps a fingerprint for each time.
 
-Your notes and category rules are also stored on your phone. Revoking SMS access in Android settings does not erase existing data.
+Your notes, budgets and category rules are also stored on your phone. Revoking SMS access in Android settings does not erase existing data.
 
 ## Demo mode
 
@@ -60,6 +60,6 @@ Older versions did not distinguish sample entries from real transactions. Hesab 
 
 ## Backups and deletion
 
-Android cloud backup and automatic device transfer are disabled for app data. If you create a backup, it includes the entries, full saved messages, notes and category rules. Hesab encrypts the file with your password using `AES-256-GCM` and writes it to the location you choose.
+Android cloud backup and automatic device transfer are disabled for app data. If you create a backup, it includes the entries, full saved messages, notes, budgets and category rules. Hesab encrypts the file with your password using `AES-256-GCM` and writes it to the location you choose.
 
-Deleting all data in Hesab removes entries, notes and category rules from the app. It does not delete messages from your inbox or any backup files. To stop recording new messages, also revoke SMS access in Android settings.
+Deleting all data in Hesab removes entries, notes, budgets and category rules from the app. It does not delete messages from your inbox or any backup files. To stop recording new messages, also revoke SMS access in Android settings.

@@ -2,6 +2,8 @@ package io.github.abolfazlrwm.hesab.ui
 
 import io.github.abolfazlrwm.banksms.AccountKind
 import io.github.abolfazlrwm.banksms.AccountRef
+import io.github.abolfazlrwm.hesab.domain.BudgetProgress
+import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 
 /** Persian labels for the parser's channel ids. */
@@ -25,3 +27,13 @@ fun maskedNumber(last4: String): String = leftToRight("…" + last4.toPersianDig
 
 fun accountFa(account: AccountRef): String =
     (if (account.kind == AccountKind.CARD) "کارت " else "حساب ") + maskedNumber(account.last4)
+
+fun budgetFa(budget: BudgetProgress): String {
+    val limit = formatTomanShort(budget.limit)
+    val left = budget.limit - budget.spent
+    return when {
+        left > 0 -> "${formatTomanShort(left)} از سقف $limit مانده"
+        left == 0L -> "به سقف $limit رسیده"
+        else -> "${formatTomanShort(-left)} بیشتر از سقف $limit"
+    }
+}

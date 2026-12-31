@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Added
+- Monthly budgets. Set the most you want to spend on a category, and Home and Reports show what is left. It starts over with each Jalali month and is part of encrypted backups.
+
 ## [0.4.0] - 2026-12-31
 
 <div dir="rtl" lang="fa">

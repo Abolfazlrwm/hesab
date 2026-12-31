@@ -3,6 +3,7 @@ package io.github.abolfazlrwm.hesab.ui
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -20,16 +22,19 @@ import io.github.abolfazlrwm.hesab.DemoFrame
 import io.github.abolfazlrwm.hesab.DemoRoute
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.HesabRoot
+import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.Counterparty
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.domain.budgetProgress
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
+import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsScreen
 import io.github.abolfazlrwm.hesab.ui.home.HomeScreen
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
@@ -62,6 +67,14 @@ class ScreenshotTest {
         .mapIndexed { index, row -> row.copy(id = index + 1L) }
     private val month = JalaliCalendar.fromEpochMillis(now).let { JalaliMonth(it.year, it.month) }
     private val monthRows = rows.filter { it.jalaliYear == month.year && it.jalaliMonth == month.month }
+    private val budgets = budgetProgress(
+        summarize(monthRows),
+        listOf(Budget("OTHER_OUT", 30_000_000), Budget("BILLS", 5_000_000), Budget("PURCHASE", 30_000_000)),
+    )
+    private val budgetRows = Category.forDirection(income = false).map { category ->
+        val spent = summarize(monthRows).expenseByCategory.find { it.category == category }?.total ?: 0
+        BudgetRow(category, spent, budgets.find { it.category == category }?.limit)
+    }
 
     private fun transferDetail(category: Category, remembered: Category?): TransactionDetail {
         val body = "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000\nمانده 211,500,410"
@@ -131,17 +144,17 @@ class ScreenshotTest {
 
     @Test
     fun home() = shot("2-home") {
-        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {})
+        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), budgets, loaded = true), {}, {}, {}, {})
     }
 
     @Test
     fun homeInTheLightTheme() = shot("14-home-light", darkTheme = false) {
-        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {})
+        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {}, {})
     }
 
     @Test
     fun emptyLedger() = shot("8-empty-ledger") {
-        HomeScreen(HomeState(month, loaded = true), {}, {}, {}, smsOff = true)
+        HomeScreen(HomeState(month, loaded = true), {}, {}, {}, {}, smsOff = true)
     }
 
     @Test
@@ -153,6 +166,7 @@ class ScreenshotTest {
                 onOpenTransaction = {},
                 onOpenSettings = { opened = true },
                 onSeeAll = {},
+                onOpenBudgets = {},
                 smsOff = true,
             )
         }
@@ -208,7 +222,35 @@ class ScreenshotTest {
     }
 
     @Test
-    fun reports() = shot("5-reports") { ReportsScreen(ReportsState(month, summarize(monthRows), loaded = true), {}, {}) }
+    fun reports() = shot("5-reports") {
+        ReportsScreen(ReportsState(month, summarize(monthRows), budgets, loaded = true), {}, {}, {})
+    }
+
+    @Test
+    fun budgetList() = shot("17-budgets") { BudgetsScreen(budgetRows, onBack = {}, onSave = { _, _ -> }) }
+
+    // On a screen wider than 320dp, Robolectric never settles with a text field in a dialog (robolectric#8460).
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    @OptIn(ExperimentalRoborazziApi::class)
+    fun aLimitIsTypedInTomanAndCanBeRemoved() {
+        val saved = mutableListOf<Pair<Category, Long?>>()
+        compose.setContent {
+            HesabTheme(darkTheme = false) {
+                BudgetsScreen(budgetRows, onBack = {}, onSave = { category, amount -> saved += category to amount })
+            }
+        }
+        compose.onNodeWithText("خوراک و رستوران").performClick()
+        compose.onNodeWithText("ذخیره").assertIsNotEnabled()
+        compose.onNodeWithText("مبلغ به تومان").performTextInput("۲۵۰۰۰۰۰")
+        compose.onNodeWithText("۲٬۵۰۰٬۰۰۰ تومان").assertIsDisplayed()
+        captureScreenRoboImage("build/outputs/roborazzi/18-budget-dialog.png")
+        compose.onNodeWithText("ذخیره").performClick()
+
+        compose.onNodeWithText("خرید با کارت").performClick()
+        compose.onNodeWithText("برداشتن سقف").performClick()
+        compose.runOnIdle { assertEquals(listOf(Category.FOOD to 25_000_000L, Category.PURCHASE to null), saved) }
+    }
 
     @Test
     @Config(application = HesabApp::class)
@@ -270,7 +312,7 @@ class ScreenshotTest {
         shot("9-demo") {
             DemoFrame(onExit = { exited = true }) {
                 val home = HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true)
-                HomeScreen(home, onOpenTransaction = {}, onOpenSettings = null, onSeeAll = {})
+                HomeScreen(home, onOpenTransaction = {}, onOpenSettings = null, onSeeAll = {}, onOpenBudgets = {})
             }
         }
         compose.onNodeWithText("خروج از نمونه").performClick()

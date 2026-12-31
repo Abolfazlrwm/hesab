@@ -7,10 +7,11 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [TransactionEntity::class, CategoryRule::class], version = 3, exportSchema = true)
+@Database(entities = [TransactionEntity::class, CategoryRule::class, Budget::class], version = 4, exportSchema = true)
 abstract class HesabDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun categoryRuleDao(): CategoryRuleDao
+    abstract fun budgetDao(): BudgetDao
 
     companion object {
         private val migration1To2 = object : Migration(1, 2) {
@@ -27,9 +28,15 @@ abstract class HesabDatabase : RoomDatabase() {
             }
         }
 
+        private val migration3To4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE budgets (category TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY(category))")
+            }
+        }
+
         fun create(context: Context, name: String = "hesab.db"): HesabDatabase =
             Room.databaseBuilder(context, HesabDatabase::class.java, name)
-                .addMigrations(migration1To2, migration2To3)
+                .addMigrations(migration1To2, migration2To3, migration3To4)
                 .build()
 
         fun inMemory(context: Context): HesabDatabase =

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
+import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.formatSignedToman
 import io.github.abolfazlrwm.hesab.domain.formatToman
@@ -125,7 +126,25 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
     }
 }
 
-/** Horizontal share bar used in reports. */
+/** What is left of a monthly budget, or how far over it is. */
+@Composable
+fun BudgetMeter(budget: BudgetProgress, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ShareBar(budget.share, if (budget.isOver) ExpenseRed else MaterialTheme.colorScheme.primary)
+        BudgetText(budget)
+    }
+}
+
+@Composable
+fun BudgetText(budget: BudgetProgress) {
+    Text(
+        budgetFa(budget),
+        style = MaterialTheme.typography.bodySmall,
+        color = if (budget.isOver) ExpenseRed else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Horizontal share bar used in reports and budgets. */
 @Composable
 fun ShareBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
     Box(
@@ -137,7 +156,7 @@ fun ShareBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
     ) {
         Box(
             Modifier
-                .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
+                .fillMaxWidth(if (fraction > 0f) fraction.coerceIn(0.02f, 1f) else 0f)
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp))
                 .background(color),
