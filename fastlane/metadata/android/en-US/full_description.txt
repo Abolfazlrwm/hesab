@@ -1,0 +1,20 @@
+Hesab records deposits and withdrawals from Iranian bank SMS and shows what you have spent this month. Dates follow the Jalali calendar, amounts are in toman and the app has no internet permission. The interface is in Persian.
+
+• Records transactions from bank messages you already have and new ones
+• Spending, income and net for each Jalali month, with the share of each category
+• The last balance each account reported
+• A category and a note for every transaction
+• One lasting category for transfers with a card or account, such as rent
+• Search by amount, bank, category or note
+• Encrypted backups, saved where you choose
+• Light and dark themes
+
+SMS access
+To record transactions, Hesab checks the text, sender and time of every message in your inbox and of new messages on the phone, including personal ones. It only saves transactions and balance notices from verified bank senders. Without internet permission it can't send them anywhere. The full privacy policy is in the app, and you can read it before allowing access.
+You can also try the app with sample data and no SMS access.
+
+Banks with known senders
+Mellat, Melli, Saderat, Tejarat, Sepah, Maskan, Keshavarzi, Refah, Saman, Blu, Pasargad, Parsian, EN Bank, Middle East, Day, Resalat, Mehr Iran, Post Bank and Tose'e Ta'avon.
+Banks sometimes change the number or wording of their messages. If yours isn't recorded, use the contact on this page, and don't send the real message.
+
+Hesab is free, has no ads, is open source and isn't affiliated with any bank. Android 8 or newer.
