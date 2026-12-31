@@ -8,6 +8,10 @@
 2. Move the [unreleased changes](../CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`. Keep an empty **Unreleased** heading and update the comparison and release links. The workflow copies the version section verbatim into the release notes. Check the Persian download link and English notes.
 3. Wait for [CI](../.github/workflows/ci.yml) and inspect the relevant screenshots. Record device testing separately, including anything still untested. Squash the pull request into `main`.
 
+## Update the store listing
+
+Texts and images are in [fastlane/metadata/android](../fastlane/metadata/android), in Persian and English. Every claim there has to match the app and [the privacy policy](../PRIVACY.md). When a screen changes, copy the `store-*.png` files from the `screenshots` artifact of CI. They come from [a test](../app/src/test/java/io/github/abolfazlrwm/hesab/ui/StoreListingTest.kt) with fictional messages and are 1080×1920, because Myket requires 9:16.
+
 ## Tag the reviewed commit
 
 Use the existing signing identity for updates. The workflow reads the signing material from repository secrets. Keep a separate protected copy of the original key. Never put a keystore, password or local signing file in a commit, issue or build log.
