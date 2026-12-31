@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - Monthly budgets. Set the most you want to spend on a category, and Home and Reports show what is left. It starts over with each Jalali month and is part of encrypted backups.
 - Transfers between your own accounts no longer count as spending or income. When the same amount leaves one account and reaches another within 10 minutes, Hesab files both entries under «بین حساب‌های خودم». Change the category of one and both count again. Entries you already have are checked once after the upgrade, so the totals of past months can go down.
 - App lock. Turn it on in Settings, and Hesab asks for your fingerprint, face or screen lock when it opens and after a minute away. While it is on, the app stays out of screenshots and the recent apps list. Android does the checking, which needs the `USE_BIOMETRIC` permission.
+- Home screen widget with this month's spending. It is redrawn with every new bank message and hides the amount while the app lock is on.
 
 ### Changed
 - When Android 15 or newer blocks SMS access, the help starts with the step that lifts the block and uses the names Android shows, in English and Persian.

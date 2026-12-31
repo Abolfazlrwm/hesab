@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import io.github.abolfazlrwm.hesab.HesabApp
+import io.github.abolfazlrwm.hesab.widget.SpendingWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +29,7 @@ class SmsReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 container.repository.ingest(messages)
+                SpendingWidget.update(context)
             } finally {
                 pending.finish()
             }

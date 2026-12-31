@@ -1,0 +1,74 @@
+package io.github.abolfazlrwm.hesab.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.view.View
+import android.widget.RemoteViews
+import io.github.abolfazlrwm.hesab.AppContainer
+import io.github.abolfazlrwm.hesab.HesabApp
+import io.github.abolfazlrwm.hesab.R
+import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.formatToman
+import io.github.abolfazlrwm.hesab.domain.summarize
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/** What the user has spent this Jalali month, on the home screen. */
+class SpendingWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val pending = goAsync()
+        val container = (context.applicationContext as HesabApp).container
+        scope.launch {
+            try {
+                manager.updateAppWidget(ids, spendingViews(context, container))
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    companion object {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        /** Draws the widget again wherever it is on the home screen. */
+        fun update(context: Context) {
+            val widget = ComponentName(context, SpendingWidget::class.java)
+            // Some devices don't support widgets and have no manager.
+            val ids = AppWidgetManager.getInstance(context)?.getAppWidgetIds(widget) ?: return
+            if (ids.isEmpty()) return
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .setComponent(widget)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            context.sendBroadcast(intent)
+        }
+    }
+}
+
+internal suspend fun spendingViews(context: Context, container: AppContainer): RemoteViews {
+    val month = JalaliCalendar.currentMonth()
+    val message = when {
+        container.settings.isLockEnabled.value -> "«حساب» قفل است"
+        container.repository.count() == 0 -> "هنوز تراکنشی نیست"
+        else -> null
+    }
+    val amount = if (message == null) formatToman(summarize(container.repository.observeMonth(month).first()).expense) else ""
+    val app = context.packageManager.getLaunchIntentForPackage(context.packageName)
+    return RemoteViews(context.packageName, R.layout.spending_widget).apply {
+        setTextViewText(R.id.month, "خرج ${month.format()}")
+        setTextViewText(R.id.amount, amount)
+        setTextViewText(R.id.message, message)
+        setViewVisibility(R.id.amount, if (message == null) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.message, if (message == null) View.GONE else View.VISIBLE)
+        setOnClickPendingIntent(
+            android.R.id.background,
+            PendingIntent.getActivity(context, 0, app, PendingIntent.FLAG_IMMUTABLE),
+        )
+    }
+}

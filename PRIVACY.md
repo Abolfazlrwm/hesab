@@ -23,7 +23,7 @@
 
 اگر قفل را از تنظیمات روشن کنید، اندروید پیش از نمایش تراکنش‌ها اثر انگشت، چهره یا رمز گوشی را بررسی می‌کند. این کار مجوز `USE_BIOMETRIC` می‌خواهد. «حساب» فقط می‌فهمد که بررسی موفق بوده است و به اثر انگشت، تصویر چهره یا رمز شما دسترسی ندارد.
 
-تا وقتی قفل روشن است، محتوای برنامه در اسکرین‌شات و فهرست برنامه‌های اخیر دیده نمی‌شود. این قفل جلوی باز کردن برنامه را می‌گیرد، ولی پایگاه داده را رمزنگاری نمی‌کند. پیامک‌های بانکی جدید هنگام قفل بودن هم ثبت می‌شوند.
+تا وقتی قفل روشن است، محتوای برنامه در اسکرین‌شات و فهرست برنامه‌های اخیر دیده نمی‌شود و ویجت صفحهٔ اصلی مبلغ را نشان نمی‌دهد. این قفل جلوی باز کردن برنامه را می‌گیرد، ولی پایگاه داده را رمزنگاری نمی‌کند. پیامک‌های بانکی جدید هنگام قفل بودن هم ثبت می‌شوند.
 
 ## حالت نمونه
 
@@ -62,7 +62,7 @@ Your notes, budgets and category rules are also stored on your phone. Revoking S
 
 If you turn on the lock in Settings, Android checks your fingerprint, face or screen lock before Hesab shows your entries. This needs the `USE_BIOMETRIC` permission. Hesab only learns that the check succeeded. It has no access to your fingerprint, face or PIN.
 
-While the lock is on, the app's content is left out of screenshots and the recent apps list. The lock keeps others from opening the app, but it does not encrypt the database. New bank messages are still recorded while it is locked.
+While the lock is on, the app's content is left out of screenshots and the recent apps list, and the home screen widget doesn't show the amount. The lock keeps others from opening the app, but it does not encrypt the database. New bank messages are still recorded while it is locked.
 
 ## Demo mode
 
