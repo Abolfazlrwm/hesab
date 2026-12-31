@@ -196,8 +196,9 @@ private fun Stat(label: String, value: String, color: androidx.compose.ui.graphi
 @Composable
 private fun BalancesRow(balances: List<AccountBalance>) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(balances, key = { it.accountKey }) { account ->
-            var exact by rememberSaveable { mutableStateOf(false) }
+        // Without keys the row stays at its start when another account reports and moves to the front.
+        items(balances) { account ->
+            var exact by rememberSaveable(account.accountKey) { mutableStateOf(false) }
             val fullAmount = formatToman(account.balance)
             val compact = formatTomanShort(account.balance)
             Column(
@@ -220,6 +221,8 @@ private fun BalancesRow(balances: List<AccountBalance>) {
                     text = account.last4?.let(::maskedNumber) ?: " ",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    // Android 8 would break the line after the ellipsis.
+                    softWrap = false,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
