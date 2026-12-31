@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 ## [Unreleased]
 
 ### Added
+- The full privacy policy is in the app. Open it from the first screen or Settings.
 - Transaction details show a category you chose for every transfer with a card or account, and can forget it.
 
 ### Changed

@@ -33,6 +33,7 @@ import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import io.github.abolfazlrwm.hesab.ui.home.HomeScreen
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
+import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
@@ -84,6 +85,7 @@ class ScreenshotTest {
                 problem = null,
                 onAsk = { requests++ },
                 onOpenAppInfo = {},
+                onOpenPrivacy = {},
                 onDemo = { demoStarts++ },
             )
         }
@@ -99,7 +101,14 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun smsPermissionDenied() = shot("7-onboarding-denied", darkTheme = false) {
-        OnboardingScreen(busy = false, problem = OnboardingProblem.DENIED, onAsk = {}, onOpenAppInfo = {}, onDemo = {})
+        OnboardingScreen(
+            busy = false,
+            problem = OnboardingProblem.DENIED,
+            onAsk = {},
+            onOpenAppInfo = {},
+            onOpenPrivacy = {},
+            onDemo = {},
+        )
     }
 
     @Test
@@ -111,6 +120,7 @@ class ScreenshotTest {
                 problem = OnboardingProblem.BLOCKED,
                 onAsk = {},
                 onOpenAppInfo = {},
+                onOpenPrivacy = {},
                 onDemo = {},
                 blockedHelp = smsBlockedHelp(sdk = 35),
             )
@@ -204,7 +214,7 @@ class ScreenshotTest {
     @Config(application = HesabApp::class)
     fun settings() {
         var opened = false
-        shot("6-settings") { SettingsRoute(onBack = {}, onOpenDemo = { opened = true }) }
+        shot("6-settings") { SettingsRoute(onBack = {}, onOpenDemo = { opened = true }, onOpenPrivacy = {}) }
         compose.onNodeWithText("دیدن داده‌های نمونه").performClick()
         compose.runOnIdle { assertTrue(opened) }
     }
@@ -220,6 +230,26 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("تنظیمات").performClick()
         compose.onNodeWithText("بازگردانی پشتیبان").assertIsDisplayed()
     }
+
+    @Test
+    @Config(application = HesabApp::class)
+    fun theWholePrivacyPolicyOpensFromTheFirstScreenAndFromSettings() {
+        val app = ApplicationProvider.getApplicationContext<HesabApp>()
+        compose.setContent { HesabTheme { HesabRoot(app.container) {} } }
+        compose.onNodeWithText("متن کامل حریم خصوصی").performClick()
+        compose.onNodeWithText("چه پیامک‌هایی خوانده می‌شوند؟").assertIsDisplayed()
+        compose.onNodeWithContentDescription("بازگشت").performClick()
+
+        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
+        compose.onNodeWithContentDescription("تنظیمات").performClick()
+        compose.onNodeWithText("حریم خصوصی").performClick()
+        compose.onNodeWithText("چه پیامک‌هایی خوانده می‌شوند؟").assertIsDisplayed()
+        compose.onNodeWithContentDescription("بازگشت").performClick()
+        compose.onNodeWithText("بازگردانی پشتیبان").assertIsDisplayed()
+    }
+
+    @Test
+    fun privacyPolicy() = shot("16-privacy", darkTheme = false) { PrivacyScreen(onBack = {}) }
 
     @Test
     fun demoNavigationWorksWithoutTheApplicationLedger() {

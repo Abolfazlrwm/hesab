@@ -116,7 +116,7 @@ class SmsAccessTest {
 
     @Test
     fun settingsExplainsBlockedAccess() {
-        compose.setContent { HesabTheme { SettingsRoute(onBack = {}, onOpenDemo = {}) } }
+        compose.setContent { HesabTheme { SettingsRoute(onBack = {}, onOpenDemo = {}, onOpenPrivacy = {}) } }
         compose.onNodeWithText("ثبت تراکنش‌ها از روی پیامک").performClick()
         refusePermission()
         waitForText("دسترسی به پیامک بسته است")
