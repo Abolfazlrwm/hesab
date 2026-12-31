@@ -81,11 +81,11 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.com/Abolfazlrwm/bank-sms-ir)
 
-[CI][ci] runs JVM and Robolectric tests, lint and [Roborazzi][shots] with [fictional SMS][samples]. It checks that neither the debug nor the release APK requests `INTERNET` or `ACCESS_NETWORK_STATE`.
+[CI][ci] runs JVM and Robolectric tests, lint and [Roborazzi][shots] with [fictional SMS][samples]. It fails if the debug or release APK requests a permission that isn't [on this list][permissions], such as `INTERNET`.
 
 <div dir="rtl" lang="fa">
 
-برای ساخت با دستورهای بالا به JDK ۱۷ و Android SDK ۳۵ نیاز دارید. در [CI][ci] آزمون‌های JVM و Robolectric و بررسی lint اجرا می‌شوند. [Roborazzi][shots] تصویرها را با [پیامک‌های نمونه][samples] می‌سازد. هر دو نسخهٔ دیباگ و ریلیز بررسی می‌شوند تا هیچ‌کدام مجوز `INTERNET` یا `ACCESS_NETWORK_STATE` نداشته باشند. [مشارکت](CONTRIBUTING.md) · [انتشار نسخهٔ امضاشده](docs/RELEASING.md)
+برای ساخت با دستورهای بالا به JDK ۱۷ و Android SDK ۳۵ نیاز دارید. در [CI][ci] آزمون‌های JVM و Robolectric و بررسی lint اجرا می‌شوند. [Roborazzi][shots] تصویرها را با [پیامک‌های نمونه][samples] می‌سازد. اگر نسخهٔ دیباگ یا ریلیز مجوزی مثل `INTERNET` بخواهد که در [این فهرست][permissions] نیست، CI رد می‌شود. [مشارکت](CONTRIBUTING.md) · [انتشار نسخهٔ امضاشده](docs/RELEASING.md)
 
 </div>
 
@@ -105,5 +105,6 @@ Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.
 [empty]: docs/screenshots/8-empty-ledger.png
 [demo]: docs/screenshots/9-demo.png
 [ci]: .github/workflows/ci.yml
+[permissions]: .github/scripts/check-permissions.sh
 [shots]: app/src/test/java/io/github/abolfazlrwm/hesab/ui/ScreenshotTest.kt
 [samples]: app/src/main/java/io/github/abolfazlrwm/hesab/sms/DemoData.kt

@@ -4,7 +4,7 @@
 
 ## Prepare the release pull request
 
-1. Compare `main` with the last published tag. In [the Android build](../app/build.gradle.kts), increment `versionCode` by one and set `versionName` to the new version without the leading `v`. The workflow checks the name, not the previous version code.
+1. Compare `main` with the last published tag. In [the Android build](../app/build.gradle.kts), increment `versionCode` by one and set `versionName` to the new version without the leading `v`. [CI compares both](../.github/scripts/check-version.sh) with the last tag and looks for the changelog section below.
 2. Move the [unreleased changes](../CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`. Keep an empty **Unreleased** heading and update the comparison and release links. The workflow copies the version section verbatim into the release notes. Check the Persian download link and English notes.
 3. Wait for [CI](../.github/workflows/ci.yml) and inspect the relevant screenshots. Record device testing separately, including anything still untested. Squash the pull request into `main`.
 
@@ -21,6 +21,6 @@ git push origin refs/tags/vX.Y.Z
 
 ## Check the published assets
 
-The workflow runs tests and lint, signs the APK, then checks its signature and rejects network permissions. It publishes `hesab-vX.Y.Z.apk` and `SHA256SUMS.txt`. Confirm that both are available on the [release page](https://github.com/Abolfazlrwm/hesab/releases/latest) and that the checksum names the right APK and matches its digest.
+The workflow repeats the version check with the tag, runs tests and lint and signs the APK. It stops if the certificate differs from earlier releases or the [permissions have changed](../.github/scripts/check-permissions.sh). It publishes `hesab-vX.Y.Z.apk` and `SHA256SUMS.txt`. Confirm that both are available on the [release page](https://github.com/Abolfazlrwm/hesab/releases/latest) and that the checksum names the right APK and matches its digest.
 
 If a runner fails before publication, check whether a release already exists before retrying the failed job. Never move an existing tag or replace an APK to ship a code change. Use a new version and a new version code.

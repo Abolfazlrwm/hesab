@@ -30,7 +30,7 @@ Start from `main` and keep one behavior per pull request. Use a short, imperativ
 
 Add a regression test for a fix. For a Room change, migrate a populated database and check that existing notes and categories survive. For UI changes, compare the affected screens before and after in Persian. Use the `screenshots` artifact from [CI](.github/workflows/ci.yml), including empty and denied states where relevant.
 
-See [build commands](README.md#build). Report what actually ran and what remains untested. A CI screenshot is not a physical device test. Neither APK may request network access.
+See [build commands](README.md#build). Report what actually ran and what remains untested. A CI screenshot is not a physical device test. Neither APK may request network access. Any other new permission also has to be added to [the list CI checks](.github/scripts/check-permissions.sh).
 
 [reader]: app/src/main/java/io/github/abolfazlrwm/hesab/sms/SmsReader.kt
 [receiver]: app/src/main/java/io/github/abolfazlrwm/hesab/sms/SmsReceiver.kt

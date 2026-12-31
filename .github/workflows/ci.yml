@@ -20,6 +20,11 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the version against the last release
+        run: bash .github/scripts/check-version.sh
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,17 +40,8 @@ jobs:
       - name: Build debug and release APKs
         run: ./gradlew assembleDebug assembleRelease
 
-      - name: Verify the APKs request no network access
-        run: |
-          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
-          for apk in app/build/outputs/apk/*/*.apk; do
-            echo "== $apk"
-            "$AAPT2" dump permissions "$apk" | tee permissions.txt
-            if grep -Eq "android.permission.(INTERNET|ACCESS_NETWORK_STATE)" permissions.txt; then
-              echo "::error file=app/src/main/AndroidManifest.xml::$apk requests network access"
-              exit 1
-            fi
-          done
+      - name: Check the permissions of both APKs
+        run: bash .github/scripts/check-permissions.sh app/build/outputs/apk/*/*.apk
 
       - name: Render screenshots (Roborazzi)
         run: ./gradlew recordRoborazziDebug
