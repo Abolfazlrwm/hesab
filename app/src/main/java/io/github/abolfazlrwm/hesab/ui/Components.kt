@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatSignedToman
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
@@ -58,6 +62,25 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(16.dp),
     ) { content() }
+}
+
+/** Steps through months. The older one is on the right, like in a Persian calendar. */
+@Composable
+fun MonthSwitcher(month: JalaliMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // These icons are named for left-to-right text and turn around by themselves.
+        IconButton(onClick = onPrevious) {
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "ماه قبل")
+        }
+        Text(month.format(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        IconButton(onClick = onNext) {
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "ماه بعد")
+        }
+    }
 }
 
 fun clockOf(millis: Long): String {

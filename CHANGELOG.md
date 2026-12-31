@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Fixed
+- The arrows next to the month in Reports point the way they go.
+
 ## [0.5.0] - 2026-12-31
 
 <div dir="rtl" lang="fa">
