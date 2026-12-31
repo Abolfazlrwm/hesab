@@ -1,6 +1,7 @@
 package io.github.abolfazlrwm.hesab.ui
 
 import android.app.Application
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,9 +11,10 @@ import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,6 +57,9 @@ class MonthRolloverTest {
 
     private fun clock(): Instant = lastMinuteOfAzar.plusMillis(scheduler.currentTime)
 
+    // Room may still be answering when a test ends. Dispatchers.Main can't be reset before that is over.
+    private suspend fun ViewModel.stop() = viewModelScope.coroutineContext.job.cancelAndJoin()
+
     @Test
     fun homeStartsTheNewMonthWithoutBeingReopened() = runBlocking<Unit> {
         val purchase = RawSms("98700719", "کارت:7731\nخرید شتابي:3,400,000\nمانده:40,718,902", lastMinuteOfAzar.toEpochMilli())
@@ -72,7 +77,7 @@ class MonthRolloverTest {
         val after = withTimeout(10_000) { home.state.first { it.month == dey } }
         assertEquals(12_750_000L, after.summary.expense)
         open.cancel()
-        home.viewModelScope.cancel()
+        home.stop()
     }
 
     @Test
@@ -97,6 +102,6 @@ class MonthRolloverTest {
         reports.nextMonth()
         awaitMonth(JalaliMonth(1405, 11))
         open.cancel()
-        reports.viewModelScope.cancel()
+        reports.stop()
     }
 }
