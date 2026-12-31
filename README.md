@@ -16,7 +16,7 @@ Hesab records deposits and withdrawals from Iranian bank SMS. It shows amounts i
 
 **“App blocked to protect your device”** means that Google Play Protect stopped the installation. In some countries it [blocks every APK that asks for SMS access][blocked] and is opened from a browser, a messenger or a file manager. The reason is the permission, not something found in the file. Compare the file with its [SHA-256][sums] first. If you still want to install it, tap your profile picture in Play Store, open **Play Protect** and its settings, and turn off [**Scan apps with Play Protect**][protect]. Turn it back on right after installing Hesab.
 
-**Android 15 or newer** can block SMS access for an APK downloaded in a browser. If that happens, open App info, [allow restricted settings][restricted] from the three-dot menu, then allow SMS.
+**“App was denied access”** on Android 15 or newer means that SMS access is blocked because the APK didn't come from a store. Go back to App info, choose [**Allow restricted settings**][restricted] from the three-dot menu, then allow SMS under Permissions.
 
 **Try it without SMS access.** Choose **ادامه با دادهٔ نمونه، بدون مجوز** on the [first screen][start]. The [demo][demo] uses a separate ledger. Its entries and edits disappear on exit and stay out of your reports and backups. On a fresh install, exit to the [empty ledger][empty] to restore a backup from Settings before importing SMS.
 
@@ -53,7 +53,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 **«App blocked to protect your device»** یعنی Google Play Protect جلوی نصب را گرفته است. این سرویس در بعضی کشورها [هر APK را که دسترسی پیامک بخواهد][blocked] و از مرورگر، پیام‌رسان یا مدیر فایل باز شود می‌بندد. دلیلش نوع دسترسی است، نه چیزی که در فایل پیدا شده باشد. اول فایل را با [SHA-256][sums] آن مقایسه کنید. اگر باز هم می‌خواهید نصبش کنید، در Play Store روی عکس پروفایل بزنید، **Play Protect** و بعد تنظیماتش را باز کنید و [**Scan apps with Play Protect**][protect] را خاموش کنید. بلافاصله بعد از نصب «حساب» دوباره روشنش کنید.
 
-**اندروید ۱۵ و بالاتر** ممکن است دسترسی پیامک را برای APK دریافت‌شده از مرورگر ببندد. در این حالت «اطلاعات برنامه» را باز کنید، از منوی سه‌نقطه [تنظیمات محدودشده را مجاز کنید][restricted] و بعد اجازهٔ پیامک را بدهید.
+**«App was denied access»** در اندروید ۱۵ و بالاتر یعنی دسترسی پیامک بسته است، چون APK از فروشگاه نصب نشده. به «اطلاعات برنامه» برگردید، از منوی سه‌نقطه [**Allow restricted settings**][restricted] (اجازه دادن به تنظیمات محدودشده) را انتخاب کنید و بعد در بخش «اجازه‌ها» پیامک را مجاز کنید.
 
 **امتحان بدون دسترسی به پیامک.** در [صفحهٔ شروع][start]، «ادامه با دادهٔ نمونه، بدون مجوز» را بزنید. [حالت نمونه][demo] دفتر جداگانه‌ای دارد. با خروج، تراکنش‌ها و تغییرات نمونه پاک می‌شوند و وارد گزارش‌ها و پشتیبان شما نمی‌شوند. اگر تازه برنامه را نصب کرده‌اید، با خروج از نمونه به [دفتر خالی][empty] می‌رسید. از تنظیمات می‌توانید پیش از وارد کردن پیامک‌ها پشتیبان را برگردانید.
 
