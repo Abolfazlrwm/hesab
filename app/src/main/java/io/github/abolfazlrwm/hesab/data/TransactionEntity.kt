@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import io.github.abolfazlrwm.banksms.AccountRef
 import kotlinx.serialization.Serializable
 
 /** Amounts are in rials. The original message lets us recheck parser output without reading the inbox again. */
@@ -60,6 +61,17 @@ data class CategoryRule(
     @PrimaryKey val key: String,
     val category: String,
 )
+
+/** The other side of a transfer, as the bank printed it. */
+data class Counterparty(
+    val account: AccountRef,
+    /** Other entries with the same counterparty and direction. */
+    val otherRows: Int,
+    /** The category the user chose for all of its transfers. */
+    val remembered: Category?,
+)
+
+data class TransactionDetail(val row: TransactionEntity, val counterparty: Counterparty? = null)
 
 /** Latest known balance of one account. */
 data class AccountBalance(

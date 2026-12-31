@@ -50,8 +50,8 @@ interface TransactionDao {
     @Query("UPDATE transactions SET category = :category, categoryEdited = 1 WHERE id = :id")
     suspend fun updateCategory(id: Long, category: String)
 
-    @Query("UPDATE transactions SET category = :category, categoryEdited = 1 WHERE counterpartyLast4 = :last4 AND direction = :direction")
-    suspend fun recategorizeCounterparty(last4: String, direction: String, category: String)
+    @Query("SELECT * FROM transactions WHERE counterpartyLast4 = :last4 AND direction = :direction")
+    suspend fun findByCounterparty(last4: String, direction: String): List<TransactionEntity>
 
     @Query("UPDATE transactions SET note = :note, noteEdited = 1 WHERE id = :id")
     suspend fun updateNote(id: Long, note: String)
@@ -70,6 +70,12 @@ interface CategoryRuleDao {
 
     @Query("SELECT * FROM category_rules")
     suspend fun getAll(): List<CategoryRule>
+
+    @Query("SELECT * FROM category_rules")
+    fun observeAll(): Flow<List<CategoryRule>>
+
+    @Query("DELETE FROM category_rules WHERE `key` IN (:keys)")
+    suspend fun delete(keys: List<String>)
 
     @Query("DELETE FROM category_rules")
     suspend fun deleteAll()

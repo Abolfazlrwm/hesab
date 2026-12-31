@@ -1,5 +1,6 @@
 package io.github.abolfazlrwm.hesab.sms
 
+import io.github.abolfazlrwm.banksms.AccountRef
 import io.github.abolfazlrwm.banksms.BankSms
 import io.github.abolfazlrwm.banksms.Kind
 import io.github.abolfazlrwm.hesab.data.Category
@@ -40,6 +41,12 @@ object SmsIngestor {
             jalaliMonth = date.month,
             jalaliDay = date.day,
         )
+    }
+
+    /** The row only has the last four digits. Its message may print the whole number. */
+    fun counterpartyAccount(row: TransactionEntity): AccountRef? {
+        if (row.counterpartyLast4 == null) return null
+        return BankSms.parse(row.body, row.sender)?.counterparty
     }
 
     // Before bank-sms-ir 0.3.2 the balance could lose its minus sign. No other change is safe to infer.
