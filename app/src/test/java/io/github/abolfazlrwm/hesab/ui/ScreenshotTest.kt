@@ -151,6 +151,7 @@ class ScreenshotTest {
                 blockedHelp = smsBlockedHelp(sdk = 35),
             )
         }
+        compose.onNodeWithText("Allow restricted settings", substring = true).assertIsDisplayed()
         compose.onNodeWithText("باز کردن اطلاعات برنامه").assertIsDisplayed()
         compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).assertIsDisplayed()
     }

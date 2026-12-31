@@ -77,12 +77,10 @@ fun rememberReceivesSms(): Boolean {
 }
 
 @Composable
-fun smsBlockedHelp(sdk: Int = Build.VERSION.SDK_INT): String {
-    val steps = stringResource(R.string.sms_blocked_help)
+fun smsBlockedHelp(sdk: Int = Build.VERSION.SDK_INT): String = stringResource(
     // Android 15 restricts SMS access for an APK installed from a browser or a local file.
-    if (sdk < Build.VERSION_CODES.VANILLA_ICE_CREAM) return steps
-    return steps + "\n\n" + stringResource(R.string.sms_restricted_help)
-}
+    if (sdk >= Build.VERSION_CODES.VANILLA_ICE_CREAM) R.string.sms_restricted_help else R.string.sms_blocked_help,
+)
 
 private fun Context.allows(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
