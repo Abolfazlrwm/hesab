@@ -13,12 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,6 +39,7 @@ import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.BudgetText
 import io.github.abolfazlrwm.hesab.ui.EmptyState
+import io.github.abolfazlrwm.hesab.ui.MonthSwitcher
 import io.github.abolfazlrwm.hesab.ui.ReportsState
 import io.github.abolfazlrwm.hesab.ui.ReportsViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
@@ -63,22 +61,7 @@ fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Uni
     val summary = state.summary
     Scaffold(topBar = { TopAppBar(title = { Text("گزارش ماهانه", fontWeight = FontWeight.Bold) }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                // In RTL the "previous" (older) month sits on the right, like a Persian calendar.
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    IconButton(onClick = onPrevious) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "ماه قبل")
-                    }
-                    Text(state.month.format(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    IconButton(onClick = onNext) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "ماه بعد")
-                    }
-                }
-            }
+            item { MonthSwitcher(state.month, onPrevious, onNext) }
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
