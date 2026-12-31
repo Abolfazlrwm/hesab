@@ -6,6 +6,7 @@ import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -133,10 +134,12 @@ internal fun LedgerNavigation(
             }
         },
     ) { padding ->
+        // The screens inside make room for the status bar themselves, so only the bottom is used up here.
+        val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
         NavHost(
             navController = nav,
             startDestination = Tab.HOME.route,
-            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).consumeWindowInsets(padding),
+            modifier = Modifier.padding(bottom).consumeWindowInsets(bottom),
         ) {
             composable(Tab.HOME.route) {
                 HomeRoute(

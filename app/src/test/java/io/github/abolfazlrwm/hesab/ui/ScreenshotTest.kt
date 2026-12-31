@@ -4,7 +4,12 @@ import android.app.Application
 import android.app.KeyguardManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -15,6 +20,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -25,6 +33,7 @@ import io.github.abolfazlrwm.hesab.DemoFrame
 import io.github.abolfazlrwm.hesab.DemoRoute
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.HesabRoot
+import io.github.abolfazlrwm.hesab.LedgerNavigation
 import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.Counterparty
@@ -167,6 +176,33 @@ class ScreenshotTest {
     @Test
     fun homeInTheLightTheme() = shot("14-home-light", darkTheme = false) {
         HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {}, {})
+    }
+
+    @Test
+    fun titlesStayBelowTheStatusBar() {
+        lateinit var view: View
+        compose.setContent {
+            view = LocalView.current
+            HesabTheme { LedgerNavigation(repository) }
+        }
+        compose.runOnIdle {
+            val statusBar = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 96, 0, 0))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(view, statusBar)
+        }
+        val title = compose.onNodeWithText("حساب").fetchSemanticsNode().boundsInRoot
+        assertTrue("The title starts at ${title.top}", title.top >= 96)
+    }
+
+    @Test
+    fun anAccountThatReportsComesIntoView() {
+        val balances = latestBalances(rows)
+        var state by mutableStateOf(HomeState(month, balances = balances.drop(1), loaded = true))
+        compose.setContent { HesabTheme { HomeScreen(state, {}, {}, {}, {}) } }
+        compose.onNodeWithText("بلو بانک").assertDoesNotExist()
+        compose.runOnIdle { state = state.copy(balances = balances) }
+        compose.onNodeWithText("بلو بانک").assertIsDisplayed()
     }
 
     @Test

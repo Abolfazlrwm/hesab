@@ -15,6 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ### Fixed
 - Moving money into a Blu box is no longer recorded as a deposit, and taking it out no longer counts as income. Entries you already have are corrected once after the upgrade.
+- The title and buttons at the top of each screen no longer slip under the status bar.
+- When another account reports its balance, its card is the first one you see on Home.
+- Masked account numbers no longer break into two lines on Android 8.
 
 ## [0.4.0] - 2026-12-31
 
