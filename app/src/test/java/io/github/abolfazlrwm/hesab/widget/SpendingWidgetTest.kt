@@ -1,10 +1,13 @@
 package io.github.abolfazlrwm.hesab.widget
 
+import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.provider.Telephony
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -27,6 +30,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
 @RunWith(AndroidJUnit4::class)
@@ -45,6 +49,33 @@ class SpendingWidgetTest {
 
     private fun widget(): View =
         runBlocking { spendingViews(app, app.container, JalaliMonth(1405, 9)) }.apply(app, FrameLayout(app))
+
+    private val homeScreen get() = shadowOf(AppWidgetManager.getInstance(app))
+
+    private fun addToHomeScreen() {
+        homeScreen.setAllowedToBindAppWidgets(true)
+        AppWidgetManager.getInstance(app).bindAppWidgetIdIfAllowed(7, ComponentName(app, SpendingWidget::class.java))
+    }
+
+    private fun waitForWidget(): View {
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        while (homeScreen.getViewFor(7) == null && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        return homeScreen.getViewFor(7)
+    }
+
+    /** A message from 98700719, sent now, the way the network delivers it (3GPP TS 23.040, SMS-DELIVER). */
+    private fun incomingSms(text: String): Intent {
+        val sent = ZonedDateTime.now(ZoneOffset.UTC)
+        val time = with(sent) { listOf(year % 100, monthValue, dayOfMonth, hour, minute, second, 0) }
+            .map { (it % 10 * 16 + it / 10).toByte() }
+        val sender = byteArrayOf(8, 0x81.toByte(), 0x89.toByte(), 0x07, 0x70, 0x91.toByte())
+        val ucs2 = text.toByteArray(Charsets.UTF_16BE)
+        val pdu = byteArrayOf(0, 4) + sender + byteArrayOf(0, 8) + time + ucs2.size.toByte() + ucs2
+        return Intent(Telephony.Sms.Intents.SMS_RECEIVED_ACTION).putExtra("format", "3gpp").putExtra("pdus", arrayOf(pdu))
+    }
 
     private fun View.shownText(id: Int): String? =
         findViewById<TextView>(id).takeIf { it.visibility == View.VISIBLE }?.text?.toString()
@@ -89,21 +120,22 @@ class SpendingWidgetTest {
 
     @Test
     fun leavingTheAppRedrawsIt() {
-        val manager = AppWidgetManager.getInstance(app)
-        shadowOf(manager).setAllowedToBindAppWidgets(true)
-        manager.bindAppWidgetIdIfAllowed(7, ComponentName(app, SpendingWidget::class.java))
+        addToHomeScreen()
         buyTwice(System.currentTimeMillis())
-
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            assertNull(shadowOf(manager).getViewFor(7))
+            assertNull(homeScreen.getViewFor(7))
             scenario.moveToState(Lifecycle.State.CREATED)
-            val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
-            while (shadowOf(manager).getViewFor(7) == null && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(20)
-            }
-            assertEquals("۱٬۲۷۵٬۰۰۰ تومان", shadowOf(manager).getViewFor(7).shownText(R.id.amount))
+            assertEquals("۱٬۲۷۵٬۰۰۰ تومان", waitForWidget().shownText(R.id.amount))
         }
+    }
+
+    @Test
+    fun aNewBankMessageIsRecordedAndRedrawsIt() {
+        addToHomeScreen()
+        shadowOf(app).grantPermissions(Manifest.permission.BROADCAST_SMS)
+        val message = incomingSms("کارت:7731\nخرید شتابي:12,750,000\nمانده:27,968,902")
+        app.sendBroadcast(message, Manifest.permission.BROADCAST_SMS)
+        assertEquals("۱٬۲۷۵٬۰۰۰ تومان", waitForWidget().shownText(R.id.amount))
     }
 
     @Test
