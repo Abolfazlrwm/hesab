@@ -171,6 +171,7 @@ class ScreenshotTest {
             }
         }
         compose.onNodeWithText("انتقال به دیگران", substring = true).performClick()
+        compose.onNodeWithText("اعمال برای همهٔ انتقال‌ها", substring = true).assertIsOff()
         captureScreenRoboImage("build/outputs/roborazzi/12-category-picker.png")
         compose.onNodeWithText("مسکن و اجاره", substring = true).performClick()
 
