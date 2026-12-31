@@ -18,6 +18,11 @@ jobs:
       HESAB_KEY_PASSWORD: ${{ secrets.HESAB_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the version against the tag and the last release
+        run: bash .github/scripts/check-version.sh
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,20 +38,23 @@ jobs:
           echo "$HESAB_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hesab.jks"
           echo "HESAB_KEYSTORE_PATH=$RUNNER_TEMP/hesab.jks" >> "$GITHUB_ENV"
 
-      - name: Check versionName matches the tag
-        run: grep -q "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
-
       - name: Test and build signed release
         run: ./gradlew testDebugUnitTest lintDebug assembleRelease
 
       - name: Verify signature and permissions
+        env:
+          # Used since 0.2.0. Android refuses an update that is signed with any other certificate.
+          CERTIFICATE_SHA256: b1e247c8cc7b80fbcd9688ec88c3b0bd3cd188fb04b9da43c9eec8493090b5e4
         run: |
-          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
           APK=app/build/outputs/apk/release/app-release.apk
-          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
-          if "$BUILD_TOOLS/aapt2" dump permissions "$APK" | grep -Eq "android.permission.(INTERNET|ACCESS_NETWORK_STATE)"; then
-            echo "::error::release APK requests network access"; exit 1
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$APKSIGNER" verify --print-certs "$APK" > certificate.txt
+          cat certificate.txt
+          if ! grep -q "certificate SHA-256 digest: $CERTIFICATE_SHA256" certificate.txt; then
+            echo "::error::The release APK is signed with a different certificate"
+            exit 1
           fi
+          bash .github/scripts/check-permissions.sh "$APK"
           mkdir dist
           cp "$APK" "dist/hesab-${GITHUB_REF_NAME}.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
