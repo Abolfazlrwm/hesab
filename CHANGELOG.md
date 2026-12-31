@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - Categories and empty screens use icons instead of emoji. They look the same on every phone, and a screen reader no longer reads the emoji before the name.
 
 ### Fixed
+- Deposit and payment amounts are easier to read in the light theme.
 - Plus and minus signs sit to the left of the amount, as they should in Persian. Masked account numbers and sender numbers also read in the right order.
 - Changing a category only affects that entry. Applying it to every transfer with the same card or account used to be on by default. It is now a box you tick, next to the number of entries it will change.
 - Category rules compare the whole number when the bank prints it, so two accounts that end in the same four digits no longer share a category.
