@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,7 +63,7 @@ fun clockOf(millis: Long): String {
     return "%02d:%02d".format(time.hour, time.minute).toPersianDigits()
 }
 
-/** One row of the ledger: category emoji, description, signed amount. */
+/** One row of the ledger: category icon, description, signed amount. */
 @Composable
 fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
     val category = row.categoryEnum
@@ -78,7 +82,11 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (isBalance) "🏦" else category.emoji, style = MaterialTheme.typography.titleMedium)
+            Icon(
+                if (isBalance) Icons.Outlined.AccountBalance else category.icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -138,7 +146,7 @@ fun ShareBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EmptyState(emoji: String? = null, title: String, body: String, modifier: Modifier = Modifier) {
+fun EmptyState(icon: ImageVector? = null, title: String, body: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -146,7 +154,14 @@ fun EmptyState(emoji: String? = null, title: String, body: String, modifier: Mod
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (emoji != null) Text(emoji, style = MaterialTheme.typography.displaySmall)
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

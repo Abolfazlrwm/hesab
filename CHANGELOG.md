@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 ### Added
 - Transaction details show a category you chose for every transfer with a card or account, and can forget it.
 
+### Changed
+- Categories and empty screens use icons instead of emoji. They look the same on every phone, and a screen reader no longer reads the emoji before the name.
+
 ### Fixed
 - Changing a category only affects that entry. Applying it to every transfer with the same card or account used to be on by default. It is now a box you tick, next to the number of entries it will change.
 - Category rules compare the whole number when the bank prints it, so two accounts that end in the same four digits no longer share a category.

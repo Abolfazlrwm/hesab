@@ -1,6 +1,5 @@
 package io.github.abolfazlrwm.hesab.ui.transactions
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,14 +7,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +58,7 @@ import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 import io.github.abolfazlrwm.hesab.ui.accountFa
 import io.github.abolfazlrwm.hesab.ui.channelFa
 import io.github.abolfazlrwm.hesab.ui.clockOf
+import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.maskedNumber
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
@@ -120,7 +125,21 @@ fun TransactionDetailScreen(
                     if (row.isTransaction) {
                         AssistChip(
                             onClick = { picking = true },
-                            label = { Text("${row.categoryEnum.emoji}  ${row.categoryEnum.fa}  ▾") },
+                            label = { Text(row.categoryEnum.fa) },
+                            leadingIcon = {
+                                Icon(
+                                    row.categoryEnum.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(AssistChipDefaults.IconSize),
+                                )
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    Icons.Outlined.ArrowDropDown,
+                                    contentDescription = "تغییر دسته",
+                                    modifier = Modifier.size(AssistChipDefaults.IconSize),
+                                )
+                            },
                         )
                     }
                     counterparty?.let { RememberedCategory(row, it, onForget = { onForgetCategory(row) }) }
@@ -227,20 +246,32 @@ private fun CategoryPicker(
                 }
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Category.forDirection(row.isIncome).forEach { category ->
-                        Text(
-                            text = "${category.emoji}  ${category.fa}",
-                            fontWeight = if (category == row.categoryEnum) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onPick(category, applyToAll) }
-                                .padding(vertical = 10.dp),
-                        )
+                        CategoryOption(category, category == row.categoryEnum) { onPick(category, applyToAll) }
                         HorizontalDivider()
                     }
                 }
             }
         },
     )
+}
+
+@Composable
+private fun CategoryOption(category: Category, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            category.icon,
+            contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(category.fa, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+    }
 }
 
 @Composable
