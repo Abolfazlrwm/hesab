@@ -9,10 +9,10 @@ import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.House
-import androidx.compose.material.icons.outlined.LocalAtm
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Percent
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.School
@@ -31,7 +31,7 @@ val Category.icon: ImageVector
         Category.HEALTH -> Icons.Outlined.MedicalServices
         Category.EDUCATION -> Icons.Outlined.School
         Category.ENTERTAINMENT -> Icons.Outlined.Movie
-        Category.CASH -> Icons.Outlined.LocalAtm
+        Category.CASH -> Icons.Outlined.Payments
         Category.TRANSFER_OUT -> Icons.AutoMirrored.Outlined.CallMade
         Category.FEES -> Icons.Outlined.Percent
         Category.OTHER_OUT -> Icons.Outlined.MoreHoriz
