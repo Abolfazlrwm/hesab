@@ -12,10 +12,12 @@ import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.LedgerQuery
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
+import io.github.abolfazlrwm.hesab.domain.budgetProgress
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.sms.SmsReader
@@ -29,7 +31,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +44,7 @@ data class HomeState(
     val summary: MonthSummary = MonthSummary.EMPTY,
     val balances: List<AccountBalance> = emptyList(),
     val recent: List<TransactionEntity> = emptyList(),
+    val budgets: List<BudgetProgress> = emptyList(),
     val loaded: Boolean = false,
 )
 
@@ -54,8 +56,10 @@ class HomeViewModel(repository: TransactionRepository, clock: () -> Instant = In
                 repository.observeMonth(month),
                 repository.observeBalances(),
                 repository.observeRecent(8),
-            ) { monthRows, balances, recent ->
-                HomeState(month, summarize(monthRows), balances, recent, loaded = true)
+                repository.observeBudgets(),
+            ) { monthRows, balances, recent, budgets ->
+                val summary = summarize(monthRows)
+                HomeState(month, summary, balances, recent, budgetProgress(summary, budgets), loaded = true)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), HomeState(JalaliCalendar.currentMonth(clock())))
@@ -111,7 +115,12 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
     }
 }
 
-data class ReportsState(val month: JalaliMonth, val summary: MonthSummary = MonthSummary.EMPTY, val loaded: Boolean = false)
+data class ReportsState(
+    val month: JalaliMonth,
+    val summary: MonthSummary = MonthSummary.EMPTY,
+    val budgets: List<BudgetProgress> = emptyList(),
+    val loaded: Boolean = false,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReportsViewModel(repository: TransactionRepository, private val clock: () -> Instant = Instant::now) : ViewModel() {
@@ -121,7 +130,12 @@ class ReportsViewModel(repository: TransactionRepository, private val clock: () 
     val state: StateFlow<ReportsState> =
         combine(picked, JalaliCalendar.observeCurrentMonth(clock)) { month, current -> month ?: current }
             .distinctUntilChanged()
-            .flatMapLatest { m -> repository.observeMonth(m).map { rows -> ReportsState(m, summarize(rows), loaded = true) } }
+            .flatMapLatest { m ->
+                combine(repository.observeMonth(m), repository.observeBudgets()) { rows, budgets ->
+                    val summary = summarize(rows)
+                    ReportsState(m, summary, budgetProgress(summary, budgets), loaded = true)
+                }
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ReportsState(currentMonth()))
 
     fun previousMonth() = picked.update { (it ?: currentMonth()).previous() }
@@ -129,6 +143,26 @@ class ReportsViewModel(repository: TransactionRepository, private val clock: () 
     fun nextMonth() = picked.update { month -> month?.next()?.takeIf { it != currentMonth() } }
 
     private fun currentMonth() = JalaliCalendar.currentMonth(clock())
+}
+
+data class BudgetRow(val category: Category, val spent: Long, val limit: Long?)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BudgetsViewModel(private val repository: TransactionRepository) : ViewModel() {
+    /** Every spending category with what has been spent this month. */
+    val rows: StateFlow<List<BudgetRow>> = JalaliCalendar.observeCurrentMonth()
+        .flatMapLatest { month ->
+            combine(repository.observeMonth(month), repository.observeBudgets()) { transactions, budgets ->
+                val spent = summarize(transactions).expenseByCategory.associate { it.category to it.total }
+                val limits = budgets.associate { it.category to it.amount }
+                Category.forDirection(income = false).map { BudgetRow(it, spent[it] ?: 0, limits[it.name]) }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+
+    fun setBudget(category: Category, amount: Long?) {
+        viewModelScope.launch { repository.setBudget(category, amount) }
+    }
 }
 
 data class SettingsState(val busy: Boolean = false, val message: String? = null)

@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 class TransactionRepository(private val database: HesabDatabase, private val appVersion: String) {
     private val transactions = database.transactionDao()
     private val rules = database.categoryRuleDao()
+    private val budgets = database.budgetDao()
 
     fun observeRecent(limit: Int = 8): Flow<List<TransactionEntity>> = transactions.observeRecent(limit)
 
@@ -34,6 +35,13 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         }.flowOn(Dispatchers.Default)
 
     fun observeBalances(): Flow<List<AccountBalance>> = transactions.observeWithBalance().map(::latestBalances)
+
+    fun observeBudgets(): Flow<List<Budget>> = budgets.observeAll()
+
+    /** Without an [amount] the category has no limit. */
+    suspend fun setBudget(category: Category, amount: Long?) {
+        if (amount == null) budgets.delete(category.name) else budgets.upsert(Budget(category.name, amount))
+    }
 
     suspend fun ingest(messages: List<RawSms>): Int = withContext(Dispatchers.IO) {
         if (messages.isEmpty()) return@withContext 0
@@ -101,6 +109,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     suspend fun deleteAll() = database.withTransaction {
         transactions.deleteAll()
         rules.deleteAll()
+        budgets.deleteAll()
     }
 
     suspend fun exportBackup(password: CharArray): ByteArray = withContext(Dispatchers.Default) {
@@ -110,6 +119,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
                 exportedAt = System.currentTimeMillis(),
                 transactions = transactions.getAll(),
                 rules = rules.getAll(),
+                budgets = budgets.getAll(),
             )
         }
         BackupCrypto.encrypt(BackupCodec.encode(file), password)
@@ -123,6 +133,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         database.withTransaction {
             val localRules = rules.getAll().mapTo(mutableSetOf()) { it.key }
             rules.insertMissing(file.rules)
+            budgets.insertMissing(file.budgets)
             mergeRows(rows) { local, saved -> local.restoreEdits(saved, localRules) }
         }
     }

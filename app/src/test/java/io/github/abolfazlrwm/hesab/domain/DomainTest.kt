@@ -1,6 +1,7 @@
 package io.github.abolfazlrwm.hesab.domain
 
 import io.github.abolfazlrwm.banksms.BankSms
+import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
@@ -220,6 +221,24 @@ class SummaryTest {
         assertEquals(summary.expense, summary.expenseByCategory.sumOf { it.total })
         assertEquals(summary.income, summary.incomeByCategory.sumOf { it.total })
         assertTrue(summary.expenseByCategory.zipWithNext().all { (a, b) -> a.total >= b.total })
+    }
+
+    @Test
+    fun budgetsCompareSpendingWithTheirLimit() {
+        val summary = summarize(rows)
+        val purchases = summary.expenseByCategory.first { it.category == Category.PURCHASE }.total
+        val budgets = listOf(
+            Budget("FOOD", 50_000_000L),
+            Budget("PURCHASE", purchases * 2),
+            Budget("BILLS", 1_000L),
+            Budget("FROM_A_NEWER_VERSION", 1L),
+        )
+        val (bills, purchase, food) = budgetProgress(summary, budgets).also { assertEquals(3, it.size) }
+        assertEquals(Category.BILLS, bills.category)
+        assertTrue(bills.isOver)
+        assertEquals(BudgetProgress(Category.PURCHASE, purchases, purchases * 2), purchase)
+        assertEquals(0.5f, purchase.share, 0.001f)
+        assertEquals(BudgetProgress(Category.FOOD, 0, 50_000_000L), food)
     }
 
     @Test

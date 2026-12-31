@@ -25,6 +25,7 @@ The screenshots use fictional messages. A purchase for **3,400,000 rials** appea
 - [Transactions][search] — Search for `۳۴۰٬۰۰۰ تومان` or `3,400,000 ریال`. You can also search by bank, category or note and filter by direction.
 - [Purchase details][detail] — Read the SMS, add a note or change the category. For a transfer, you can also apply the category to every past and future transfer in the same direction with that card or account. If the bank only prints the last four digits, Hesab goes by those.
 - [Monthly report][report] — See totals by category. [Home][home] shows income, spending, net, fees and the last reported balances. Tap a balance for the exact amount.
+- [Budgets][budgets] — Set the most you want to spend on a category in a Jalali month. Home and the report show how much is left.
 
 ### Which messages does Hesab keep?
 
@@ -32,7 +33,7 @@ With permission, Hesab reads the text, sender and time of **every inbox message*
 
 Only recognized transactions and balance notices from verified bank senders are saved, including the full text, sender and time. Other messages are not saved. [Declining access][denied] still lets you use the demo.
 
-In [Settings][settings], choose where to save a password-encrypted backup. It includes saved messages, notes and category rules. If an entry already exists, restoring can recover missing notes and categories without overwriting local edits. [Privacy and deletion](PRIVACY.md) · [Release notes](CHANGELOG.md)
+In [Settings][settings], choose where to save a password-encrypted backup. It includes saved messages, notes, budgets and category rules. If an entry already exists, restoring can recover missing notes and categories without overwriting local edits. [Privacy and deletion](PRIVACY.md) · [Release notes](CHANGELOG.md)
 
 [Build and tests](#build) · [Roadmap][issues] · [Report a bug][feedback] with [fictional data only](CONTRIBUTING.md)
 
@@ -57,6 +58,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 - [تراکنش‌ها][search] — «۳۴۰٬۰۰۰ تومان» یا «۳٬۴۰۰٬۰۰۰ ریال» را جست‌وجو کنید. با نام بانک، دسته یا یادداشت هم می‌توانید جست‌وجو کنید و فقط واریزها یا برداشت‌ها را ببینید.
 - [جزئیات خرید][detail] — متن پیامک را ببینید، یادداشت بنویسید یا دسته را عوض کنید. برای یک انتقال می‌توانید همان دسته را به همهٔ انتقال‌های قبلی و بعدی با همان جهت و همان کارت یا حساب هم بدهید. اگر بانک فقط چهار رقم آخر را نوشته باشد، «حساب» همان چهار رقم را ملاک می‌گیرد.
 - [گزارش ماهانه][report] — جمع هر دسته را ببینید. [خانه][home] واریز، هزینه، خالص، کارمزد و آخرین مانده‌های اعلام‌شده را نشان می‌دهد. برای دیدن مبلغ دقیق، مانده را لمس کنید.
+- [بودجهٔ ماهانه][budgets] — سقف خرج یک ماه شمسی را برای هر دسته مشخص کنید. خانه و گزارش نشان می‌دهند چقدر مانده است.
 
 ### کدام پیامک‌ها ذخیره می‌شوند؟
 
@@ -64,7 +66,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 فقط پیامک‌هایی که برنامه به‌عنوان تراکنش یا اعلام موجودی از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، با متن کامل، فرستنده و زمان ذخیره می‌شوند. پیامک‌های دیگر ذخیره نمی‌شوند. پس از [رد دسترسی][denied] هم می‌توانید از حالت نمونه استفاده کنید.
 
-در [تنظیمات][settings] محل ذخیرهٔ پشتیبان رمزدار را خودتان انتخاب می‌کنید. این فایل پیامک‌های ذخیره‌شده، یادداشت‌ها و قواعد دسته‌بندی را هم دارد. اگر تراکنشی از قبل ثبت شده باشد، «حساب» می‌تواند یادداشت و دستهٔ جاافتاده را از پشتیبان برگرداند و ویرایش‌های شما را نگه دارد. [حریم خصوصی و حذف داده‌ها](PRIVACY.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
+در [تنظیمات][settings] محل ذخیرهٔ پشتیبان رمزدار را خودتان انتخاب می‌کنید. این فایل پیامک‌های ذخیره‌شده، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را هم دارد. اگر تراکنشی از قبل ثبت شده باشد، «حساب» می‌تواند یادداشت و دستهٔ جاافتاده را از پشتیبان برگرداند و ویرایش‌های شما را نگه دارد. [حریم خصوصی و حذف داده‌ها](PRIVACY.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
 
 [ساخت و آزمون](#build) · [نقشهٔ راه][issues] · [گزارش خطا][feedback] فقط با [اطلاعات ساختگی](CONTRIBUTING.md)
 
@@ -100,6 +102,7 @@ Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.
 [search]: docs/screenshots/3-transactions.png
 [detail]: docs/screenshots/4-detail.png
 [report]: docs/screenshots/5-reports.png
+[budgets]: docs/screenshots/17-budgets.png
 [settings]: docs/screenshots/6-settings.png
 [denied]: docs/screenshots/7-onboarding-denied.png
 [empty]: docs/screenshots/8-empty-ledger.png

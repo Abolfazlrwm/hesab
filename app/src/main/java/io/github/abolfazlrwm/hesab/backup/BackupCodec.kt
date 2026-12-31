@@ -1,5 +1,6 @@
 package io.github.abolfazlrwm.hesab.backup
 
+import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.CategoryRule
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import kotlinx.serialization.Serializable
@@ -14,6 +15,8 @@ data class BackupFile(
     val exportedAt: Long,
     val transactions: List<TransactionEntity>,
     val rules: List<CategoryRule>,
+    // Backups made before 0.5.0 have none.
+    val budgets: List<Budget> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1

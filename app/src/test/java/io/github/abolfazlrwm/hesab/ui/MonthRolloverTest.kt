@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
@@ -66,16 +67,19 @@ class MonthRolloverTest {
         val nextDay = lastMinuteOfAzar.plus(Duration.ofDays(1)).toEpochMilli()
         val later = RawSms("98700719", "کارت:7731\nخرید شتابي:12,750,000\nمانده:27,968,902", nextDay)
         repository.ingest(listOf(purchase, later))
+        repository.setBudget(Category.PURCHASE, 10_000_000)
 
         val home = HomeViewModel(repository, ::clock)
         val open = home.state.launchIn(this)
         val before = withTimeout(10_000) { home.state.first { it.loaded } }
         assertEquals(azar, before.month)
         assertEquals(3_400_000L, before.summary.expense)
+        assertEquals(3_400_000L, before.budgets.single().spent)
 
         scheduler.advanceTimeBy(60_002)
         val after = withTimeout(10_000) { home.state.first { it.month == dey } }
         assertEquals(12_750_000L, after.summary.expense)
+        assertEquals(12_750_000L, after.budgets.single().spent)
         open.cancel()
         home.stop()
     }

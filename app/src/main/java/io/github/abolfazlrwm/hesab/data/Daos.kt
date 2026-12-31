@@ -80,3 +80,24 @@ interface CategoryRuleDao {
     @Query("DELETE FROM category_rules")
     suspend fun deleteAll()
 }
+
+@Dao
+interface BudgetDao {
+    @Upsert
+    suspend fun upsert(budget: Budget)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(budgets: List<Budget>)
+
+    @Query("SELECT * FROM budgets")
+    fun observeAll(): Flow<List<Budget>>
+
+    @Query("SELECT * FROM budgets")
+    suspend fun getAll(): List<Budget>
+
+    @Query("DELETE FROM budgets WHERE category = :category")
+    suspend fun delete(category: String)
+
+    @Query("DELETE FROM budgets")
+    suspend fun deleteAll()
+}

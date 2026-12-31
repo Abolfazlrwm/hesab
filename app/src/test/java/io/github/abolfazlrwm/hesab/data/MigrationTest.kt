@@ -67,6 +67,8 @@ class MigrationTest {
             assertEquals(hash, kept.smsHash)
             assertEquals(SmsIngestor.hash(inbox), kept.alternateSmsHash)
             assertEquals(listOf(CategoryRule("cp:out:8820", "FOOD")), upgraded.categoryRuleDao().getAll())
+            local.setBudget(Category.FOOD, 50_000_000)
+            assertEquals(listOf(Budget("FOOD", 50_000_000)), upgraded.budgetDao().getAll())
         } finally {
             fresh.close()
             upgraded.close()

@@ -62,6 +62,14 @@ data class CategoryRule(
     val category: String,
 )
 
+/** The most to spend on a category in a Jalali month, in rials. The same limit applies to every month. */
+@Serializable
+@Entity(tableName = "budgets")
+data class Budget(
+    @PrimaryKey val category: String,
+    val amount: Long,
+)
+
 /** The other side of a transfer, as the bank printed it. */
 data class Counterparty(
     val account: AccountRef,
