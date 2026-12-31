@@ -1,0 +1,102 @@
+name: Emulator
+
+# The other tests run without a real Android. This one tries the minified release APK on it, for the things
+# only the system can show: an update, an SMS while the app is closed, the widget and the lock.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/emulator.yml
+      - .github/scripts/emulator_test.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew assembleRelease
+
+      # Android only updates an app that is signed with the same key. The real one stays in the release workflow.
+      # 0.4.0 still counted own transfers as spending, so the update has something to correct.
+      - name: Sign this build and 0.4.0 with a throwaway key
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir apks
+          gh release download v0.4.0 --pattern '*.apk' --output apks/previous.apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk apks/next.apk
+          keytool -genkeypair -keystore test.jks -storepass testing -alias test -dname CN=test -keyalg RSA -keysize 2048 -validity 7
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          for apk in apks/*.apk; do
+            "$apksigner" sign --ks test.jks --ks-pass pass:testing "$apk"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks-with-a-test-key
+          path: apks/*.apk
+          retention-days: 7
+
+  emulator:
+    name: Android API ${{ matrix.api }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 26
+            image: default
+          - api: 30
+            image: default
+          - api: 35
+            image: google_apis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks-with-a-test-key
+
+      - name: Start the emulator
+        timeout-minutes: 15
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # avdmanager and the emulator look in different places by default.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          image='system-images;android-${{ matrix.api }};${{ matrix.image }};x86_64'
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd --name test --package "$image" --device pixel
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          timeout 420 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+
+      - name: Update, SMS, widget and lock
+        run: python3 .github/scripts/emulator_test.py previous.apk next.apk screens
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-api-${{ matrix.api }}
+          path: |
+            screens/
+            emulator.log

@@ -1,0 +1,215 @@
+"""Tries the release APK on an emulator, with fictional messages.
+
+usage: emulator_test.py PREVIOUS_APK NEXT_APK SCREENSHOT_FOLDER
+
+It updates 0.4.0, adds the widget, sends an SMS while the app is closed and uses the lock.
+Both APKs have to be signed with the same key.
+"""
+
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+
+PACKAGE = "io.github.abolfazlrwm.hesab"
+PIN = "1234"
+
+SADERAT = "98700719"
+INBOX = [
+    (SADERAT, "کارت:7731\\nخرید شتابي:3,400,000\\nمانده:40,718,902"),
+    ("9820000", "بانك سامان\\nبرداشت مبلغ 95,000,000 انتقال وجه\\nاز  841-800-2203117-1\\nمانده 505,330,214"),
+    (SADERAT, "انتقال: 95,000,000+\\nحساب:93315\\nمانده:120,557,000"),
+    ("90000258", "بلو\\nمبلغ 5,000,000 ریال از حساب در باکس «سفر» نشست.\\nموجودی: 95,000,000 ریال"),
+]
+NEW_PURCHASE = "کارت:7731\\nخرید شتابي:1,000,000\\nمانده:39,718,902"
+
+LOCKED = "«حساب» قفل است"
+
+
+def adb(*arguments):
+    result = subprocess.run(["adb", *arguments], capture_output=True, encoding="utf-8", timeout=180)
+    if result.returncode != 0:
+        raise RuntimeError(f"adb {' '.join(arguments)}: {result.stdout}{result.stderr}")
+    return result.stdout
+
+
+def shell(command):
+    return adb("shell", command)
+
+
+def screen():
+    """The texts on the screen, each with the middle of its bounds."""
+    for _ in range(10):
+        output = adb("exec-out", "uiautomator", "dump", "/dev/tty")
+        end = output.rfind("</hierarchy>")
+        if end >= 0:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError(f"The screen can't be read: {output}")
+    found = []
+    for node in ElementTree.fromstring(output[output.index("<hierarchy"):end] + "</hierarchy>").iter("node"):
+        left, top, right, bottom = map(int, node.get("bounds")[1:-1].replace("][", ",").split(","))
+        for text in {node.get("text"), node.get("content-desc")} - {"", None}:
+            found.append((text, (left + right) // 2, (top + bottom) // 2))
+    return found
+
+
+def wait_for(*texts, seconds=60):
+    """Waits until one of the texts is on the screen and returns where it is."""
+    deadline = time.monotonic() + seconds
+    while True:
+        visible = screen()
+        for wanted in texts:
+            for text, x, y in visible:
+                if wanted.lower() in text.lower():
+                    return x, y
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"None of {texts} appeared. The screen has {[text for text, _, _ in visible]}")
+        time.sleep(1)
+
+
+def tap(*texts):
+    x, y = wait_for(*texts)
+    shell(f"input tap {x} {y}")
+
+
+def scroll_to(text):
+    for _ in range(5):
+        if any(text in visible for visible, _, _ in screen()):
+            return
+        shell("input swipe 500 1300 500 700 300")
+
+
+def assert_absent(text):
+    if any(text in visible for visible, _, _ in screen()):
+        raise RuntimeError(f"{text} should not be on the screen")
+
+
+def open_app():
+    shell(f"am start -W -n {PACKAGE}/.MainActivity")
+
+
+def go_home():
+    shell("input keyevent KEYCODE_HOME")
+
+
+def enter_pin():
+    time.sleep(3)
+    shell(f"input text {PIN}")
+    shell("input keyevent KEYCODE_ENTER")
+
+
+def inbox_size():
+    """The number of messages, or None on Android 8, where the shell may not count them."""
+    answer = shell("content query --uri content://sms/inbox --projection _id")
+    return answer.count("Row: ") if "Row: " in answer or "No result" in answer else None
+
+
+def send_sms(sender, text):
+    """Tries again if a message gets lost. The modem of a fresh emulator takes a while."""
+    before = inbox_size()
+    if before is None:
+        adb("emu", "sms", "send", sender, text)
+        time.sleep(5)
+        return
+    for _ in range(6):
+        adb("emu", "sms", "send", sender, text)
+        for _ in range(10):
+            time.sleep(1)
+            if inbox_size() > before:
+                return
+    raise RuntimeError(f"The message from {sender} never arrived")
+
+
+def main():
+    previous, following, folder = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+    folder.mkdir(exist_ok=True)
+
+    def picture(name):
+        with open(folder / f"{name}.png", "wb") as file:
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=file, check=True, timeout=60)
+        print(name, flush=True)
+
+    shell("svc power stayon true")
+    adb("install", previous)
+    for permission in ("READ_SMS", "RECEIVE_SMS"):
+        shell(f"pm grant {PACKAGE} android.permission.{permission}")
+    for message in INBOX:
+        send_sms(*message)
+    try:
+        # 0.4.0 counts the transfer and the box as spending and income.
+        open_app()
+        tap("درخواست دسترسی به پیامک‌ها")
+        wait_for("۹٬۸۴۰٬۰۰۰ تومان")
+        picture("1-previous-release")
+
+        adb("install", "-r", following)
+        open_app()
+        wait_for("۳۴۰٬۰۰۰ تومان")
+        wait_for("بین حساب‌های خودم")
+        assert_absent("۹٬۸۴۰٬۰۰۰ تومان")
+        picture("2-after-the-update")
+
+        shell("input swipe 500 1300 500 800 300")
+        tap("۹٬۵۰۰٬۰۰۰ تومان")
+        wait_for("همین مبلغ از بانک سامان", "همین مبلغ به بانک صادرات ایران")
+        picture("3-own-transfer")
+        shell("input keyevent KEYCODE_BACK")
+        tap("گزارش")
+        wait_for("۳ تراکنش بین حساب‌های خودتان در این جمع‌ها نیست")
+        picture("4-report")
+        tap("خانه")
+
+        shell("input swipe 500 800 500 1300 300")
+        tap("تنظیمات")
+        scroll_to("ویجت خرج این ماه")
+        tap("ویجت خرج این ماه")
+        tap("Add automatically", "Add to home screen")
+        time.sleep(2)
+        go_home()
+        wait_for("۳۴۰٬۰۰۰ تومان")
+        picture("5-widget")
+
+        send_sms(SADERAT, NEW_PURCHASE)
+        wait_for("۴۴۰٬۰۰۰ تومان")
+        picture("6-widget-after-a-new-message")
+
+        shell(f"locksettings set-pin {PIN}")
+        open_app()
+        scroll_to("قفل برنامه")
+        tap("قفل برنامه")
+        enter_pin()
+        wait_for("یک دقیقه بعد از بیرون رفتن دوباره قفل می‌شود")
+        go_home()
+        wait_for(LOCKED)
+        assert_absent("۴۴۰٬۰۰۰ تومان")
+        picture("7-widget-while-locked")
+
+        time.sleep(61)
+        open_app()
+        time.sleep(5)
+        # The first press may only close the keyboard.
+        for _ in range(3):
+            if any(LOCKED in visible for visible, _, _ in screen()):
+                break
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(2)
+        wait_for(LOCKED)
+        assert_absent("قفل برنامه")
+        tap("باز کردن")
+        enter_pin()
+        wait_for("یک دقیقه بعد از بیرون رفتن دوباره قفل می‌شود")
+
+        crashes = adb("logcat", "-d", "-b", "crash")
+        if PACKAGE in crashes:
+            raise RuntimeError(crashes)
+    except Exception:
+        picture("failed")
+        (folder / "logcat.txt").write_text(adb("logcat", "-d"), encoding="utf-8")
+        raise
+
+
+if __name__ == "__main__":
+    main()
