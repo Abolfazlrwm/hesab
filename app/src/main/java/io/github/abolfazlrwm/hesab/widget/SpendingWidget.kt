@@ -38,6 +38,15 @@ class SpendingWidget : AppWidgetProvider() {
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+        /** Whether the home screen app can put a widget in place when an app asks for it. */
+        fun canBeAdded(context: Context): Boolean =
+            AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true
+
+        fun add(context: Context) {
+            val widget = ComponentName(context, SpendingWidget::class.java)
+            AppWidgetManager.getInstance(context).requestPinAppWidget(widget, null, null)
+        }
+
         /** Draws the widget again wherever it is on the home screen. */
         fun update(context: Context) {
             val widget = ComponentName(context, SpendingWidget::class.java)

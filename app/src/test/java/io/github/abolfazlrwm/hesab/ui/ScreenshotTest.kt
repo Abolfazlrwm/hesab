@@ -2,6 +2,8 @@ package io.github.abolfazlrwm.hesab.ui
 
 import android.app.Application
 import android.app.KeyguardManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -48,6 +50,7 @@ import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
+import io.github.abolfazlrwm.hesab.widget.SpendingWidget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -277,12 +280,18 @@ class ScreenshotTest {
     @Test
     @Config(application = HesabApp::class)
     fun settings() {
-        val keyguard = ApplicationProvider.getApplicationContext<HesabApp>().getSystemService(KeyguardManager::class.java)
-        shadowOf(keyguard).setIsDeviceSecure(true)
+        val app = ApplicationProvider.getApplicationContext<HesabApp>()
+        val widgets = AppWidgetManager.getInstance(app)
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        shadowOf(widgets).setRequestPinAppWidgetSupported(true)
         var opened = false
         shot("6-settings") { SettingsRoute(onBack = {}, onOpenDemo = { opened = true }, onOpenPrivacy = {}) }
         compose.onNodeWithText("دیدن داده‌های نمونه").performClick()
-        compose.runOnIdle { assertTrue(opened) }
+        compose.onNodeWithText("ویجت خرج این ماه").performClick()
+        compose.runOnIdle {
+            assertTrue(opened)
+            assertEquals(1, widgets.getAppWidgetIds(ComponentName(app, SpendingWidget::class.java)).size)
+        }
     }
 
     @Test

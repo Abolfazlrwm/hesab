@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +67,7 @@ import io.github.abolfazlrwm.hesab.ui.lock.rememberPhoneIsSecure
 import io.github.abolfazlrwm.hesab.ui.rememberSmsAccessRequest
 import io.github.abolfazlrwm.hesab.ui.smsBlockedHelp
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
+import io.github.abolfazlrwm.hesab.widget.SpendingWidget
 import kotlinx.coroutines.launch
 
 private enum class PasswordPurpose { EXPORT, IMPORT }
@@ -78,6 +81,8 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
     val changeLock = rememberOwnerCheck(if (lockEnabled) "خاموش کردن قفل" else "روشن کردن قفل") {
         viewModel.setLockEnabled(!lockEnabled)
     }
+    val context = LocalContext.current
+    val canAddWidget = remember { SpendingWidget.canBeAdded(context) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var passwordFor by remember { mutableStateOf<PasswordPurpose?>(null) }
@@ -153,6 +158,16 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
             }
             SectionTitle("امنیت")
             LockRow(lockEnabled, phoneIsSecure = rememberPhoneIsSecure(), onChange = changeLock)
+            if (canAddWidget) {
+                SectionTitle("صفحهٔ اصلی گوشی")
+                SettingRow(Icons.Outlined.Widgets, "ویجت خرج این ماه", "افزودن به صفحهٔ اصلی") {
+                    SpendingWidget.add(context)
+                    // Android doesn't tell whether the home screen reacted, so say how to do it by hand.
+                    scope.launch {
+                        snackbar.showSnackbar("اگر گوشی چیزی نپرسید، روی صفحهٔ اصلی انگشت را نگه دارید و از ویجت‌ها «حساب» را بردارید.")
+                    }
+                }
+            }
             SectionTitle("درباره")
             SettingRow(
                 Icons.Outlined.PrivacyTip,
