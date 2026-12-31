@@ -221,8 +221,6 @@ private fun BalancesRow(balances: List<AccountBalance>) {
                     text = account.last4?.let(::maskedNumber) ?: " ",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-                    // Android 8 would break the line after the ellipsis.
-                    softWrap = false,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(

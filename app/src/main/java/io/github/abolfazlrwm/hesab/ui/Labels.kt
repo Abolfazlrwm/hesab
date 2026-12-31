@@ -20,8 +20,11 @@ fun channelFa(channel: String): String = when (channel) {
     else -> "نامشخص"
 }
 
-/** Keeps a number or sender ID in its own order inside Persian text. */
-fun leftToRight(text: String): String = "\u2066$text\u2069"
+/**
+ * Keeps a number or sender ID in its own order inside Persian text. With isolates instead of marks,
+ * Android 8 measures a short number narrower than it draws it and breaks it into two lines.
+ */
+fun leftToRight(text: String): String = "\u200E$text\u200E"
 
 fun maskedNumber(last4: String): String = leftToRight("…" + last4.toPersianDigits())
 
