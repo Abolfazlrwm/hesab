@@ -106,9 +106,14 @@ def wait_for_widget(text):
 
 def open_cash_form():
     """Takes the way through the menu of the app icon."""
-    go_home()
-    shell("input swipe 500 1500 500 300 300")
-    time.sleep(2)
+    for _ in range(4):
+        go_home()
+        # A swipe gets lost while the launcher is still moving.
+        time.sleep(2)
+        shell("input swipe 500 1500 500 300 300")
+        time.sleep(2)
+        if any(text == "حساب" for text, _, _ in screen()):
+            break
     x, y = wait_for("حساب")
     shell(f"input swipe {x} {y} {x} {y} 1500")
     tap("خرج نقدی")
