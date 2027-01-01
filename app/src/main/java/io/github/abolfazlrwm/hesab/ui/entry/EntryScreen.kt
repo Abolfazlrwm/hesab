@@ -1,4 +1,4 @@
-package io.github.abolfazlrwm.hesab.ui.cash
+package io.github.abolfazlrwm.hesab.ui.entry
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -62,8 +64,9 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.abolfazlrwm.hesab.data.CashEntry
 import io.github.abolfazlrwm.hesab.data.Category
+import io.github.abolfazlrwm.hesab.data.ManualEntry
+import io.github.abolfazlrwm.hesab.data.PaymentMethod
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
@@ -76,67 +79,74 @@ import io.github.abolfazlrwm.hesab.domain.rialToToman
 import io.github.abolfazlrwm.hesab.domain.toPersianWords
 import io.github.abolfazlrwm.hesab.domain.tomanDigits
 import io.github.abolfazlrwm.hesab.ui.AppSwitch
+import io.github.abolfazlrwm.hesab.ui.EntrySuggestions
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 import io.github.abolfazlrwm.hesab.ui.icon
+import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import java.time.LocalDate
 
 /** The form for a new entry, paid [from] a withdrawal if the user came from there. */
 @Composable
-fun NewCashRoute(repository: TransactionRepository, from: Long?, onDone: () -> Unit) {
+fun NewEntryRoute(repository: TransactionRepository, from: Long?, onDone: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
-    CashForm(viewModel, old = null, from, onDone)
+    EntryForm(viewModel, old = null, from, onDone)
 }
 
 @Composable
-fun EditCashRoute(repository: TransactionRepository, id: Long, onDone: () -> Unit) {
+fun EditEntryRoute(repository: TransactionRepository, id: Long, onDone: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
     val detail by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
-    detail?.let { CashForm(viewModel, old = it.row, from = it.withdrawal?.id, onDone) }
+    detail?.let { EntryForm(viewModel, old = it.row, from = it.withdrawal?.id, onDone) }
 }
 
 @Composable
-private fun CashForm(viewModel: TransactionsViewModel, old: TransactionEntity?, from: Long?, onDone: () -> Unit) {
-    val usual = remember { viewModel.observeUsualCash() }.collectAsStateWithLifecycle(initialValue = null).value ?: return
-    val withdrawals = remember(old) { viewModel.observeWithdrawals(old) }
+private fun EntryForm(viewModel: TransactionsViewModel, old: TransactionEntity?, from: Long?, onDone: () -> Unit) {
+    val suggestions = remember(old) { viewModel.observeSuggestions(old) }
         .collectAsStateWithLifecycle(initialValue = null).value ?: return
-    CashScreen(
+    EntryScreen(
         old = old,
-        usual = usual,
-        withdrawals = withdrawals,
+        suggestions = suggestions,
         from = from,
+        receivesSms = rememberReceivesSms(),
         onBack = onDone,
-        onSave = { viewModel.saveCash(it, old, onSaved = onDone) },
+        onSave = { viewModel.saveManual(it, old, onSaved = onDone) },
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun CashScreen(
+fun EntryScreen(
     old: TransactionEntity?,
-    usual: List<TransactionEntity>,
-    withdrawals: List<Withdrawal>,
+    suggestions: EntrySuggestions,
     from: Long?,
+    receivesSms: Boolean,
     onBack: () -> Unit,
-    onSave: (CashEntry) -> Unit,
+    onSave: (ManualEntry) -> Unit,
     today: LocalDate = LocalDate.now(JalaliCalendar.TEHRAN),
 ) {
     var isIncome by rememberSaveable { mutableStateOf(old?.isIncome == true) }
     var amount by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(amountOf(old)) }
     var category by rememberSaveable { mutableStateOf(old?.categoryEnum ?: Category.OTHER_OUT) }
     var day by rememberSaveable { mutableStateOf(old?.date?.toLocalDate() ?: today) }
+    var method by rememberSaveable { mutableStateOf(old?.paymentMethod ?: suggestions.method) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
     var isWithdrawn by rememberSaveable { mutableStateOf(old == null || old.paidFrom != null) }
     var saving by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val rial = (amount.text.toLongOrNull() ?: 0) * 10
-    val withdrawal = if (isIncome) null else withdrawals.find { it.row.id == from } ?: withdrawals.lastBefore(day)
+    val withdrawals = if (!isIncome && method == PaymentMethod.CASH) suggestions.withdrawals else emptyList()
+    val withdrawal = withdrawals.find { it.row.id == from } ?: withdrawals.lastBefore(day)
 
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
-                title = { Text(if (isIncome) "دریافت نقدی" else "خرج نقدی", fontWeight = FontWeight.Bold) },
+                title = {
+                    val action = if (old == null) "ثبت" else "ویرایش"
+                    val subject = if (isIncome) "دریافت" else "خرج"
+                    Text("$action $subject", fontWeight = FontWeight.Bold)
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "بازگشت") }
                 },
@@ -146,7 +156,8 @@ fun CashScreen(
             Button(
                 onClick = {
                     saving = true
-                    onSave(CashEntry(rial, isIncome, category, day, note.trim(), withdrawal?.row.takeIf { isWithdrawn }))
+                    val source = withdrawal?.row.takeIf { isWithdrawn }
+                    onSave(ManualEntry(rial, isIncome, category, day, note.trim(), source, method))
                 },
                 modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),
                 enabled = rial > 0 && !saving,
@@ -159,11 +170,12 @@ fun CashScreen(
                 category = if (it) Category.OTHER_IN else Category.OTHER_OUT
             }
             AmountField(amount, focused = old == null) { amount = it }
-            if (old == null && usual.isNotEmpty()) {
-                UsualCash(usual) {
+            if (old == null && suggestions.usual.isNotEmpty()) {
+                UsualEntries(suggestions.usual) {
                     isIncome = it.isIncome
                     amount = amountOf(it)
                     category = it.categoryEnum
+                    method = it.paymentMethod ?: method
                     note = it.note
                     keyboard?.hide()
                 }
@@ -172,7 +184,20 @@ fun CashScreen(
             CategoryChips(isIncome, category) { category = it }
             SectionTitle("روز")
             DayChips(day, today) { day = it }
+            // With a large font the chips move below the title.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SectionTitle(if (isIncome) "روش دریافت" else "روش پرداخت", Modifier.align(Alignment.CenterVertically))
+                MethodChips(method) { method = it }
+            }
             if (withdrawal != null) WithdrawalSwitch(withdrawal, isWithdrawn) { isWithdrawn = it }
+            if (receivesSms && method == PaymentMethod.CARD) {
+                Text(
+                    "هرچه پیامک بانک دارد خودکار ثبت می‌شود. اینجا فقط موردهای بدون پیامک را بنویسید.",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -252,7 +277,7 @@ private fun amountOf(row: TransactionEntity?) = amountOf(row?.amount?.rialToToma
 
 /** Fills in the form with an entry the user makes often. Only the day stays. */
 @Composable
-private fun UsualCash(rows: List<TransactionEntity>, onPick: (TransactionEntity) -> Unit) {
+private fun UsualEntries(rows: List<TransactionEntity>, onPick: (TransactionEntity) -> Unit) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -286,7 +311,7 @@ private object GroupedDigits : VisualTransformation {
 @Composable
 private fun CategoryChips(isIncome: Boolean, selected: Category, onSelect: (Category) -> Unit) {
     FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (category in Category.forCash(isIncome)) {
+        for (category in Category.forManual(isIncome)) {
             FilterChip(
                 selected = category == selected,
                 onClick = { onSelect(category) },
@@ -322,6 +347,24 @@ private fun DayChips(day: LocalDate, today: LocalDate, onPick: (LocalDate) -> Un
             },
             onDismiss = { picking = false },
         )
+    }
+}
+
+@Composable
+private fun MethodChips(selected: PaymentMethod, onSelect: (PaymentMethod) -> Unit) {
+    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (method in PaymentMethod.entries) {
+            val icon = when (method) {
+                PaymentMethod.CASH -> Icons.Outlined.Payments
+                PaymentMethod.CARD -> Icons.Outlined.CreditCard
+            }
+            FilterChip(
+                selected = method == selected,
+                onClick = { onSelect(method) },
+                label = { Text(method.fa) },
+                leadingIcon = { ChipIcon(icon) },
+            )
+        }
     }
 }
 

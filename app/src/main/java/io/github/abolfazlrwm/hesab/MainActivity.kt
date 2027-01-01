@@ -37,8 +37,8 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
-import io.github.abolfazlrwm.hesab.ui.cash.EditCashRoute
-import io.github.abolfazlrwm.hesab.ui.cash.NewCashRoute
+import io.github.abolfazlrwm.hesab.ui.entry.EditEntryRoute
+import io.github.abolfazlrwm.hesab.ui.entry.NewEntryRoute
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
 import io.github.abolfazlrwm.hesab.ui.lock.LockRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
             // A secure window also stays out of the recent apps preview.
             container.settings.isLockEnabled.collect { window.setFlags(if (it) FLAG_SECURE else 0, FLAG_SECURE) }
         }
-        ShortcutManagerCompat.setDynamicShortcuts(this, listOf(cashShortcut(this)))
+        ShortcutManagerCompat.setDynamicShortcuts(this, listOf(entryShortcut(this)))
         setContent {
             HesabTheme {
                 HesabRoot(container) { startActivity(Intent(this, DemoActivity::class.java)) }
@@ -123,7 +123,7 @@ internal fun LedgerNavigation(
     val showBar = Tab.entries.any { it.route == currentRoute }
     val openSettings: () -> Unit = { nav.navigate("settings") }
     val openBudgets: () -> Unit = { nav.navigate("budgets") }
-    val addCash: () -> Unit = { nav.navigate("cash") { launchSingleTop = true } }
+    val addEntry: () -> Unit = { nav.navigate("entry") { launchSingleTop = true } }
     Scaffold(
         bottomBar = {
             if (showBar) {
@@ -154,11 +154,11 @@ internal fun LedgerNavigation(
                     onOpenSettings = if (settings == null) null else openSettings,
                     onSeeAll = { nav.switchTab(Tab.TRANSACTIONS.route) },
                     onOpenBudgets = openBudgets,
-                    onAddCash = addCash,
+                    onAddEntry = addEntry,
                 )
             }
             composable(Tab.TRANSACTIONS.route) {
-                TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") }, onAddCash = addCash)
+                TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") }, onAddEntry = addEntry)
             }
             composable(Tab.REPORTS.route) { ReportsRoute(repository, onOpenBudgets = openBudgets) }
             composable("budgets") { BudgetsRoute(repository, onBack = { nav.popBackStack() }) }
@@ -167,17 +167,17 @@ internal fun LedgerNavigation(
                 composable("privacy") { PrivacyScreen(onBack = { nav.popBackStack() }) }
             }
             composable(
-                route = "cash?from={from}",
+                route = "entry?from={from}",
                 arguments = listOf(navArgument("from") { nullable = true }),
-                deepLinks = listOf(navDeepLink { uriPattern = CASH_LINK }),
+                deepLinks = listOf(navDeepLink { uriPattern = ENTRY_LINK }),
             ) { entry ->
                 val from = entry.arguments?.getString("from")?.toLong()
-                NewCashRoute(repository, from, onDone = { nav.leave("cash?from={from}") })
+                NewEntryRoute(repository, from, onDone = { nav.leave("entry?from={from}") })
             }
             val idArgument = listOf(navArgument("id") { type = NavType.LongType })
-            composable("cash/{id}", idArgument) { entry ->
+            composable("entry/{id}", idArgument) { entry ->
                 val id = requireNotNull(entry.arguments).getLong("id")
-                EditCashRoute(repository, id, onDone = { nav.leave("cash/{id}") })
+                EditEntryRoute(repository, id, onDone = { nav.leave("entry/{id}") })
             }
             composable("transaction/{id}", idArgument) { entry ->
                 val id = requireNotNull(entry.arguments).getLong("id")
@@ -185,8 +185,8 @@ internal fun LedgerNavigation(
                     repository = repository,
                     id = id,
                     onBack = { nav.leave("transaction/{id}") },
-                    onEditCash = { nav.navigate("cash/$id") { launchSingleTop = true } },
-                    onAddCash = { nav.navigate("cash?from=$id") { launchSingleTop = true } },
+                    onEdit = { nav.navigate("entry/$id") { launchSingleTop = true } },
+                    onAddEntry = { nav.navigate("entry?from=$id") { launchSingleTop = true } },
                     onOpenTransaction = { nav.navigate("transaction/$it") },
                 )
             }

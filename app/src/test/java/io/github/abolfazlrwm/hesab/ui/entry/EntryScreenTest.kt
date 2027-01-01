@@ -1,4 +1,4 @@
-package io.github.abolfazlrwm.hesab.ui.cash
+package io.github.abolfazlrwm.hesab.ui.entry
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -23,15 +24,17 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.abolfazlrwm.hesab.LedgerNavigation
-import io.github.abolfazlrwm.hesab.data.CashEntry
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
+import io.github.abolfazlrwm.hesab.data.ManualEntry
+import io.github.abolfazlrwm.hesab.data.PaymentMethod
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
+import io.github.abolfazlrwm.hesab.ui.EntrySuggestions
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import kotlinx.coroutines.runBlocking
@@ -49,7 +52,7 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [34], qualifiers = RobolectricDeviceQualifiers.Pixel7)
-class CashScreenTest {
+class EntryScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -57,7 +60,7 @@ class CashScreenTest {
 
     // 10 Dey 1405, a Thursday.
     private val today = LocalDate.of(2026, 12, 31)
-    private val saved = mutableListOf<CashEntry>()
+    private val saved = mutableListOf<ManualEntry>()
     private var keyboardIsOpen = true
     private val keyboard = object : SoftwareKeyboardController {
         override fun show() {
@@ -77,11 +80,14 @@ class CashScreenTest {
             ),
         ),
     )
-    private val withdrawals = listOf(Withdrawal(withdrawal, left = 3_200_000))
-    private val usual = listOf(
-        CashEntry(300_000, isIncome = false, Category.TRANSPORT, today.minusDays(1), "تاکسی"),
-        CashEntry(1_200_000, isIncome = false, Category.FOOD, today.minusDays(3)),
-    ).map { it.toRow() }
+    private val suggestions = EntrySuggestions(
+        usual = listOf(
+            ManualEntry(300_000, isIncome = false, Category.TRANSPORT, today.minusDays(1), "تاکسی"),
+            ManualEntry(1_200_000, isIncome = false, Category.FOOD, today.minusDays(3), paymentMethod = PaymentMethod.CARD),
+        ).map { it.toRow() },
+        withdrawals = listOf(Withdrawal(withdrawal, left = 3_200_000)),
+        method = PaymentMethod.CASH,
+    )
 
     @After
     fun closeDatabase() = database.close()
@@ -89,7 +95,15 @@ class CashScreenTest {
     private fun open(darkTheme: Boolean) = compose.setContent {
         HesabTheme(darkTheme) {
             CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
-                CashScreen(old = null, usual, withdrawals, from = null, onBack = {}, onSave = { saved += it }, today = today)
+                EntryScreen(
+                    old = null,
+                    suggestions = suggestions,
+                    from = null,
+                    receivesSms = true,
+                    onBack = {},
+                    onSave = { saved += it },
+                    today = today,
+                )
             }
         }
     }
@@ -112,7 +126,7 @@ class CashScreenTest {
         compose.onNodeWithText("ثبت").performClick()
         compose.onNodeWithText("ثبت").assertIsNotEnabled()
         compose.runOnIdle {
-            val bread = CashEntry(1_800_000, isIncome = false, Category.FOOD, today, "نان و میوه", withdrawal)
+            val bread = ManualEntry(1_800_000, isIncome = false, Category.FOOD, today, "نان و میوه", withdrawal)
             assertEquals(listOf(bread), saved)
         }
     }
@@ -127,7 +141,7 @@ class CashScreenTest {
         compose.onNodeWithText("دیروز").performClick()
         compose.onNodeWithText("ثبت").performClick()
         compose.runOnIdle {
-            assertEquals(listOf(CashEntry(500_000, isIncome = true, Category.OTHER_IN, today.minusDays(1))), saved)
+            assertEquals(listOf(ManualEntry(500_000, isIncome = true, Category.OTHER_IN, today.minusDays(1))), saved)
         }
     }
 
@@ -150,12 +164,13 @@ class CashScreenTest {
     @Test
     fun anEarlierEntryIsRepeatedToday() {
         open(darkTheme = false)
-        compose.onNodeWithText("خوراک و رستوران · ۱۲۰٬۰۰۰ تومان").assertIsDisplayed()
-        compose.onNodeWithText("تاکسی · ۳۰٬۰۰۰ تومان").performClick()
+        compose.onNodeWithText("خوراک و رستوران · ۱۲۰٬۰۰۰ تومان").performScrollTo().performClick()
+        compose.onNodeWithText("کارت").assertIsSelected()
+        compose.onNodeWithText("تاکسی · ۳۰٬۰۰۰ تومان").performScrollTo().performClick()
         compose.onNodeWithText("سی هزار تومان").assertIsDisplayed()
         compose.onNodeWithText("ثبت").performClick()
         compose.runOnIdle {
-            assertEquals(CashEntry(300_000, isIncome = false, Category.TRANSPORT, today, "تاکسی", withdrawal), saved.single())
+            assertEquals(ManualEntry(300_000, isIncome = false, Category.TRANSPORT, today, "تاکسی", withdrawal), saved.single())
         }
     }
 
@@ -167,6 +182,21 @@ class CashScreenTest {
         compose.onNodeWithText("از پول خودپرداز").assertIsOn().performClick()
         compose.onNodeWithText("ثبت").performClick()
         compose.runOnIdle { assertNull(saved.single().withdrawal) }
+    }
+
+    @Test
+    fun aCardPaymentIsNeverTakenFromAWithdrawal() {
+        open(darkTheme = false)
+        compose.onNodeWithText("مبلغ").performTextInput("50000")
+        compose.onNodeWithText("از پول خودپرداز").assertExists()
+        compose.onNodeWithText("کارت").performScrollTo().performClick()
+        compose.onNodeWithText("از پول خودپرداز").assertDoesNotExist()
+        compose.onNodeWithText("هرچه پیامک بانک دارد خودکار ثبت می‌شود", substring = true).assertExists()
+        compose.onNodeWithText("ثبت").performClick()
+        compose.runOnIdle {
+            val payment = ManualEntry(500_000, isIncome = false, Category.OTHER_OUT, today, paymentMethod = PaymentMethod.CARD)
+            assertEquals(payment, saved.single())
+        }
     }
 
     @Test
@@ -190,7 +220,7 @@ class CashScreenTest {
 
     @Test
     fun theRestOfAWithdrawalStillCounts() {
-        val bread = CashEntry(1_800_000, isIncome = false, Category.FOOD, today, withdrawal = withdrawal).toRow()
+        val bread = ManualEntry(1_800_000, isIncome = false, Category.FOOD, today, withdrawal = withdrawal).toRow()
         val detail = TransactionDetail(withdrawal, paidWithIt = listOf(bread))
         compose.setContent {
             HesabTheme(darkTheme = true) {
@@ -210,15 +240,15 @@ class CashScreenTest {
         compose.onNodeWithText("مبلغ").performTextInput("180000")
         compose.onNodeWithText("ثبت").performClick()
 
-        waitForText("نقدی · ", substring = true)
+        waitForText("کارت · ", substring = true)
         compose.onNodeWithText("سایر هزینه‌ها").performClick()
-        waitForText("نقدی")
+        waitForText("نوع")
         compose.onNodeWithContentDescription("ویرایش").performClick()
         waitForText("ذخیره")
         compose.onNodeWithText("حمل‌ونقل").performClick()
         compose.onNodeWithText("ذخیره").performClick()
 
-        waitForText("نقدی")
+        waitForText("نوع")
         compose.onNodeWithText("حمل‌ونقل").assertIsDisplayed()
         compose.onNodeWithContentDescription("حذف").performClick()
         compose.onNodeWithText("حذف").performClick()

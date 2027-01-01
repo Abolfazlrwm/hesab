@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = HesabApp::class, sdk = [34])
-class CashShortcutTest {
+class EntryShortcutTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 

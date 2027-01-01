@@ -32,7 +32,7 @@ import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.ADD_BUTTON_SPACE
-import io.github.abolfazlrwm.hesab.ui.AddCashButton
+import io.github.abolfazlrwm.hesab.ui.AddEntryButton
 import io.github.abolfazlrwm.hesab.ui.DirectionFilter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
@@ -40,10 +40,10 @@ import io.github.abolfazlrwm.hesab.ui.TransactionsState
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 
 @Composable
-fun TransactionsRoute(repository: TransactionRepository, onOpenTransaction: (Long) -> Unit, onAddCash: () -> Unit) {
+fun TransactionsRoute(repository: TransactionRepository, onOpenTransaction: (Long) -> Unit, onAddEntry: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TransactionsScreen(state, viewModel::setQuery, viewModel::setFilter, onOpenTransaction, onAddCash)
+    TransactionsScreen(state, viewModel::setQuery, viewModel::setFilter, onOpenTransaction, onAddEntry)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,12 +53,12 @@ fun TransactionsScreen(
     onQuery: (String) -> Unit,
     onFilter: (DirectionFilter) -> Unit,
     onOpenTransaction: (Long) -> Unit,
-    onAddCash: () -> Unit,
+    onAddEntry: () -> Unit,
 ) {
     val list = rememberLazyListState()
     Scaffold(
         topBar = { TopAppBar(title = { Text("تراکنش‌ها", fontWeight = FontWeight.Bold) }) },
-        floatingActionButton = { AddCashButton(list, onAddCash) },
+        floatingActionButton = { AddEntryButton(list, onAddEntry) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),

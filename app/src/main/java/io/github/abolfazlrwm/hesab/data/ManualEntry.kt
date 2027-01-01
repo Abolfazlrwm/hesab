@@ -7,8 +7,14 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
-/** Cash the user spent or received. The amount is in rials. */
-data class CashEntry(
+/** How the user paid or received the money of an entry without a bank message. */
+enum class PaymentMethod(val channel: String, val fa: String) {
+    CASH(CASH_CHANNEL, "نقدی"),
+    CARD(CARD_CHANNEL, "کارت"),
+}
+
+/** An entry the user types in. The amount is in rials. */
+data class ManualEntry(
     val amount: Long,
     val isIncome: Boolean,
     val category: Category,
@@ -16,6 +22,7 @@ data class CashEntry(
     val note: String = "",
     /** The withdrawal the money came from. */
     val withdrawal: TransactionEntity? = null,
+    val paymentMethod: PaymentMethod = PaymentMethod.CASH,
 ) {
     /** The ledger row for this entry. It takes the place of [old] when that one is being edited. */
     fun toRow(old: TransactionEntity? = null): TransactionEntity {
@@ -37,7 +44,7 @@ data class CashEntry(
             amount = amount,
             balance = null,
             fee = null,
-            channel = CASH_CHANNEL,
+            channel = paymentMethod.channel,
             accountKey = null,
             accountLast4 = null,
             counterpartyLast4 = null,

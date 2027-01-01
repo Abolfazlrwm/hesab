@@ -62,9 +62,11 @@ def wait_for(*texts, seconds=60):
     while True:
         visible = screen()
         for wanted in texts:
-            for text, x, y in visible:
-                if wanted.lower() in text.lower():
-                    return x, y
+            matches = [found for found in visible if wanted.lower() in found[0].lower()]
+            if matches:
+                # A label can also be a part of other texts, like «ثبت» in the title «ثبت خرج».
+                _, x, y = min(matches, key=lambda found: len(found[0]))
+                return x, y
         if time.monotonic() > deadline:
             raise RuntimeError(f"None of {texts} appeared. The screen has {[text for text, _, _ in visible]}")
         time.sleep(1)
@@ -116,7 +118,7 @@ def open_cash_form():
             break
     x, y = wait_for("حساب")
     shell(f"input swipe {x} {y} {x} {y} 1500")
-    tap("خرج نقدی")
+    tap("ثبت خرج")
 
 
 def enter_pin():

@@ -47,7 +47,7 @@ import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.ui.ADD_BUTTON_SPACE
-import io.github.abolfazlrwm.hesab.ui.AddCashButton
+import io.github.abolfazlrwm.hesab.ui.AddEntryButton
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.BudgetMeter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
@@ -67,12 +67,12 @@ fun HomeRoute(
     onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
     onOpenBudgets: () -> Unit,
-    onAddCash: () -> Unit,
+    onAddEntry: () -> Unit,
 ) {
     val viewModel = viewModel { HomeViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val receivesSms = rememberReceivesSms()
-    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, onOpenBudgets, onAddCash, smsOff = !receivesSms)
+    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, onOpenBudgets, onAddEntry, smsOff = !receivesSms)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,7 +83,7 @@ fun HomeScreen(
     onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
     onOpenBudgets: () -> Unit,
-    onAddCash: () -> Unit,
+    onAddEntry: () -> Unit,
     smsOff: Boolean = false,
 ) {
     val list = rememberLazyListState()
@@ -99,7 +99,7 @@ fun HomeScreen(
             )
         },
         // An empty ledger has a larger button for it.
-        floatingActionButton = { if (state.recent.isNotEmpty()) AddCashButton(list, onAddCash) },
+        floatingActionButton = { if (state.recent.isNotEmpty()) AddEntryButton(list, onAddEntry) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -127,7 +127,7 @@ fun HomeScreen(
             }
             item { SectionHeader("آخرین تراکنش‌ها", "همه", onSeeAll.takeIf { state.recent.isNotEmpty() }) }
             if (state.loaded && state.recent.isEmpty()) {
-                item { FirstSteps(smsOff, onAddCash, onOpenSettings) }
+                item { FirstSteps(smsOff, onAddEntry, onOpenSettings) }
             }
             items(state.recent, key = { it.id }) { row -> TransactionRow(row) { onOpenTransaction(row.id) } }
         }
@@ -143,7 +143,7 @@ private fun SectionHeader(title: String, action: String, onAction: (() -> Unit)?
 }
 
 @Composable
-private fun FirstSteps(smsOff: Boolean, onAddCash: () -> Unit, onOpenSettings: (() -> Unit)?) {
+private fun FirstSteps(smsOff: Boolean, onAddEntry: () -> Unit, onOpenSettings: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         EmptyState(
             icon = Icons.Outlined.AccountBalanceWallet,
@@ -154,7 +154,7 @@ private fun FirstSteps(smsOff: Boolean, onAddCash: () -> Unit, onOpenSettings: (
                 "با رسیدن پیامک بانک، تراکنش خودکار ثبت می‌شود. پیامک‌های قبلی و پشتیبان را از تنظیمات وارد کنید."
             },
         )
-        Button(onClick = onAddCash, modifier = Modifier.heightIn(min = 48.dp)) { Text("ثبت اولین خرج") }
+        Button(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) { Text("ثبت اولین خرج") }
         if (onOpenSettings != null) {
             TextButton(onClick = onOpenSettings) { Text(if (smsOff) "روشن کردن ثبت خودکار" else "رفتن به تنظیمات") }
         }

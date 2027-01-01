@@ -250,7 +250,7 @@ class ScreenshotTest {
                 onOpenSettings = { opened = true },
                 onSeeAll = {},
                 onOpenBudgets = {},
-                onAddCash = {},
+                onAddEntry = {},
                 smsOff = true,
             )
         }
@@ -280,9 +280,9 @@ class ScreenshotTest {
                     onCategory = { _, category, forAll -> picked += category to forAll },
                     onForgetCategory = {},
                     onNote = {},
-                    onEditCash = {},
-                    onDeleteCash = {},
-                    onAddCash = {},
+                    onEdit = {},
+                    onDelete = {},
+                    onAddEntry = {},
                     onOpenTransaction = {},
                 )
             }
@@ -309,9 +309,9 @@ class ScreenshotTest {
                 onCategory = { _, _, _ -> },
                 onForgetCategory = { forgotten++ },
                 onNote = {},
-                onEditCash = {},
-                onDeleteCash = {},
-                onAddCash = {},
+                onEdit = {},
+                onDelete = {},
+                onAddEntry = {},
                 onOpenTransaction = {},
             )
         }
@@ -429,7 +429,7 @@ class ScreenshotTest {
         shot("9-demo") {
             DemoFrame(onExit = { exited = true }) {
                 val home = HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true)
-                HomeScreen(home, {}, onOpenSettings = null, onSeeAll = {}, onOpenBudgets = {}, onAddCash = {})
+                HomeScreen(home, {}, onOpenSettings = null, onSeeAll = {}, onOpenBudgets = {}, onAddEntry = {})
             }
         }
         compose.onNodeWithText("خروج از نمونه").performClick()
