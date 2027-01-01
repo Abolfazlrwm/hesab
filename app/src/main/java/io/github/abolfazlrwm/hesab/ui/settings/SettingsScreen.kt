@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Restore
@@ -54,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.BuildConfig
 import io.github.abolfazlrwm.hesab.R
+import io.github.abolfazlrwm.hesab.data.ParserPreview
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
@@ -139,6 +141,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
                 "همهٔ پیامک‌های صندوق ورودی بررسی می‌شوند",
                 onClick = smsAccess.ask,
             )
+            ParserPreviewSetting(enabled = !state.busy, load = viewModel::previewParserChanges)
             SettingRow(Icons.Outlined.Backup, "تهیه‌ی پشتیبان رمزدار", "AES-256، فقط با رمز شما باز می‌شود") {
                 passwordFor = PasswordPurpose.EXPORT
             }
@@ -239,6 +242,18 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
             dismissButton = { TextButton(onClick = { smsBlocked = false }) { Text("انصراف") } },
         )
     }
+}
+
+@Composable
+internal fun ParserPreviewSetting(enabled: Boolean, load: suspend () -> ParserPreview) {
+    var open by remember { mutableStateOf(false) }
+    SettingRow(
+        Icons.Outlined.History,
+        "مقایسهٔ پیامک‌های ذخیره‌شده",
+        "روی همین گوشی، بدون خواندن صندوق ورودی یا تغییر تراکنش‌ها",
+        enabled = enabled,
+    ) { open = true }
+    if (open) ParserPreviewDialog(load, onDismiss = { open = false })
 }
 
 @Composable
