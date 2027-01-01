@@ -1,5 +1,6 @@
 package io.github.abolfazlrwm.hesab.ui.cash
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -95,16 +96,24 @@ fun EditCashRoute(repository: TransactionRepository, id: Long, onDone: () -> Uni
 
 @Composable
 private fun CashForm(viewModel: TransactionsViewModel, old: TransactionEntity?, from: Long?, onDone: () -> Unit) {
-    val withdrawals by remember(old) { viewModel.observeWithdrawals(old) }.collectAsStateWithLifecycle(initialValue = null)
-    withdrawals?.let {
-        CashScreen(old, it, from, onBack = onDone, onSave = { entry -> viewModel.saveCash(entry, old, onSaved = onDone) })
-    }
+    val usual = remember { viewModel.observeUsualCash() }.collectAsStateWithLifecycle(initialValue = null).value ?: return
+    val withdrawals = remember(old) { viewModel.observeWithdrawals(old) }
+        .collectAsStateWithLifecycle(initialValue = null).value ?: return
+    CashScreen(
+        old = old,
+        usual = usual,
+        withdrawals = withdrawals,
+        from = from,
+        onBack = onDone,
+        onSave = { viewModel.saveCash(it, old, onSaved = onDone) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CashScreen(
     old: TransactionEntity?,
+    usual: List<TransactionEntity>,
     withdrawals: List<Withdrawal>,
     from: Long?,
     onBack: () -> Unit,
@@ -112,9 +121,7 @@ fun CashScreen(
     today: LocalDate = LocalDate.now(JalaliCalendar.TEHRAN),
 ) {
     var isIncome by rememberSaveable { mutableStateOf(old?.isIncome == true) }
-    var amount by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(amountOf(old?.amount?.rialToToman()?.toString().orEmpty()))
-    }
+    var amount by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(amountOf(old)) }
     var category by rememberSaveable { mutableStateOf(old?.categoryEnum ?: Category.OTHER_OUT) }
     var day by rememberSaveable { mutableStateOf(old?.date?.toLocalDate() ?: today) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
@@ -150,6 +157,14 @@ fun CashScreen(
                 category = if (it) Category.OTHER_IN else Category.OTHER_OUT
             }
             AmountField(amount, focused = old == null) { amount = it }
+            if (old == null && usual.isNotEmpty()) {
+                UsualCash(usual) {
+                    isIncome = it.isIncome
+                    amount = amountOf(it)
+                    category = it.categoryEnum
+                    note = it.note
+                }
+            }
             SectionTitle("دسته")
             CategoryChips(isIncome, category) { category = it }
             SectionTitle("روز")
@@ -223,6 +238,27 @@ private fun AmountField(amount: TextFieldValue, focused: Boolean, onChange: (Tex
 }
 
 private fun amountOf(digits: String) = TextFieldValue(digits, TextRange(digits.length))
+
+private fun amountOf(row: TransactionEntity?) = amountOf(row?.amount?.rialToToman()?.toString().orEmpty())
+
+/** Fills in the form with an entry the user makes often. Only the day stays. */
+@Composable
+private fun UsualCash(rows: List<TransactionEntity>, onPick: (TransactionEntity) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("دوباره:", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        for (row in rows) {
+            SuggestionChip(
+                onClick = { onPick(row) },
+                label = { Text("${row.note.ifEmpty { row.categoryEnum.fa }} · ${formatToman(row.amount ?: 0)}") },
+                icon = { ChipIcon(row.categoryEnum.icon) },
+            )
+        }
+    }
+}
 
 /** Shows "180000" as «۱۸۰٬۰۰۰». */
 private object GroupedDigits : VisualTransformation {

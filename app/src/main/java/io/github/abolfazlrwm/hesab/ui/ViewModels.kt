@@ -102,6 +102,8 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
 
     fun observeWithdrawals(edited: TransactionEntity?): Flow<List<Withdrawal>> = repository.observeWithdrawals(edited)
 
+    fun observeUsualCash(): Flow<List<TransactionEntity>> = repository.observeUsualCash()
+
     // Leaving the screen cancels this scope, so the callers wait until the ledger has changed.
     fun saveCash(entry: CashEntry, old: TransactionEntity?, onSaved: () -> Unit) {
         viewModelScope.launch {
