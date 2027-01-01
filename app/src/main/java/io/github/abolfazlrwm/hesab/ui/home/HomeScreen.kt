@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -55,6 +56,8 @@ import io.github.abolfazlrwm.hesab.ui.HomeState
 import io.github.abolfazlrwm.hesab.ui.HomeViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
+import io.github.abolfazlrwm.hesab.ui.TrendIcon
+import io.github.abolfazlrwm.hesab.ui.comparisonFa
 import io.github.abolfazlrwm.hesab.ui.maskedNumber
 import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
@@ -197,6 +200,12 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 color = ExpenseRed,
             )
+            state.comparison?.let {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TrendIcon(it, Modifier.size(20.dp))
+                    Text(comparisonFa(it), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Stat("واریزی", formatTomanShort(summary.income), IncomeGreen)

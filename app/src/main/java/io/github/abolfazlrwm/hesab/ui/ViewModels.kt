@@ -51,13 +51,15 @@ data class HomeState(
     val recent: List<TransactionEntity> = emptyList(),
     val budgets: List<BudgetProgress> = emptyList(),
     val hasMessages: Boolean = false,
+    val comparison: Comparison? = null,
     val loaded: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(repository: TransactionRepository, clock: () -> Instant = Instant::now) : ViewModel() {
-    val state: StateFlow<HomeState> = JalaliCalendar.observeCurrentMonth(clock)
-        .flatMapLatest { month ->
+    val state: StateFlow<HomeState> = JalaliCalendar.observeToday(clock)
+        .flatMapLatest { today ->
+            val month = today.toMonth()
             combine(
                 repository.observeSummary(month),
                 repository.observeBalances(),
@@ -66,6 +68,8 @@ class HomeViewModel(repository: TransactionRepository, clock: () -> Instant = In
                 repository.observeHasMessages(),
             ) { summary, balances, recent, budgets, hasMessages ->
                 HomeState(month, summary, balances, recent, budgetProgress(summary, budgets), hasMessages, loaded = true)
+            }.combine(repository.observeTotals(listOf(month.previous(), month))) { state, totals ->
+                state.copy(comparison = compare(totals, month, today))
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), HomeState(JalaliCalendar.currentMonth(clock())))
