@@ -4,12 +4,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+<div dir="rtl" lang="fa">
+
+[دریافت حساب برای اندروید ۸ و بالاتر](https://github.com/Abolfazlrwm/hesab/releases/download/v0.6.0/hesab-v0.6.0.apk) · [حریم خصوصی](https://github.com/Abolfazlrwm/hesab/blob/v0.6.0/PRIVACY.md)
+
+- خرج و دریافت نقدی را با دکمهٔ «خرج نقدی» در خانه یا تراکنش‌ها ثبت کنید. «۱۸۰» را بنویسید و «هزار» را بزنید. مبلغ به حروف هم نشان داده می‌شود.
+- برای روزهای قبل، روز را از تقویم شمسی انتخاب کنید. تراکنش نقدی را بعداً می‌توانید ویرایش یا حذف کنید.
+- پولی که از خودپرداز گرفته‌اید دو بار خرج حساب نمی‌شود. خرج نقدی از همان برداشت کم می‌شود و جزئیات برداشت نشان می‌دهد پولش کجا رفته است.
+- خرج‌های پرتکرار، مثلاً تاکسی هر روز، دفعهٔ بعد با یک لمس پر می‌شوند.
+- انگشت را روی آیکون برنامه نگه دارید و «خرج نقدی» را بزنید تا مستقیم به فرم بروید.
+
+پیش از ارتقا از تنظیمات پشتیبان بگیرید. تراکنش نقدی پیامک ندارد و اگر حذف شود فقط از پشتیبان برمی‌گردد. اگر گوشی با پیام «App blocked to protect your device» جلوی نصب را گرفت، دلیل و راه نصب را در [راهنما](https://github.com/Abolfazlrwm/hesab/tree/v0.6.0#فارسی) ببینید.
+
+</div>
+
 ### Added
 - Cash entries. Add what you pay or receive in cash with the button on Home and Transactions. Type «۱۸۰», tap «هزار» and check the amount in words, then pick a category and a day from a Persian calendar. You can edit and delete these entries later, and encrypted backups include them. Hold down the app icon to get to the form faster. Entries you make often are offered again and fill in the form with one tap.
 - Cash from an ATM isn't counted twice. A cash entry is taken off the last withdrawal unless you switch that off, and the details of a withdrawal list what it was spent on. Only the rest still counts as «برداشت نقدی», in the month of the withdrawal.
 
 ### Fixed
 - The arrows next to the month in Reports point the way they go.
+
+Back up your ledger in Settings before upgrading. If your phone blocks the installation, [the README](https://github.com/Abolfazlrwm/hesab/tree/v0.6.0#english) explains why and what you can do.
 
 ## [0.5.0] - 2026-12-31
 
@@ -138,7 +156,8 @@ Back up your ledger in Settings before upgrading. Existing duplicates and sample
 - No `INTERNET` / `ACCESS_NETWORK_STATE` permission — enforced in the manifest and verified on every CI build.
 - Android cloud backup and device-to-device transfer disabled for app data.
 
-[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.3.0

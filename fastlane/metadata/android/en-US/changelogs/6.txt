@@ -1,0 +1,4 @@
+• Cash you spend or receive, with the amount in words and a Persian calendar
+• Cash from an ATM isn't counted twice
+• Entries you make often fill in with one tap
+• A shortcut to the cash form on the app icon
