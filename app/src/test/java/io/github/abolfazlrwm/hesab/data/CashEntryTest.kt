@@ -84,6 +84,16 @@ class CashEntryTest {
     }
 
     @Test
+    fun whatIsBoughtMostOftenIsOfferedFirst() = runTest {
+        val taxi = CashEntry(300_000, isIncome = false, Category.TRANSPORT, day, "تاکسی")
+        for (daysAgo in 5L..6L) repository.saveCash(taxi.copy(day = day.minusDays(daysAgo)))
+        for (amount in 1L..3L) repository.saveCash(bread.copy(amount = amount * 1_000_000, day = day.minusDays(amount)))
+        val usual = repository.observeUsualCash().first()
+        assertEquals(listOf(300_000L, 1_000_000L, 2_000_000L), usual.map { it.amount })
+        assertEquals(day.minusDays(5), usual.first().date.toLocalDate())
+    }
+
+    @Test
     fun cashIsNeverTheOtherHalfOfATransfer() = runTest {
         repository.saveCash(CashEntry(95_000_000, isIncome = true, Category.OTHER_IN, LocalDate.now(JalaliCalendar.TEHRAN)))
         val body = "بانك سامان\nبرداشت مبلغ 95,000,000 انتقال وجه\nاز  841-800-2203117-1\nمانده 505,330,214"

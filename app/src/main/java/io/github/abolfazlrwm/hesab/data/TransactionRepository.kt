@@ -168,6 +168,14 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         if (old == null) transactions.insertAll(rows) else transactions.updateAll(rows)
     }
 
+    /** Entries worth repeating: the most frequent ones of late, such as the same taxi every day. */
+    fun observeUsualCash(): Flow<List<TransactionEntity>> = transactions.observeRecentCash(limit = 50).map { rows ->
+        rows.groupBy { listOf(it.direction, it.category, it.amount, it.note) }.values
+            .sortedByDescending { it.size }
+            .take(3)
+            .map { it.first() }
+    }
+
     /** Withdrawals with cash that isn't recorded yet, newest first. While [edited] is open, its money is free again. */
     fun observeWithdrawals(edited: TransactionEntity?): Flow<List<Withdrawal>> =
         combine(transactions.observeCategory(Category.CASH.name), recordedCash) { rows, recorded ->

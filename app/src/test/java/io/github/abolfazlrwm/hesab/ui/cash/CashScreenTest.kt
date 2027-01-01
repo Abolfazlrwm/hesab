@@ -63,13 +63,17 @@ class CashScreenTest {
         ),
     )
     private val withdrawals = listOf(Withdrawal(withdrawal, left = 3_200_000))
+    private val usual = listOf(
+        CashEntry(300_000, isIncome = false, Category.TRANSPORT, today.minusDays(1), "تاکسی"),
+        CashEntry(1_200_000, isIncome = false, Category.FOOD, today.minusDays(3)),
+    ).map { it.toRow() }
 
     @After
     fun closeDatabase() = database.close()
 
     private fun open(darkTheme: Boolean) = compose.setContent {
         HesabTheme(darkTheme) {
-            CashScreen(old = null, withdrawals, from = null, onBack = {}, onSave = { saved += it }, today = today)
+            CashScreen(old = null, usual, withdrawals, from = null, onBack = {}, onSave = { saved += it }, today = today)
         }
     }
 
@@ -123,6 +127,18 @@ class CashScreenTest {
         compose.onNodeWithText("۳۰ آذر ۱۴۰۵").assertIsDisplayed()
         compose.onNodeWithText("ثبت").performClick()
         compose.runOnIdle { assertEquals(LocalDate.of(2026, 12, 21), saved.single().day) }
+    }
+
+    @Test
+    fun anEarlierEntryIsRepeatedToday() {
+        open(darkTheme = false)
+        compose.onNodeWithText("خوراک و رستوران · ۱۲۰٬۰۰۰ تومان").assertIsDisplayed()
+        compose.onNodeWithText("تاکسی · ۳۰٬۰۰۰ تومان").performClick()
+        compose.onNodeWithText("سی هزار تومان").assertIsDisplayed()
+        compose.onNodeWithText("ثبت").performClick()
+        compose.runOnIdle {
+            assertEquals(CashEntry(300_000, isIncome = false, Category.TRANSPORT, today, "تاکسی", withdrawal), saved.single())
+        }
     }
 
     @Test

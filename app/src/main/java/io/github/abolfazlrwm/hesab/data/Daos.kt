@@ -59,6 +59,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE category = :category ORDER BY timestamp DESC")
     fun observeCategory(category: String): Flow<List<TransactionEntity>>
 
+    @Query("SELECT * FROM transactions WHERE channel = '$CASH_CHANNEL' ORDER BY timestamp DESC LIMIT :limit")
+    fun observeRecentCash(limit: Int): Flow<List<TransactionEntity>>
+
     @Query("SELECT * FROM transactions WHERE paidFrom IN (:hashes) ORDER BY timestamp DESC")
     suspend fun findPaidFrom(hashes: List<String>): List<TransactionEntity>
 
