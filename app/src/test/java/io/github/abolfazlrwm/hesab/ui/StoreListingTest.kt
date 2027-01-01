@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -152,19 +153,19 @@ class StoreListingTest {
         waitForText("هزینه‌ها بر اساس دسته")
         save("2-report")
 
-        topic = "انتقال بین حساب‌ها"
-        headline = "پولی که جابه‌جا کرده‌اید\nخرج حساب نمی‌شود"
-        compose.onNodeWithText("تراکنش‌ها").performClick()
-        waitForText("مسکن و اجاره")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("بین حساب‌های خودم"))
-        compose.onAllNodesWithText("بین حساب‌های خودم").onFirst().performClick()
-        waitForText("پیامک اصلی")
-        save("3-own-transfer")
+        topic = "خرج نقدی"
+        headline = "پول نقد هم\nاز قلم نمی‌افتد"
+        compose.onNodeWithText("خانه").performClick()
+        compose.onNodeWithContentDescription("خرج نقدی").performClick()
+        waitForText("مبلغ")
+        compose.onNodeWithText("مبلغ").performTextInput("180")
+        compose.onNodeWithText("هزار").performClick()
+        compose.onNodeWithText("خوراک و رستوران").performClick()
+        save("3-cash")
 
         topic = "بودجهٔ ماهانه"
         headline = "برای هر دسته سقف بگذارید\nو ببینید چقدر مانده"
         compose.onNodeWithContentDescription("بازگشت").performClick()
-        compose.onNodeWithText("خانه").performClick()
         compose.onNodeWithText("ویرایش").performClick()
         waitForText("بدون سقف")
         save("4-budgets")
@@ -186,9 +187,10 @@ class StoreListingTest {
         compose.onNodeWithText("تراکنش‌ها").performClick()
         waitForText("مسکن و اجاره")
         save("7-dark-transactions")
-        compose.onNodeWithText("مسکن و اجاره").performClick()
-        waitForText("طرف مقابل")
-        save("8-dark-details")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("بین حساب‌های خودم"))
+        compose.onAllNodesWithText("بین حساب‌های خودم").onFirst().performClick()
+        waitForText("پیامک اصلی")
+        save("8-dark-own-transfer")
     }
 
     @Test

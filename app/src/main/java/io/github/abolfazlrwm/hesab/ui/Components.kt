@@ -125,6 +125,9 @@ fun AddCashButton(list: LazyListState, onClick: () -> Unit) {
         icon = { Icon(Icons.Outlined.Add, contentDescription = "خرج نقدی") },
         onClick = onClick,
         expanded = atTop,
+        // The default color is the one of the balance cards below it.
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
     )
 }
 
