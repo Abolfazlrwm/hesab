@@ -179,6 +179,12 @@ class TransactionRepository(private val database: HesabDatabase, private val app
             .map { it.first() }
     }
 
+    /** Messages cover most card payments, which leaves cash. Without messages it is what the user chose last. */
+    fun observeUsualMethod(): Flow<PaymentMethod> =
+        combine(observeHasMessages(), transactions.observeRecentManual(limit = 1)) { hasMessages, last ->
+            if (hasMessages) PaymentMethod.CASH else last.firstOrNull()?.paymentMethod ?: PaymentMethod.CARD
+        }
+
     /** Withdrawals with cash that isn't recorded yet, newest first. While [edited] is open, its money is free again. */
     fun observeWithdrawals(edited: TransactionEntity?): Flow<List<Withdrawal>> =
         combine(transactions.observeCategory(Category.CASH.name), recordedCash) { rows, recorded ->

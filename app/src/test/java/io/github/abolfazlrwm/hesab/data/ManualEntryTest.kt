@@ -72,6 +72,27 @@ class ManualEntryTest {
     }
 
     @Test
+    fun aCardPaymentIsNotMistakenForAMessage() = runTest {
+        repository.saveManual(bread.copy(paymentMethod = PaymentMethod.CARD))
+        val payment = rows().single()
+        assertEquals(PaymentMethod.CARD, payment.paymentMethod)
+        assertFalse(repository.observeHasMessages().first())
+        repository.deleteManual(payment.id)
+        assertEquals(emptyList<TransactionEntity>(), rows())
+    }
+
+    @Test
+    fun theFormStartsWithWhatMessagesLeaveOut() = runTest {
+        assertEquals(PaymentMethod.CARD, repository.observeUsualMethod().first())
+        repository.saveManual(bread)
+        assertEquals(PaymentMethod.CASH, repository.observeUsualMethod().first())
+        repository.saveManual(bread.copy(day = day.plusDays(1), paymentMethod = PaymentMethod.CARD))
+        assertEquals(PaymentMethod.CARD, repository.observeUsualMethod().first())
+        repository.ingest(DemoData.messages().take(1))
+        assertEquals(PaymentMethod.CASH, repository.observeUsualMethod().first())
+    }
+
+    @Test
     fun aBackupBringsADeletedEntryBackOnce() = runTest {
         val password = "cash fixture".toCharArray()
         repository.saveManual(bread)

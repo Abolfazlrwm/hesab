@@ -19,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -64,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.ManualEntry
+import io.github.abolfazlrwm.hesab.data.PaymentMethod
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
@@ -76,9 +79,11 @@ import io.github.abolfazlrwm.hesab.domain.rialToToman
 import io.github.abolfazlrwm.hesab.domain.toPersianWords
 import io.github.abolfazlrwm.hesab.domain.tomanDigits
 import io.github.abolfazlrwm.hesab.ui.AppSwitch
+import io.github.abolfazlrwm.hesab.ui.EntrySuggestions
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 import io.github.abolfazlrwm.hesab.ui.icon
+import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import java.time.LocalDate
 
 /** The form for a new entry, paid [from] a withdrawal if the user came from there. */
@@ -97,26 +102,25 @@ fun EditEntryRoute(repository: TransactionRepository, id: Long, onDone: () -> Un
 
 @Composable
 private fun EntryForm(viewModel: TransactionsViewModel, old: TransactionEntity?, from: Long?, onDone: () -> Unit) {
-    val usual = remember { viewModel.observeUsualEntries() }.collectAsStateWithLifecycle(initialValue = null).value ?: return
-    val withdrawals = remember(old) { viewModel.observeWithdrawals(old) }
+    val suggestions = remember(old) { viewModel.observeSuggestions(old) }
         .collectAsStateWithLifecycle(initialValue = null).value ?: return
     EntryScreen(
         old = old,
-        usual = usual,
-        withdrawals = withdrawals,
+        suggestions = suggestions,
         from = from,
+        receivesSms = rememberReceivesSms(),
         onBack = onDone,
         onSave = { viewModel.saveManual(it, old, onSaved = onDone) },
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EntryScreen(
     old: TransactionEntity?,
-    usual: List<TransactionEntity>,
-    withdrawals: List<Withdrawal>,
+    suggestions: EntrySuggestions,
     from: Long?,
+    receivesSms: Boolean,
     onBack: () -> Unit,
     onSave: (ManualEntry) -> Unit,
     today: LocalDate = LocalDate.now(JalaliCalendar.TEHRAN),
@@ -125,18 +129,24 @@ fun EntryScreen(
     var amount by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(amountOf(old)) }
     var category by rememberSaveable { mutableStateOf(old?.categoryEnum ?: Category.OTHER_OUT) }
     var day by rememberSaveable { mutableStateOf(old?.date?.toLocalDate() ?: today) }
+    var method by rememberSaveable { mutableStateOf(old?.paymentMethod ?: suggestions.method) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
     var isWithdrawn by rememberSaveable { mutableStateOf(old == null || old.paidFrom != null) }
     var saving by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val rial = (amount.text.toLongOrNull() ?: 0) * 10
-    val withdrawal = if (isIncome) null else withdrawals.find { it.row.id == from } ?: withdrawals.lastBefore(day)
+    val withdrawals = if (!isIncome && method == PaymentMethod.CASH) suggestions.withdrawals else emptyList()
+    val withdrawal = withdrawals.find { it.row.id == from } ?: withdrawals.lastBefore(day)
 
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
-                title = { Text(if (isIncome) "دریافت نقدی" else "خرج نقدی", fontWeight = FontWeight.Bold) },
+                title = {
+                    val action = if (old == null) "ثبت" else "ویرایش"
+                    val subject = if (isIncome) "دریافت" else "خرج"
+                    Text("$action $subject", fontWeight = FontWeight.Bold)
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "بازگشت") }
                 },
@@ -146,7 +156,8 @@ fun EntryScreen(
             Button(
                 onClick = {
                     saving = true
-                    onSave(ManualEntry(rial, isIncome, category, day, note.trim(), withdrawal?.row.takeIf { isWithdrawn }))
+                    val source = withdrawal?.row.takeIf { isWithdrawn }
+                    onSave(ManualEntry(rial, isIncome, category, day, note.trim(), source, method))
                 },
                 modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),
                 enabled = rial > 0 && !saving,
@@ -159,11 +170,12 @@ fun EntryScreen(
                 category = if (it) Category.OTHER_IN else Category.OTHER_OUT
             }
             AmountField(amount, focused = old == null) { amount = it }
-            if (old == null && usual.isNotEmpty()) {
-                UsualEntries(usual) {
+            if (old == null && suggestions.usual.isNotEmpty()) {
+                UsualEntries(suggestions.usual) {
                     isIncome = it.isIncome
                     amount = amountOf(it)
                     category = it.categoryEnum
+                    method = it.paymentMethod ?: method
                     note = it.note
                     keyboard?.hide()
                 }
@@ -172,7 +184,20 @@ fun EntryScreen(
             CategoryChips(isIncome, category) { category = it }
             SectionTitle("روز")
             DayChips(day, today) { day = it }
+            // With a large font the chips move below the title.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SectionTitle(if (isIncome) "روش دریافت" else "روش پرداخت", Modifier.align(Alignment.CenterVertically))
+                MethodChips(method) { method = it }
+            }
             if (withdrawal != null) WithdrawalSwitch(withdrawal, isWithdrawn) { isWithdrawn = it }
+            if (receivesSms && method == PaymentMethod.CARD) {
+                Text(
+                    "هرچه پیامک بانک دارد خودکار ثبت می‌شود. اینجا فقط موردهای بدون پیامک را بنویسید.",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -322,6 +347,24 @@ private fun DayChips(day: LocalDate, today: LocalDate, onPick: (LocalDate) -> Un
             },
             onDismiss = { picking = false },
         )
+    }
+}
+
+@Composable
+private fun MethodChips(selected: PaymentMethod, onSelect: (PaymentMethod) -> Unit) {
+    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (method in PaymentMethod.entries) {
+            val icon = when (method) {
+                PaymentMethod.CASH -> Icons.Outlined.Payments
+                PaymentMethod.CARD -> Icons.Outlined.CreditCard
+            }
+            FilterChip(
+                selected = method == selected,
+                onClick = { onSelect(method) },
+                label = { Text(method.fa) },
+                leadingIcon = { ChipIcon(icon) },
+            )
+        }
     }
 }
 

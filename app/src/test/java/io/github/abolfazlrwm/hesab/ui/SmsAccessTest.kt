@@ -128,7 +128,7 @@ class SmsAccessTest {
         compose.onNodeWithText("مبلغ").performTextInput("30000")
         compose.onNodeWithText("ثبت").performClick()
 
-        waitForText("نقدی · ", substring = true)
+        waitForText("کارت · ", substring = true)
         compose.onNodeWithText("ثبت خودکار خاموش است").assertDoesNotExist()
     }
 

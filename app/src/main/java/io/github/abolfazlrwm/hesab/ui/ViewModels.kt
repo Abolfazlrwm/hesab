@@ -10,6 +10,7 @@ import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.data.AccountBalance
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.ManualEntry
+import io.github.abolfazlrwm.hesab.data.PaymentMethod
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
@@ -76,6 +77,13 @@ data class TransactionsState(
     val loaded: Boolean = false,
 )
 
+/** What the ledger offers to the form for an entry. */
+data class EntrySuggestions(
+    val usual: List<TransactionEntity>,
+    val withdrawals: List<Withdrawal>,
+    val method: PaymentMethod,
+)
+
 class TransactionsViewModel(private val repository: TransactionRepository) : ViewModel() {
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow(DirectionFilter.ALL)
@@ -102,9 +110,12 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
         viewModelScope.launch { repository.setNote(id, note) }
     }
 
-    fun observeWithdrawals(edited: TransactionEntity?): Flow<List<Withdrawal>> = repository.observeWithdrawals(edited)
-
-    fun observeUsualEntries(): Flow<List<TransactionEntity>> = repository.observeUsualEntries()
+    fun observeSuggestions(edited: TransactionEntity?): Flow<EntrySuggestions> = combine(
+        repository.observeUsualEntries(),
+        repository.observeWithdrawals(edited),
+        repository.observeUsualMethod(),
+        ::EntrySuggestions,
+    )
 
     // Leaving the screen cancels this scope, so the callers wait until the ledger has changed.
     fun saveManual(entry: ManualEntry, old: TransactionEntity?, onSaved: () -> Unit) {

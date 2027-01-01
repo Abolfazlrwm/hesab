@@ -184,7 +184,7 @@ fun TransactionDetailScreen(
                         InfoRow("حساب", row.accountLast4?.let(::maskedNumber) ?: "—")
                     }
                     counterparty?.let { InfoRow("طرف مقابل", accountFa(it.account)) }
-                    InfoRow("نوع", if (row.isTransaction) channelFa(row.channel) else "اعلام موجودی")
+                    InfoRow("نوع", row.paymentMethod?.fa ?: if (row.isTransaction) channelFa(row.channel) else "اعلام موجودی")
                     row.fee?.let { InfoRow("کارمزد", formatToman(it)) }
                     row.balance?.let { InfoRow("مانده پس از تراکنش", formatToman(it)) }
                     InfoRow("زمان", row.date.format() + if (row.isManual) "" else " · " + clockOf(row.timestamp))
@@ -219,7 +219,7 @@ fun TransactionDetailScreen(
             AlertDialog(
                 onDismissRequest = { deleting = false },
                 title = { Text("این تراکنش حذف شود؟") },
-                text = { Text("تراکنش نقدی پیامک ندارد و بعد از حذف فقط از پشتیبان برمی‌گردد.") },
+                text = { Text("این تراکنش پیامک ندارد و بعد از حذف فقط از پشتیبان برمی‌گردد.") },
                 confirmButton = {
                     TextButton(onClick = {
                         deleting = false

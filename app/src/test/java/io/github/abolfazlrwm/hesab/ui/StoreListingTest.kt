@@ -153,10 +153,10 @@ class StoreListingTest {
         waitForText("هزینه‌ها بر اساس دسته")
         save("2-report")
 
-        topic = "خرج نقدی"
-        headline = "پول نقد هم\nاز قلم نمی‌افتد"
+        topic = "ثبت دستی"
+        headline = "خرج بدون پیامک هم\nاز قلم نمی‌افتد"
         compose.onNodeWithText("خانه").performClick()
-        compose.onNodeWithContentDescription("خرج نقدی").performClick()
+        compose.onNodeWithContentDescription("ثبت خرج").performClick()
         waitForText("مبلغ")
         compose.onNodeWithText("مبلغ").performTextInput("180")
         compose.onNodeWithText("هزار").performClick()

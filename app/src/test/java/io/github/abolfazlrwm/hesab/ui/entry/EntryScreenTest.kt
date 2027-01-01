@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,12 +27,14 @@ import io.github.abolfazlrwm.hesab.LedgerNavigation
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
 import io.github.abolfazlrwm.hesab.data.ManualEntry
+import io.github.abolfazlrwm.hesab.data.PaymentMethod
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
+import io.github.abolfazlrwm.hesab.ui.EntrySuggestions
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import kotlinx.coroutines.runBlocking
@@ -77,11 +80,14 @@ class EntryScreenTest {
             ),
         ),
     )
-    private val withdrawals = listOf(Withdrawal(withdrawal, left = 3_200_000))
-    private val usual = listOf(
-        ManualEntry(300_000, isIncome = false, Category.TRANSPORT, today.minusDays(1), "تاکسی"),
-        ManualEntry(1_200_000, isIncome = false, Category.FOOD, today.minusDays(3)),
-    ).map { it.toRow() }
+    private val suggestions = EntrySuggestions(
+        usual = listOf(
+            ManualEntry(300_000, isIncome = false, Category.TRANSPORT, today.minusDays(1), "تاکسی"),
+            ManualEntry(1_200_000, isIncome = false, Category.FOOD, today.minusDays(3), paymentMethod = PaymentMethod.CARD),
+        ).map { it.toRow() },
+        withdrawals = listOf(Withdrawal(withdrawal, left = 3_200_000)),
+        method = PaymentMethod.CASH,
+    )
 
     @After
     fun closeDatabase() = database.close()
@@ -89,7 +95,15 @@ class EntryScreenTest {
     private fun open(darkTheme: Boolean) = compose.setContent {
         HesabTheme(darkTheme) {
             CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
-                EntryScreen(old = null, usual, withdrawals, from = null, onBack = {}, onSave = { saved += it }, today = today)
+                EntryScreen(
+                    old = null,
+                    suggestions = suggestions,
+                    from = null,
+                    receivesSms = true,
+                    onBack = {},
+                    onSave = { saved += it },
+                    today = today,
+                )
             }
         }
     }
@@ -150,8 +164,9 @@ class EntryScreenTest {
     @Test
     fun anEarlierEntryIsRepeatedToday() {
         open(darkTheme = false)
-        compose.onNodeWithText("خوراک و رستوران · ۱۲۰٬۰۰۰ تومان").assertIsDisplayed()
-        compose.onNodeWithText("تاکسی · ۳۰٬۰۰۰ تومان").performClick()
+        compose.onNodeWithText("خوراک و رستوران · ۱۲۰٬۰۰۰ تومان").performScrollTo().performClick()
+        compose.onNodeWithText("کارت").assertIsSelected()
+        compose.onNodeWithText("تاکسی · ۳۰٬۰۰۰ تومان").performScrollTo().performClick()
         compose.onNodeWithText("سی هزار تومان").assertIsDisplayed()
         compose.onNodeWithText("ثبت").performClick()
         compose.runOnIdle {
@@ -167,6 +182,21 @@ class EntryScreenTest {
         compose.onNodeWithText("از پول خودپرداز").assertIsOn().performClick()
         compose.onNodeWithText("ثبت").performClick()
         compose.runOnIdle { assertNull(saved.single().withdrawal) }
+    }
+
+    @Test
+    fun aCardPaymentIsNeverTakenFromAWithdrawal() {
+        open(darkTheme = false)
+        compose.onNodeWithText("مبلغ").performTextInput("50000")
+        compose.onNodeWithText("از پول خودپرداز").assertExists()
+        compose.onNodeWithText("کارت").performScrollTo().performClick()
+        compose.onNodeWithText("از پول خودپرداز").assertDoesNotExist()
+        compose.onNodeWithText("هرچه پیامک بانک دارد خودکار ثبت می‌شود", substring = true).assertExists()
+        compose.onNodeWithText("ثبت").performClick()
+        compose.runOnIdle {
+            val payment = ManualEntry(500_000, isIncome = false, Category.OTHER_OUT, today, paymentMethod = PaymentMethod.CARD)
+            assertEquals(payment, saved.single())
+        }
     }
 
     @Test
@@ -210,15 +240,15 @@ class EntryScreenTest {
         compose.onNodeWithText("مبلغ").performTextInput("180000")
         compose.onNodeWithText("ثبت").performClick()
 
-        waitForText("نقدی · ", substring = true)
+        waitForText("کارت · ", substring = true)
         compose.onNodeWithText("سایر هزینه‌ها").performClick()
-        waitForText("نقدی")
+        waitForText("نوع")
         compose.onNodeWithContentDescription("ویرایش").performClick()
         waitForText("ذخیره")
         compose.onNodeWithText("حمل‌ونقل").performClick()
         compose.onNodeWithText("ذخیره").performClick()
 
-        waitForText("نقدی")
+        waitForText("نوع")
         compose.onNodeWithText("حمل‌ونقل").assertIsDisplayed()
         compose.onNodeWithContentDescription("حذف").performClick()
         compose.onNodeWithText("حذف").performClick()

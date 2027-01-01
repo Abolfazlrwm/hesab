@@ -8,6 +8,8 @@ import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+private const val IS_MANUAL = "channel IN ('$CASH_CHANNEL', '$CARD_CHANNEL')"
+
 @Dao
 interface TransactionDao {
     /** Returns the new row ids; -1 for duplicates (same SMS ingested twice). */
@@ -47,7 +49,7 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
 
-    @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE channel != '$CASH_CHANNEL')")
+    @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE NOT $IS_MANUAL)")
     fun observeHasMessages(): Flow<Boolean>
 
     @Query("UPDATE transactions SET category = :category, categoryEdited = 1 WHERE id = :id")
@@ -62,7 +64,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE category = :category ORDER BY timestamp DESC")
     fun observeCategory(category: String): Flow<List<TransactionEntity>>
 
-    @Query("SELECT * FROM transactions WHERE channel = '$CASH_CHANNEL' ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM transactions WHERE $IS_MANUAL ORDER BY timestamp DESC LIMIT :limit")
     fun observeRecentManual(limit: Int): Flow<List<TransactionEntity>>
 
     @Query("SELECT * FROM transactions WHERE paidFrom IN (:hashes) ORDER BY timestamp DESC")
@@ -80,7 +82,7 @@ interface TransactionDao {
     @Query("UPDATE transactions SET note = :note, noteEdited = 1 WHERE id = :id")
     suspend fun updateNote(id: Long, note: String)
 
-    @Query("DELETE FROM transactions WHERE id = :id AND channel = '$CASH_CHANNEL'")
+    @Query("DELETE FROM transactions WHERE id = :id AND $IS_MANUAL")
     suspend fun deleteManual(id: Long)
 
     @Query("DELETE FROM transactions")

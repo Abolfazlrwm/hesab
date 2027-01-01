@@ -2,7 +2,7 @@ Hesab records deposits and withdrawals from Iranian bank SMS and shows what you 
 
 • Records transactions from bank messages you already have and new ones
 • Spending, income and net for each Jalali month, with the share of each category
-• Cash you spend or receive, added by hand
+• Cash and card payments you add yourself
 • Recognizes quick transfers between your own accounts and leaves them out of the totals
 • A monthly limit for each category, and how much of it is left
 • The last balance each account reported

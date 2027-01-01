@@ -116,14 +116,14 @@ fun MonthSwitcher(month: JalaliMonth, onPrevious: () -> Unit, onNext: () -> Unit
 /** Room below a list, so that its last row isn't covered by [AddEntryButton]. */
 val ADD_BUTTON_SPACE = 88.dp
 
-/** Opens the form for cash. Once [list] is scrolled, only the icon stays. */
+/** Opens the form for an entry. Once [list] is scrolled, only the icon stays. */
 @Composable
 fun AddEntryButton(list: LazyListState, onClick: () -> Unit) {
     val atTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex == 0 } }
     ExtendedFloatingActionButton(
-        text = { Text("خرج نقدی") },
+        text = { Text("ثبت خرج") },
         // Screen readers only get this one. The button hides its text from them.
-        icon = { Icon(Icons.Outlined.Add, contentDescription = "خرج نقدی") },
+        icon = { Icon(Icons.Outlined.Add, contentDescription = "ثبت خرج") },
         onClick = onClick,
         expanded = atTop,
         // The default color is the one of the balance cards below it.
@@ -170,7 +170,7 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // The app only knows when cash was typed in, not when it was spent.
+            // For these the app only knows when they were typed in.
             val time = if (row.isManual) null else clockOf(row.timestamp)
             Text(
                 text = listOfNotNull(row.sourceFa, row.date.format(withYear = false), time).joinToString(" · "),
