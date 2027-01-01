@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - Turn on SMS later without counting the card payments you entered yourself twice. A bank message with the same amount on the same day takes the place of your entry and keeps its category and note.
 
 ### Changed
+- Lists show the note of an entry below its category.
 - An empty ledger has a button for the first entry. Home no longer warns about missing bank messages if the ledger never had any.
 - When you restore a backup, you pick the file first and then enter its password.
 - The button and the shortcut for your own entries are called «ثبت خرج», because they are no longer only for cash.

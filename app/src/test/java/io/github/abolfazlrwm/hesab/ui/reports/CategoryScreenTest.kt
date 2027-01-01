@@ -15,8 +15,10 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.abolfazlrwm.hesab.LedgerNavigation
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
+import io.github.abolfazlrwm.hesab.data.ManualEntry
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.chartMonths
 import io.github.abolfazlrwm.hesab.domain.compare
@@ -67,6 +69,16 @@ class CategoryScreenTest {
         compose.onNodeWithText("۲٬۳۰۵٬۰۰۰ تومان").assertIsDisplayed()
         compose.onNodeWithText("۱۷۵ هزار تومان بیشتر از همین موقع در آبان").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/28-category.png")
+    }
+
+    @Test
+    fun notesTellItsEntriesApart() {
+        val note = "نان و پنیر\nبرای صبحانه"
+        val bread = ManualEntry(900_000, isIncome = false, Category.FOOD, JalaliDate(1405, 9, 10).toLocalDate(), note)
+        runBlocking { repository.saveManual(bread) }
+        val state = stateOf(Category.FOOD)
+        compose.setContent { HesabTheme { CategoryScreen(state, {}, {}, {}) } }
+        compose.onNodeWithText("نان و پنیر برای صبحانه · نقدی · ۱۰ آذر").assertIsDisplayed()
     }
 
     @Test

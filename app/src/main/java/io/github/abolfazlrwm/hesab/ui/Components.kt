@@ -172,8 +172,9 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
             )
             // For these the app only knows when they were typed in.
             val time = if (row.isManual) null else clockOf(row.timestamp)
+            val note = row.note.replace('\n', ' ').ifEmpty { null }
             Text(
-                text = listOfNotNull(row.sourceFa, row.date.format(withYear = false), time).joinToString(" · "),
+                text = listOfNotNull(note, row.sourceFa, row.date.format(withYear = false), time).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
