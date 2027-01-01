@@ -85,6 +85,27 @@ class MonthRolloverTest {
     }
 
     @Test
+    fun homeComparesOneMoreDayAfterEveryMidnight() = runBlocking<Unit> {
+        // One in Aban, and one each on 1 and 2 Azar.
+        for (daysAgo in listOf(45L, 29L, 28L)) {
+            val sent = lastMinuteOfAzar.minus(Duration.ofDays(daysAgo)).toEpochMilli()
+            repository.ingest(listOf(RawSms("98700719", "کارت:7731\nخرید شتابي:3,400,000\nمانده:40,718,902", sent)))
+        }
+        val home = HomeViewModel(repository, ::clock)
+        val open = home.state.launchIn(this)
+        suspend fun spentInAzarUntil(day: Int) = withTimeout(10_000) {
+            home.state.first { it.month == dey && it.comparison?.until == day }.comparison?.totalBefore
+        }
+        withTimeout(10_000) { home.state.first { it.loaded } }
+        scheduler.advanceTimeBy(60_002)
+        assertEquals(3_400_000L, spentInAzarUntil(1))
+        scheduler.advanceTimeBy(Duration.ofDays(1).toMillis())
+        assertEquals(6_800_000L, spentInAzarUntil(2))
+        open.cancel()
+        home.stop()
+    }
+
+    @Test
     fun reportsFollowTheCalendarUntilAnotherMonthIsPicked() = runBlocking<Unit> {
         val reports = ReportsViewModel(repository, ::clock)
         val open = reports.state.launchIn(this)

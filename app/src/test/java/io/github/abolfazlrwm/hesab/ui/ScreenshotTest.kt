@@ -98,6 +98,8 @@ class ScreenshotTest {
         summarize(monthRows),
         listOf(Budget("OTHER_OUT", 30_000_000), Budget("BILLS", 5_000_000), Budget("PURCHASE", 30_000_000)),
     )
+    private val totals = runBlocking { repository.observeTotals(chartMonths(month, month)).first() }
+    private val comparison = compare(totals, month, JalaliCalendar.fromEpochMillis(now))
     private val budgetRows = Category.forDirection(income = false).filterNot { it.isOwnTransfer }.map { category ->
         val spent = summarize(monthRows).expenseByCategory.find { it.category == category }?.total ?: 0
         BudgetRow(category, spent, budgets.find { it.category == category }?.limit)
@@ -202,15 +204,20 @@ class ScreenshotTest {
         compose.onNodeWithText("ادامه بدون پیامک").assertIsDisplayed()
     }
 
-    @Test
-    fun home() = shot("2-home") {
-        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), budgets, loaded = true), {}, {}, {}, {}, {})
-    }
+    private val home = HomeState(
+        month = month,
+        summary = summarize(monthRows),
+        balances = latestBalances(rows),
+        recent = rows.take(8),
+        comparison = comparison,
+        loaded = true,
+    )
 
     @Test
-    fun homeInTheLightTheme() = shot("14-home-light", darkTheme = false) {
-        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {}, {}, {})
-    }
+    fun home() = shot("2-home") { HomeScreen(home.copy(budgets = budgets), {}, {}, {}, {}, {}) }
+
+    @Test
+    fun homeInTheLightTheme() = shot("14-home-light", darkTheme = false) { HomeScreen(home, {}, {}, {}, {}, {}) }
 
     @Test
     fun titlesStayBelowTheStatusBar() {
@@ -249,7 +256,7 @@ class ScreenshotTest {
         var opened = false
         shot("11-home-sms-off") {
             HomeScreen(
-                HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), hasMessages = true, loaded = true),
+                home.copy(hasMessages = true),
                 onOpenTransaction = {},
                 onOpenSettings = { opened = true },
                 onSeeAll = {},
@@ -333,8 +340,6 @@ class ScreenshotTest {
 
     @Test
     fun reports() {
-        val totals = runBlocking { repository.observeTotals(chartMonths(month, month)).first() }
-        val comparison = compare(totals, month, JalaliCalendar.fromEpochMillis(now))
         val picked = mutableListOf<JalaliMonth>()
         shot("5-reports") {
             ReportsScreen(
@@ -355,7 +360,6 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun aNarrowChartKeepsTheMonthBeforeTheOneItShows() {
-        val totals = runBlocking { repository.observeTotals(chartMonths(month, month)).first() }
         var shown by mutableStateOf(month)
         val today = JalaliCalendar.fromEpochMillis(now)
         shot("27-narrow-chart", darkTheme = false) {
@@ -464,7 +468,6 @@ class ScreenshotTest {
         var exited = false
         shot("9-demo") {
             DemoFrame(onExit = { exited = true }) {
-                val home = HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true)
                 HomeScreen(home, {}, onOpenSettings = null, onSeeAll = {}, onOpenBudgets = {}, onAddEntry = {})
             }
         }

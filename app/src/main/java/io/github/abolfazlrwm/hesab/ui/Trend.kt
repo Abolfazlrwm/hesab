@@ -62,8 +62,9 @@ fun TrendCard(
     }
 }
 
+/** An arrow that rises or falls with the amount, in the color of what that means for the user. */
 @Composable
-private fun ComparisonText(comparison: Comparison, isIncome: Boolean) {
+fun TrendIcon(comparison: Comparison, modifier: Modifier = Modifier, isIncome: Boolean = false) {
     val (icon, color) = when {
         comparison.total > comparison.totalBefore ->
             Icons.AutoMirrored.Outlined.TrendingUp to if (isIncome) IncomeGreen else ExpenseRed
@@ -71,8 +72,13 @@ private fun ComparisonText(comparison: Comparison, isIncome: Boolean) {
             Icons.AutoMirrored.Outlined.TrendingDown to if (isIncome) ExpenseRed else IncomeGreen
         else -> Icons.AutoMirrored.Outlined.TrendingFlat to MaterialTheme.colorScheme.onSurfaceVariant
     }
+    Icon(icon, contentDescription = null, modifier = modifier, tint = color)
+}
+
+@Composable
+private fun ComparisonText(comparison: Comparison, isIncome: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(icon, contentDescription = null, tint = color)
+        TrendIcon(comparison, isIncome = isIncome)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(comparisonFa(comparison), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
