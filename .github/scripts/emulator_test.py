@@ -2,7 +2,7 @@
 
 usage: emulator_test.py PREVIOUS_APK NEXT_APK SCREENSHOT_FOLDER
 
-It updates 0.4.0, adds the widget, sends an SMS while the app is closed and uses the lock.
+It updates 0.4.0, adds the widget, sends an SMS while the app is closed, enters cash and uses the lock.
 Both APKs have to be signed with the same key.
 """
 
@@ -22,7 +22,7 @@ INBOX = [
     (SADERAT, "انتقال: 95,000,000+\\nحساب:93315\\nمانده:120,557,000"),
     ("90000258", "بلو\\nمبلغ 5,000,000 ریال از حساب در باکس «سفر» نشست.\\nموجودی: 95,000,000 ریال"),
 ]
-NEW_PURCHASE = "کارت:7731\\nخرید شتابي:1,000,000\\nمانده:39,718,902"
+WITHDRAWAL = ("+9820004861", "بانک خاورمیانه\\nبرداشت وجه از خودپرداز\\n-1,000,000\\nمانده 12,700,410")
 
 LOCKED = "«حساب» قفل است"
 
@@ -95,6 +95,25 @@ def go_home():
     shell("input keyevent KEYCODE_HOME")
 
 
+def wait_for_widget(text):
+    """The launcher may have put the widget on its second page."""
+    try:
+        wait_for(text, seconds=10)
+    except RuntimeError:
+        shell("input swipe 900 1000 200 1000 200")
+        wait_for(text)
+
+
+def open_cash_form():
+    """Takes the way through the menu of the app icon."""
+    go_home()
+    shell("input swipe 500 1500 500 300 300")
+    time.sleep(2)
+    x, y = wait_for("حساب")
+    shell(f"input swipe {x} {y} {x} {y} 1500")
+    tap("خرج نقدی")
+
+
 def enter_pin():
     time.sleep(3)
     shell(f"input text {PIN}")
@@ -107,19 +126,28 @@ def inbox_size():
     return answer.count("Row: ") if "Row: " in answer or "No result" in answer else None
 
 
+def wake_modem():
+    """A fresh emulator can lose messages or deliver them late. The app has no interest in these."""
+    for _ in range(6):
+        before = inbox_size()
+        adb("emu", "sms", "send", "100200", "hello")
+        time.sleep(10)
+        if before is None or inbox_size() > before:
+            break
+    time.sleep(10)
+
+
 def send_sms(sender, text):
-    """Tries again if a message gets lost. The modem of a fresh emulator takes a while."""
+    """Sends it only once, because the app would count a second copy as another transaction."""
     before = inbox_size()
+    adb("emu", "sms", "send", sender, text)
     if before is None:
-        adb("emu", "sms", "send", sender, text)
         time.sleep(5)
         return
-    for _ in range(6):
-        adb("emu", "sms", "send", sender, text)
-        for _ in range(10):
-            time.sleep(1)
-            if inbox_size() > before:
-                return
+    for _ in range(60):
+        time.sleep(1)
+        if inbox_size() > before:
+            return
     raise RuntimeError(f"The message from {sender} never arrived")
 
 
@@ -136,6 +164,7 @@ def main():
     adb("install", previous)
     for permission in ("READ_SMS", "RECEIVE_SMS"):
         shell(f"pm grant {PACKAGE} android.permission.{permission}")
+    wake_modem()
     for message in INBOX:
         send_sms(*message)
     try:
@@ -172,20 +201,46 @@ def main():
         wait_for("۳۴۰٬۰۰۰ تومان")
         picture("5-widget")
 
-        send_sms(SADERAT, NEW_PURCHASE)
+        send_sms(*WITHDRAWAL)
         wait_for("۴۴۰٬۰۰۰ تومان")
         picture("6-widget-after-a-new-message")
 
+        open_cash_form()
+        wait_for("مبلغ")
+        shell("input text 80")
+        wait_for("هشتاد تومان")
+        picture("7-cash-and-the-keyboard")
+        # The keyboard goes away by itself.
+        tap("هزار")
+        wait_for("هشتاد هزار تومان")
+        time.sleep(2)
+        tap("خوراک و رستوران")
+        scroll_to("۱۰۰٬۰۰۰ تومان از برداشت")
+        picture("8-cash-from-the-withdrawal")
+        tap("روز دیگر")
+        wait_for("انصراف")
+        picture("9-calendar")
+        tap("انصراف")
+        tap("ثبت")
+        # The 80,000 toman were already part of the withdrawal.
+        wait_for("۴۴۰٬۰۰۰ تومان")
+        tap("گزارش")
+        wait_for("۸۰٬۰۰۰ تومان")
+        wait_for("۲۰٬۰۰۰ تومان")
+        picture("10-report-with-cash")
+
         shell(f"locksettings set-pin {PIN}")
         open_app()
+        tap("خانه")
+        tap("تنظیمات")
         scroll_to("قفل برنامه")
         tap("قفل برنامه")
         enter_pin()
         wait_for("یک دقیقه بعد از بیرون رفتن دوباره قفل می‌شود")
         go_home()
-        wait_for(LOCKED)
+        wait_for_widget(LOCKED)
         assert_absent("۴۴۰٬۰۰۰ تومان")
-        picture("7-widget-while-locked")
+        picture("11-widget-while-locked")
 
         time.sleep(61)
         open_app()
@@ -201,6 +256,12 @@ def main():
         tap("باز کردن")
         enter_pin()
         wait_for("یک دقیقه بعد از بیرون رفتن دوباره قفل می‌شود")
+
+        go_home()
+        time.sleep(61)
+        open_cash_form()
+        enter_pin()
+        wait_for("مبلغ")
 
         crashes = adb("logcat", "-d", "-b", "crash")
         if PACKAGE in crashes:
