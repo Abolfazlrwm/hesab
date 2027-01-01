@@ -7,7 +7,7 @@
 1. Compare `main` with the last published tag. In [the Android build](../app/build.gradle.kts), increment `versionCode` by one and set `versionName` to the new version without the leading `v`. [CI compares both](../.github/scripts/check-version.sh) with the last tag and looks for the changelog section below.
 2. Move the [unreleased changes](../CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`. Keep an empty **Unreleased** heading and update the comparison and release links. The workflow copies the version section verbatim into the release notes. Check the Persian download link and English notes. Stores show a shorter text: write it in `fastlane/metadata/android/*/changelogs/N.txt`, where `N` is the version code, in at most 500 characters.
 3. Wait for [CI](../.github/workflows/ci.yml) and inspect the relevant screenshots.
-4. Run the [Emulator workflow](../.github/workflows/emulator.yml) on the branch. It updates 0.4.0 on Android 8, 11 and 15, then tries the widget, a new SMS and the lock. It only notices missing text, so look at the pictures in its artifacts too.
+4. Run the [Emulator workflow](../.github/workflows/emulator.yml) on the branch. It updates 0.4.0 on Android 8, 11 and 15, then tries the widget, a new SMS, a cash entry and the lock. It only notices missing text, so look at the pictures in its artifacts too.
 5. Record device testing separately, including anything still untested. Squash the pull request into `main`.
 
 ## Update the store listing
