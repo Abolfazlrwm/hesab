@@ -32,8 +32,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -59,6 +57,7 @@ import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
+import io.github.abolfazlrwm.hesab.ui.AppSwitch
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
 import io.github.abolfazlrwm.hesab.ui.SmsAccess
@@ -274,19 +273,7 @@ private fun LockRow(enabled: Boolean, phoneIsSecure: Boolean, onChange: () -> Un
             )
         },
         leadingContent = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        trailingContent = {
-            Switch(
-                checked = on,
-                onCheckedChange = null,
-                enabled = phoneIsSecure,
-                // The default outline is too faint to tell a switch that is off from a disabled one.
-                colors = SwitchDefaults.colors(
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
-        },
+        trailingContent = { AppSwitch(on, enabled = phoneIsSecure) },
         modifier = Modifier.toggleable(on, enabled = phoneIsSecure, role = Role.Switch) { onChange() },
     )
 }

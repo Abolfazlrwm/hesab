@@ -6,9 +6,13 @@ import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.backup.BackupFile
 import io.github.abolfazlrwm.hesab.domain.Categorizer
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.domain.MonthSummary
+import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.domain.boxMove
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.ownTransfers
+import io.github.abolfazlrwm.hesab.domain.summarize
+import io.github.abolfazlrwm.hesab.domain.withoutRecorded
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +26,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     private val transactions = database.transactionDao()
     private val rules = database.categoryRuleDao()
     private val budgets = database.budgetDao()
+    private val recordedCash = transactions.observeRecordedCash().map { sums -> sums.associate { it.paidFrom to it.amount } }
 
     fun observeRecent(limit: Int = 8): Flow<List<TransactionEntity>> = transactions.observeRecent(limit)
 
@@ -29,11 +34,21 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     fun observeMonth(month: JalaliMonth): Flow<List<TransactionEntity>> = transactions.observeMonth(month.year, month.month)
 
+    fun observeSummary(month: JalaliMonth): Flow<MonthSummary> = combine(observeMonth(month), recordedCash, ::summarize)
+
     fun observe(id: Long): Flow<TransactionEntity?> = transactions.observeById(id)
 
     fun observeDetail(id: Long): Flow<TransactionDetail?> =
         combine(observe(id), rules.observeAll().map { it.byKey() }) { row, saved ->
-            row?.let { TransactionDetail(it, counterpartyOf(it, saved), matchFor(it, saved)) }
+            row?.let {
+                TransactionDetail(
+                    row = it,
+                    counterparty = counterpartyOf(it, saved),
+                    matchedWith = matchFor(it, saved),
+                    paidWithIt = transactions.findPaidFrom(listOfNotNull(it.smsHash, it.alternateSmsHash)),
+                    withdrawal = it.paidFrom?.let { hash -> transactions.findByHashes(listOf(hash)).firstOrNull() },
+                )
+            }
         }.flowOn(Dispatchers.Default)
 
     fun observeBalances(): Flow<List<AccountBalance>> = transactions.observeWithBalance().map(::latestBalances)
@@ -152,6 +167,15 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         val rows = listOf(entry.toRow(old))
         if (old == null) transactions.insertAll(rows) else transactions.updateAll(rows)
     }
+
+    /** Withdrawals with cash that isn't recorded yet, newest first. While [edited] is open, its money is free again. */
+    fun observeWithdrawals(edited: TransactionEntity?): Flow<List<Withdrawal>> =
+        combine(transactions.observeCategory(Category.CASH.name), recordedCash) { rows, recorded ->
+            val others = recorded.mapValues { (hash, amount) ->
+                if (hash == edited?.paidFrom) amount - (edited.amount ?: 0) else amount
+            }
+            rows.map { Withdrawal(it, it.withoutRecorded(others)) }.filter { it.left > 0 }
+        }
 
     /** Rows from bank messages stay, because the next import would bring them back. */
     suspend fun deleteCash(id: Long) = transactions.deleteCash(id)

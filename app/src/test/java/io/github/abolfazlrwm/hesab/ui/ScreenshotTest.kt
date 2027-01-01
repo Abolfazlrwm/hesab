@@ -235,7 +235,7 @@ class ScreenshotTest {
 
     @Test
     fun detail() = shot("4-detail") {
-        TransactionDetailScreen(TransactionDetail(rows.first { it.accountLast4 != null }), {}, { _, _, _ -> }, {}, {}, {}, {})
+        TransactionDetailScreen(TransactionDetail(rows.first { it.accountLast4 != null }), {}, { _, _, _ -> }, {}, {}, {}, {}, {}, {})
     }
 
     @Test
@@ -252,6 +252,8 @@ class ScreenshotTest {
                     onNote = {},
                     onEditCash = {},
                     onDeleteCash = {},
+                    onAddCash = {},
+                    onOpenTransaction = {},
                 )
             }
         }
@@ -279,6 +281,8 @@ class ScreenshotTest {
                 onNote = {},
                 onEditCash = {},
                 onDeleteCash = {},
+                onAddCash = {},
+                onOpenTransaction = {},
             )
         }
         compose.onNodeWithText("فراموش کردن").performClick()
@@ -289,7 +293,7 @@ class ScreenshotTest {
     fun anOwnTransferNamesTheOtherAccount() {
         val withdrawal = rows.first { it.categoryEnum == Category.OWN_TRANSFER_OUT }
         val detail = runBlocking { repository.observeDetail(withdrawal.id).first() }
-        shot("19-own-transfer") { TransactionDetailScreen(detail, {}, { _, _, _ -> }, {}, {}, {}, {}) }
+        shot("19-own-transfer") { TransactionDetailScreen(detail, {}, { _, _, _ -> }, {}, {}, {}, {}, {}, {}) }
         compose.onNodeWithText("به بانک صادرات ایران", substring = true).assertIsDisplayed()
     }
 

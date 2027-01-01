@@ -56,6 +56,7 @@ import io.github.abolfazlrwm.hesab.domain.formatSignedToman
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
+import io.github.abolfazlrwm.hesab.ui.TransactionRow
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 import io.github.abolfazlrwm.hesab.ui.accountFa
 import io.github.abolfazlrwm.hesab.ui.channelFa
@@ -67,7 +68,14 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: () -> Unit, onEditCash: () -> Unit) {
+fun TransactionDetailRoute(
+    repository: TransactionRepository,
+    id: Long,
+    onBack: () -> Unit,
+    onEditCash: () -> Unit,
+    onAddCash: () -> Unit,
+    onOpenTransaction: (Long) -> Unit,
+) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
     val detail by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
     TransactionDetailScreen(
@@ -78,6 +86,8 @@ fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: 
         onNote = { note -> viewModel.setNote(id, note) },
         onEditCash = onEditCash,
         onDeleteCash = { viewModel.deleteCash(id, onBack) },
+        onAddCash = onAddCash,
+        onOpenTransaction = onOpenTransaction,
     )
 }
 
@@ -91,6 +101,8 @@ fun TransactionDetailScreen(
     onNote: (String) -> Unit,
     onEditCash: () -> Unit,
     onDeleteCash: () -> Unit,
+    onAddCash: () -> Unit,
+    onOpenTransaction: (Long) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -111,7 +123,7 @@ fun TransactionDetailScreen(
         },
     ) { padding ->
         if (detail == null) return@Scaffold
-        val (row, counterparty, matchedWith) = detail
+        val (row, counterparty, matchedWith, paidWithIt, withdrawal) = detail
         Column(
             Modifier
                 .fillMaxSize()
@@ -159,8 +171,12 @@ fun TransactionDetailScreen(
                         Text(ownTransferFa(matchedWith), style = MaterialTheme.typography.bodyMedium)
                     }
                     counterparty?.let { RememberedCategory(row, it, onForget = { onForgetCategory(row) }) }
+                    if (row.categoryEnum == Category.CASH) {
+                        WithdrawnCash(row.amount ?: 0, recorded = paidWithIt.sumOf { it.amount ?: 0 }, onAddCash)
+                    }
                 }
             }
+            for (cash in paidWithIt) TransactionRow(cash) { onOpenTransaction(cash.id) }
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (!row.isCash) {
@@ -172,6 +188,7 @@ fun TransactionDetailScreen(
                     row.fee?.let { InfoRow("کارمزد", formatToman(it)) }
                     row.balance?.let { InfoRow("مانده پس از تراکنش", formatToman(it)) }
                     InfoRow("زمان", row.date.format() + if (row.isCash) "" else " · " + clockOf(row.timestamp))
+                    withdrawal?.let { InfoRow("از پول", "خودپرداز، ${it.date.format(withYear = false)}") }
                 }
             }
             NoteEditor(row.note, onNote)
@@ -222,6 +239,20 @@ private fun ownTransferFa(matchedWith: TransactionEntity?): String {
     val move = if (matchedWith.isIncome) "به $place واریز" else "از $place برداشت"
     return "ساعت ${clockOf(matchedWith.timestamp)} همین مبلغ $move شده، پس در جمع خرج و واریز نمی‌آید. " +
         "اگر این دو تراکنش به هم ربطی ندارند، دستهٔ دیگری انتخاب کنید."
+}
+
+@Composable
+private fun WithdrawnCash(amount: Long, recorded: Long, onAddCash: () -> Unit) {
+    val left = amount - recorded
+    Text(
+        when {
+            recorded == 0L -> "خرج‌هایی را که با این پول کرده‌اید ثبت کنید تا به‌جای «برداشت نقدی» در دستهٔ خودشان بیایند."
+            left > 0 -> "خرج ${formatToman(recorded)} از این پول ثبت شده. ${formatToman(left)} بقیه هنوز «برداشت نقدی» حساب می‌شود."
+            else -> "خرج همهٔ این پول ثبت شده و خود برداشت دیگر در جمع خرج‌ها نمی‌آید."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (left > 0) TextButton(onClick = onAddCash) { Text("ثبت خرج از این پول") }
 }
 
 private fun transfersFa(row: TransactionEntity, counterparty: Counterparty): String =

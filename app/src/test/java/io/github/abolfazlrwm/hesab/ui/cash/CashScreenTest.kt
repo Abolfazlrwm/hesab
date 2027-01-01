@@ -3,6 +3,7 @@ package io.github.abolfazlrwm.hesab.ui.cash
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,10 +22,18 @@ import io.github.abolfazlrwm.hesab.LedgerNavigation
 import io.github.abolfazlrwm.hesab.data.CashEntry
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
+import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.Withdrawal
+import io.github.abolfazlrwm.hesab.sms.RawSms
+import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
+import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,16 +53,28 @@ class CashScreenTest {
     // 10 Dey 1405, a Thursday.
     private val today = LocalDate.of(2026, 12, 31)
     private val saved = mutableListOf<CashEntry>()
+    private val withdrawal = requireNotNull(
+        SmsIngestor.toEntity(
+            RawSms(
+                sender = "+9820004861",
+                body = "بانک خاورمیانه\nبرداشت وجه از خودپرداز\n-5,000,000\nمانده 215,700,410",
+                timestamp = today.minusDays(2).atTime(12, 0).atZone(JalaliCalendar.TEHRAN).toInstant().toEpochMilli(),
+            ),
+        ),
+    )
+    private val withdrawals = listOf(Withdrawal(withdrawal, left = 3_200_000))
 
     @After
     fun closeDatabase() = database.close()
 
     private fun open(darkTheme: Boolean) = compose.setContent {
-        HesabTheme(darkTheme) { CashScreen(old = null, onBack = {}, onSave = { saved += it }, today = today) }
+        HesabTheme(darkTheme) {
+            CashScreen(old = null, withdrawals, from = null, onBack = {}, onSave = { saved += it }, today = today)
+        }
     }
 
-    private fun waitForText(text: String) = compose.waitUntil(timeoutMillis = 10_000) {
-        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    private fun waitForText(text: String, substring: Boolean = false) = compose.waitUntil(timeoutMillis = 10_000) {
+        compose.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty()
     }
 
     @Test
@@ -69,7 +90,8 @@ class CashScreenTest {
         compose.onNodeWithText("ثبت").performClick()
         compose.onNodeWithText("ثبت").assertIsNotEnabled()
         compose.runOnIdle {
-            assertEquals(listOf(CashEntry(1_800_000, isIncome = false, Category.FOOD, today, "نان و میوه")), saved)
+            val bread = CashEntry(1_800_000, isIncome = false, Category.FOOD, today, "نان و میوه", withdrawal)
+            assertEquals(listOf(bread), saved)
         }
     }
 
@@ -104,6 +126,48 @@ class CashScreenTest {
     }
 
     @Test
+    fun cashFromSomewhereElseLeavesTheWithdrawalAlone() {
+        open(darkTheme = false)
+        compose.onNodeWithText("مبلغ").performTextInput("50000")
+        compose.onNodeWithText("۳۲۰٬۰۰۰ تومان از برداشت ۸ دی مانده", substring = true).performScrollTo()
+        compose.onNodeWithText("از پول خودپرداز").assertIsOn().performClick()
+        compose.onNodeWithText("ثبت").performClick()
+        compose.runOnIdle { assertNull(saved.single().withdrawal) }
+    }
+
+    @Test
+    fun aWithdrawalShowsWhatItWasSpentOn() {
+        val repository = TransactionRepository(database, "test")
+        runBlocking { repository.ingest(listOf(RawSms(withdrawal.sender, withdrawal.body, System.currentTimeMillis()))) }
+        compose.setContent { HesabTheme(darkTheme = true) { LedgerNavigation(repository) } }
+        waitForText("برداشت نقدی")
+        compose.onNodeWithText("برداشت نقدی").performClick()
+        waitForText("ثبت خرج از این پول")
+        compose.onNodeWithText("ثبت خرج از این پول").performClick()
+        waitForText("از پول خودپرداز")
+        compose.onNodeWithText("مبلغ").performTextInput("180000")
+        compose.onNodeWithText("خوراک و رستوران").performClick()
+        compose.onNodeWithText("ثبت").performClick()
+
+        waitForText("خرج ۱۸۰٬۰۰۰ تومان از این پول ثبت شده", substring = true)
+        compose.onNodeWithText("خوراک و رستوران").performClick()
+        waitForText("از پول")
+    }
+
+    @Test
+    fun theRestOfAWithdrawalStillCounts() {
+        val bread = CashEntry(1_800_000, isIncome = false, Category.FOOD, today, withdrawal = withdrawal).toRow()
+        val detail = TransactionDetail(withdrawal, paidWithIt = listOf(bread))
+        compose.setContent {
+            HesabTheme(darkTheme = true) {
+                TransactionDetailScreen(detail, {}, { _, _, _ -> }, {}, {}, {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("۳۲۰٬۰۰۰ تومان بقیه هنوز «برداشت نقدی» حساب می‌شود", substring = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/25-withdrawal.png")
+    }
+
+    @Test
     fun anEntryIsAddedChangedAndDeletedInTheLedger() {
         compose.setContent { HesabTheme { LedgerNavigation(TransactionRepository(database, "test")) } }
         waitForText("هنوز تراکنشی نیست")
@@ -111,8 +175,7 @@ class CashScreenTest {
         compose.onNodeWithText("مبلغ").performTextInput("180000")
         compose.onNodeWithText("ثبت").performClick()
 
-        waitForText("آخرین تراکنش‌ها")
-        waitForText("سایر هزینه‌ها")
+        waitForText("نقدی · ", substring = true)
         compose.onNodeWithText("سایر هزینه‌ها").performClick()
         waitForText("نقدی")
         compose.onNodeWithContentDescription("ویرایش").performClick()
@@ -120,8 +183,8 @@ class CashScreenTest {
         compose.onNodeWithText("حمل‌ونقل").performClick()
         compose.onNodeWithText("ذخیره").performClick()
 
-        waitForText("جزئیات تراکنش")
-        waitForText("حمل‌ونقل")
+        waitForText("نقدی")
+        compose.onNodeWithText("حمل‌ونقل").assertIsDisplayed()
         compose.onNodeWithContentDescription("حذف").performClick()
         compose.onNodeWithText("حذف").performClick()
         waitForText("هنوز تراکنشی نیست")

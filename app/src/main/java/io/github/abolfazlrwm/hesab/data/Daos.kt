@@ -56,6 +56,15 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE bankId = :bankId")
     suspend fun findByBank(bankId: String): List<TransactionEntity>
 
+    @Query("SELECT * FROM transactions WHERE category = :category ORDER BY timestamp DESC")
+    fun observeCategory(category: String): Flow<List<TransactionEntity>>
+
+    @Query("SELECT * FROM transactions WHERE paidFrom IN (:hashes) ORDER BY timestamp DESC")
+    suspend fun findPaidFrom(hashes: List<String>): List<TransactionEntity>
+
+    @Query("SELECT paidFrom, SUM(amount) AS amount FROM transactions WHERE paidFrom IS NOT NULL GROUP BY paidFrom")
+    fun observeRecordedCash(): Flow<List<RecordedCash>>
+
     @Query("SELECT DISTINCT amount FROM transactions WHERE amount IS NOT NULL")
     suspend fun amounts(): List<Long>
 

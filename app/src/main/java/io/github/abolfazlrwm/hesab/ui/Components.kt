@@ -24,6 +24,8 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -68,6 +70,22 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(16.dp),
     ) { content() }
+}
+
+/** The state of a row that is toggled as a whole. */
+@Composable
+fun AppSwitch(checked: Boolean, enabled: Boolean = true) {
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        enabled = enabled,
+        // The default outline is too faint to tell a switch that is off from a disabled one.
+        colors = SwitchDefaults.colors(
+            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    )
 }
 
 /** Steps through months. The older one is on the right, like in a Persian calendar. */

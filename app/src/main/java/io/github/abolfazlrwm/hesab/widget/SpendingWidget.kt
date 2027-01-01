@@ -14,7 +14,6 @@ import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatToman
-import io.github.abolfazlrwm.hesab.domain.summarize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,7 +70,7 @@ internal suspend fun spendingViews(
         container.repository.count() == 0 -> "هنوز تراکنشی نیست"
         else -> null
     }
-    val amount = if (message == null) formatToman(summarize(container.repository.observeMonth(month).first()).expense) else ""
+    val amount = if (message == null) formatToman(container.repository.observeSummary(month).first().expense) else ""
     val app = context.packageManager.getLaunchIntentForPackage(context.packageName)
     return RemoteViews(context.packageName, R.layout.spending_widget).apply {
         setTextViewText(R.id.month, "خرج ${month.format()}")

@@ -14,6 +14,8 @@ data class CashEntry(
     val category: Category,
     val day: LocalDate,
     val note: String = "",
+    /** The withdrawal the money came from. */
+    val withdrawal: TransactionEntity? = null,
 ) {
     /** The ledger row for this entry. It takes the place of [old] when that one is being edited. */
     fun toRow(old: TransactionEntity? = null): TransactionEntity {
@@ -46,6 +48,7 @@ data class CashEntry(
             jalaliDay = date.day,
             noteEdited = true,
             categoryEdited = true,
+            paidFrom = withdrawal?.smsHash,
         )
     }
 }

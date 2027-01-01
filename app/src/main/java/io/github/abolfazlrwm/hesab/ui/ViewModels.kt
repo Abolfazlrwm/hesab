@@ -18,8 +18,8 @@ import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.LedgerQuery
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
+import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
-import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.sms.SmsReader
 import kotlinx.coroutines.Dispatchers
@@ -54,12 +54,11 @@ class HomeViewModel(repository: TransactionRepository, clock: () -> Instant = In
     val state: StateFlow<HomeState> = JalaliCalendar.observeCurrentMonth(clock)
         .flatMapLatest { month ->
             combine(
-                repository.observeMonth(month),
+                repository.observeSummary(month),
                 repository.observeBalances(),
                 repository.observeRecent(8),
                 repository.observeBudgets(),
-            ) { monthRows, balances, recent, budgets ->
-                val summary = summarize(monthRows)
+            ) { summary, balances, recent, budgets ->
                 HomeState(month, summary, balances, recent, budgetProgress(summary, budgets), loaded = true)
             }
         }
@@ -100,6 +99,8 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
     fun setNote(id: Long, note: String) {
         viewModelScope.launch { repository.setNote(id, note) }
     }
+
+    fun observeWithdrawals(edited: TransactionEntity?): Flow<List<Withdrawal>> = repository.observeWithdrawals(edited)
 
     // Leaving the screen cancels this scope, so the callers wait until the ledger has changed.
     fun saveCash(entry: CashEntry, old: TransactionEntity?, onSaved: () -> Unit) {
@@ -147,8 +148,7 @@ class ReportsViewModel(repository: TransactionRepository, private val clock: () 
         combine(picked, JalaliCalendar.observeCurrentMonth(clock)) { month, current -> month ?: current }
             .distinctUntilChanged()
             .flatMapLatest { m ->
-                combine(repository.observeMonth(m), repository.observeBudgets()) { rows, budgets ->
-                    val summary = summarize(rows)
+                combine(repository.observeSummary(m), repository.observeBudgets()) { summary, budgets ->
                     ReportsState(m, summary, budgetProgress(summary, budgets), loaded = true)
                 }
             }
@@ -168,8 +168,8 @@ class BudgetsViewModel(private val repository: TransactionRepository) : ViewMode
     /** Every spending category with what has been spent this month. */
     val rows: StateFlow<List<BudgetRow>> = JalaliCalendar.observeCurrentMonth()
         .flatMapLatest { month ->
-            combine(repository.observeMonth(month), repository.observeBudgets()) { transactions, budgets ->
-                val spent = summarize(transactions).expenseByCategory.associate { it.category to it.total }
+            combine(repository.observeSummary(month), repository.observeBudgets()) { summary, budgets ->
+                val spent = summary.expenseByCategory.associate { it.category to it.total }
                 val limits = budgets.associate { it.category to it.amount }
                 Category.forDirection(income = false).filterNot { it.isOwnTransfer }
                     .map { BudgetRow(it, spent[it] ?: 0, limits[it.name]) }

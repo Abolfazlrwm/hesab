@@ -25,19 +25,21 @@ data class MonthSummary(
 
 /**
  * Totals for a set of rows, without balance notices. A transfer between the user's own accounts is
- * neither income nor spending, but its fee still counts.
+ * neither income nor spending, but its fee still counts. A withdrawal only counts for the cash that
+ * isn't in [recorded].
  */
-fun summarize(rows: List<TransactionEntity>): MonthSummary {
+fun summarize(rows: List<TransactionEntity>, recorded: Map<String, Long> = emptyMap()): MonthSummary {
+    fun counted(row: TransactionEntity) = row.withoutRecorded(recorded)
     val transactions = rows.filter { it.isTransaction && it.amount != null }
     fun byCategory(items: List<TransactionEntity>) = items
         .groupBy { it.categoryEnum }
-        .map { (category, list) -> CategoryTotal(category, list.sumOf { it.amount ?: 0 }, list.size) }
+        .map { (category, list) -> CategoryTotal(category, list.sumOf { counted(it) }, list.size) }
         .sortedByDescending { it.total }
     val (ownTransfers, others) = transactions.partition { it.categoryEnum.isOwnTransfer }
-    val (income, expense) = others.partition { it.isIncome }
+    val (income, expense) = others.filter { counted(it) > 0 }.partition { it.isIncome }
     return MonthSummary(
-        income = income.sumOf { it.amount ?: 0 },
-        expense = expense.sumOf { it.amount ?: 0 },
+        income = income.sumOf { counted(it) },
+        expense = expense.sumOf { counted(it) },
         fees = transactions.sumOf { it.fee ?: 0 },
         expenseByCategory = byCategory(expense),
         incomeByCategory = byCategory(income),

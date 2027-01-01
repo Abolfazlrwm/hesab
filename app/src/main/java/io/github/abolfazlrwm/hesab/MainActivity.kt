@@ -35,7 +35,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
-import io.github.abolfazlrwm.hesab.ui.cash.CashRoute
+import io.github.abolfazlrwm.hesab.ui.cash.EditCashRoute
+import io.github.abolfazlrwm.hesab.ui.cash.NewCashRoute
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
 import io.github.abolfazlrwm.hesab.ui.lock.LockRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
@@ -162,11 +163,14 @@ internal fun LedgerNavigation(
                 composable("settings") { settings({ nav.popBackStack() }, { nav.navigate("privacy") }) }
                 composable("privacy") { PrivacyScreen(onBack = { nav.popBackStack() }) }
             }
-            composable("cash") { CashRoute(repository, id = null, onDone = { nav.leave("cash") }) }
+            composable("cash?from={from}", listOf(navArgument("from") { nullable = true })) { entry ->
+                val from = entry.arguments?.getString("from")?.toLong()
+                NewCashRoute(repository, from, onDone = { nav.leave("cash?from={from}") })
+            }
             val idArgument = listOf(navArgument("id") { type = NavType.LongType })
             composable("cash/{id}", idArgument) { entry ->
                 val id = requireNotNull(entry.arguments).getLong("id")
-                CashRoute(repository, id, onDone = { nav.leave("cash/{id}") })
+                EditCashRoute(repository, id, onDone = { nav.leave("cash/{id}") })
             }
             composable("transaction/{id}", idArgument) { entry ->
                 val id = requireNotNull(entry.arguments).getLong("id")
@@ -175,6 +179,8 @@ internal fun LedgerNavigation(
                     id = id,
                     onBack = { nav.leave("transaction/{id}") },
                     onEditCash = { nav.navigate("cash/$id") { launchSingleTop = true } },
+                    onAddCash = { nav.navigate("cash?from=$id") { launchSingleTop = true } },
+                    onOpenTransaction = { nav.navigate("transaction/$it") },
                 )
             }
         }
