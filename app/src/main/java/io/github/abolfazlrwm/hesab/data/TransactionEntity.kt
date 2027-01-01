@@ -52,6 +52,8 @@ data class TransactionEntity(
     @ColumnInfo(defaultValue = "0") val categoryEdited: Boolean = false,
     // An inbox row can link the service-centre time to the phone's receipt time.
     val alternateSmsHash: String? = null,
+    // For cash: a hash of the withdrawal the money came from.
+    val paidFrom: String? = null,
 ) {
     val isIncome: Boolean get() = direction == "in"
     val isTransaction: Boolean get() = kind == "transaction"
@@ -95,7 +97,14 @@ data class TransactionDetail(
     val counterparty: Counterparty? = null,
     /** The entry in the user's other account, for a transfer between the two. */
     val matchedWith: TransactionEntity? = null,
+    /** What the user has recorded of the cash from this withdrawal. */
+    val paidWithIt: List<TransactionEntity> = emptyList(),
+    /** The withdrawal this cash came from. */
+    val withdrawal: TransactionEntity? = null,
 )
+
+/** The sum of the cash entries that belong to one withdrawal. */
+data class RecordedCash(val paidFrom: String, val amount: Long)
 
 /** Latest known balance of one account. */
 data class AccountBalance(

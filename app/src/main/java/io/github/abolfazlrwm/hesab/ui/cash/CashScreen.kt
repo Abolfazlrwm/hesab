@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,6 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -44,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -63,26 +66,38 @@ import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.MAX_TOMAN_DIGITS
+import io.github.abolfazlrwm.hesab.domain.Withdrawal
+import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.groupedPersian
+import io.github.abolfazlrwm.hesab.domain.lastBefore
 import io.github.abolfazlrwm.hesab.domain.rialToToman
 import io.github.abolfazlrwm.hesab.domain.toPersianWords
 import io.github.abolfazlrwm.hesab.domain.tomanDigits
+import io.github.abolfazlrwm.hesab.ui.AppSwitch
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 import io.github.abolfazlrwm.hesab.ui.icon
 import java.time.LocalDate
 
-/** Without an [id] the form is for a new entry. */
+/** The form for a new entry, paid [from] a withdrawal if the user came from there. */
 @Composable
-fun CashRoute(repository: TransactionRepository, id: Long?, onDone: () -> Unit) {
+fun NewCashRoute(repository: TransactionRepository, from: Long?, onDone: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
-    if (id == null) {
-        CashScreen(old = null, onBack = onDone, onSave = { viewModel.saveCash(it, old = null, onSaved = onDone) })
-        return
-    }
+    CashForm(viewModel, old = null, from, onDone)
+}
+
+@Composable
+fun EditCashRoute(repository: TransactionRepository, id: Long, onDone: () -> Unit) {
+    val viewModel = viewModel { TransactionsViewModel(repository) }
     val detail by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
-    detail?.row?.let { old ->
-        CashScreen(old, onBack = onDone, onSave = { viewModel.saveCash(it, old, onSaved = onDone) })
+    detail?.let { CashForm(viewModel, old = it.row, from = it.withdrawal?.id, onDone) }
+}
+
+@Composable
+private fun CashForm(viewModel: TransactionsViewModel, old: TransactionEntity?, from: Long?, onDone: () -> Unit) {
+    val withdrawals by remember(old) { viewModel.observeWithdrawals(old) }.collectAsStateWithLifecycle(initialValue = null)
+    withdrawals?.let {
+        CashScreen(old, it, from, onBack = onDone, onSave = { entry -> viewModel.saveCash(entry, old, onSaved = onDone) })
     }
 }
 
@@ -90,6 +105,8 @@ fun CashRoute(repository: TransactionRepository, id: Long?, onDone: () -> Unit) 
 @Composable
 fun CashScreen(
     old: TransactionEntity?,
+    withdrawals: List<Withdrawal>,
+    from: Long?,
     onBack: () -> Unit,
     onSave: (CashEntry) -> Unit,
     today: LocalDate = LocalDate.now(JalaliCalendar.TEHRAN),
@@ -101,8 +118,10 @@ fun CashScreen(
     var category by rememberSaveable { mutableStateOf(old?.categoryEnum ?: Category.OTHER_OUT) }
     var day by rememberSaveable { mutableStateOf(old?.date?.toLocalDate() ?: today) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
+    var isWithdrawn by rememberSaveable { mutableStateOf(old == null || old.paidFrom != null) }
     var saving by remember { mutableStateOf(false) }
     val rial = (amount.text.toLongOrNull() ?: 0) * 10
+    val withdrawal = if (isIncome) null else withdrawals.find { it.row.id == from } ?: withdrawals.lastBefore(day)
 
     Scaffold(
         modifier = Modifier.imePadding(),
@@ -118,7 +137,7 @@ fun CashScreen(
             Button(
                 onClick = {
                     saving = true
-                    onSave(CashEntry(rial, isIncome, category, day, note.trim()))
+                    onSave(CashEntry(rial, isIncome, category, day, note.trim(), withdrawal?.row.takeIf { isWithdrawn }))
                 },
                 modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),
                 enabled = rial > 0 && !saving,
@@ -135,6 +154,7 @@ fun CashScreen(
             CategoryChips(isIncome, category) { category = it }
             SectionTitle("روز")
             DayChips(day, today) { day = it }
+            if (withdrawal != null) WithdrawalSwitch(withdrawal, isWithdrawn) { isWithdrawn = it }
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -258,6 +278,19 @@ private fun DayChips(day: LocalDate, today: LocalDate, onPick: (LocalDate) -> Un
             onDismiss = { picking = false },
         )
     }
+}
+
+@Composable
+private fun WithdrawalSwitch(withdrawal: Withdrawal, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val day = withdrawal.row.date.format(withYear = false)
+    ListItem(
+        headlineContent = { Text("از پول خودپرداز") },
+        supportingContent = {
+            Text("${formatToman(withdrawal.left)} از برداشت $day مانده. این خرج از آن کم می‌شود تا دو بار حساب نشود.")
+        },
+        trailingContent = { AppSwitch(checked) },
+        modifier = Modifier.padding(top = 8.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
+    )
 }
 
 @Composable
