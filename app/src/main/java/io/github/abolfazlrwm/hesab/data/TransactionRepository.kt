@@ -40,14 +40,17 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     fun observeSummary(month: JalaliMonth): Flow<MonthSummary> = combine(observeMonth(month), recordedCash, ::summarize)
 
-    /** What was spent in each of these successive [months], from the one the ledger began in. */
-    fun observeTotals(months: List<JalaliMonth>): Flow<List<MonthTotal>> = combine(
+    /**
+     * What was spent in each of these successive [months], from the one the ledger began in. With a [category] it is
+     * what went through that one.
+     */
+    fun observeTotals(months: List<JalaliMonth>, category: Category? = null): Flow<List<MonthTotal>> = combine(
         transactions.observeMonths(months.first().number, months.last().number),
         transactions.observeFirstTimestamp(),
         recordedCash,
     ) { rows, first, recorded ->
         val began = first?.let { JalaliCalendar.fromEpochMillis(it).toMonth() }
-        if (began == null) emptyList<MonthTotal>() else monthTotals(rows, months, began, recorded)
+        if (began == null) emptyList<MonthTotal>() else monthTotals(rows, months, began, recorded, category)
     }.flowOn(Dispatchers.Default)
 
     fun observe(id: Long): Flow<TransactionEntity?> = transactions.observeById(id)

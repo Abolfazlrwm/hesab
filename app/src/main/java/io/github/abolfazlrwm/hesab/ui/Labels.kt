@@ -54,8 +54,13 @@ fun comparisonFa(comparison: Comparison): String {
 }
 
 /** What the month is compared with: «تا ۱۷ آبان ۸ میلیون تومان خرج شده بود.» */
-fun comparedWithFa(comparison: Comparison): String {
+fun comparedWithFa(comparison: Comparison, isIncome: Boolean = false): String {
     val month = comparison.before.name
-    val spent = if (comparison.totalBefore == 0L) "خرجی ثبت نشده" else "${formatTomanShort(comparison.totalBefore)} خرج شده"
-    return if (comparison.until == null) "در $month $spent بود." else "تا ${comparison.until.toString().toPersianDigits()} $month $spent بود."
+    val noun = if (isIncome) "واریز" else "خرج"
+    val recorded = if (comparison.totalBefore == 0L) "${noun}ی ثبت نشده" else "${formatTomanShort(comparison.totalBefore)} $noun شده"
+    return if (comparison.until == null) {
+        "در $month $recorded بود."
+    } else {
+        "تا ${comparison.until.toString().toPersianDigits()} $month $recorded بود."
+    }
 }

@@ -342,6 +342,7 @@ class ScreenshotTest {
                 onPrevious = {},
                 onNext = {},
                 onPick = { picked += it },
+                onOpenCategory = {},
                 onOpenBudgets = {},
             )
         }

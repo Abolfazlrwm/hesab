@@ -45,22 +45,30 @@ private val COLUMN_WIDTH = 52.dp
 
 /** How a month compares with the one before it, and a chart of the months around it. */
 @Composable
-fun TrendCard(totals: List<MonthTotal>, month: JalaliMonth, comparison: Comparison?, onPick: (JalaliMonth) -> Unit) {
+fun TrendCard(
+    totals: List<MonthTotal>,
+    month: JalaliMonth,
+    comparison: Comparison?,
+    onPick: (JalaliMonth) -> Unit,
+    isIncome: Boolean = false,
+) {
     // In the month a ledger begins there is nothing to compare yet.
     if (totals.size < 2 || totals.all { it.total == 0L }) return
     AppCard {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (comparison != null) ComparisonText(comparison)
-            MonthChart(totals, month, onPick)
+            if (comparison != null) ComparisonText(comparison, isIncome)
+            MonthChart(totals, month, isIncome, onPick)
         }
     }
 }
 
 @Composable
-private fun ComparisonText(comparison: Comparison) {
+private fun ComparisonText(comparison: Comparison, isIncome: Boolean) {
     val (icon, color) = when {
-        comparison.total > comparison.totalBefore -> Icons.AutoMirrored.Outlined.TrendingUp to ExpenseRed
-        comparison.total < comparison.totalBefore -> Icons.AutoMirrored.Outlined.TrendingDown to IncomeGreen
+        comparison.total > comparison.totalBefore ->
+            Icons.AutoMirrored.Outlined.TrendingUp to if (isIncome) IncomeGreen else ExpenseRed
+        comparison.total < comparison.totalBefore ->
+            Icons.AutoMirrored.Outlined.TrendingDown to if (isIncome) ExpenseRed else IncomeGreen
         else -> Icons.AutoMirrored.Outlined.TrendingFlat to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -68,7 +76,7 @@ private fun ComparisonText(comparison: Comparison) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(comparisonFa(comparison), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                comparedWithFa(comparison),
+                comparedWithFa(comparison, isIncome),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -77,7 +85,7 @@ private fun ComparisonText(comparison: Comparison) {
 }
 
 @Composable
-private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, onPick: (JalaliMonth) -> Unit) {
+private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, isIncome: Boolean, onPick: (JalaliMonth) -> Unit) {
     BoxWithConstraints {
         val room = (maxWidth / (COLUMN_WIDTH * LocalDensity.current.fontScale)).toInt().coerceAtLeast(2)
         // A narrow screen leaves out the oldest months, but never the one that the text compares with.
@@ -87,7 +95,7 @@ private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, onPick: (Ja
         val unit = ChartUnit.of(highest)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "خرج هر ماه به ${unit.fa}",
+                "${if (isIncome) "واریز" else "خرج"} هر ماه به ${unit.fa}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -98,6 +106,7 @@ private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, onPick: (Ja
                         amount = unit.format(item.total),
                         share = if (highest > 0) item.total.toFloat() / highest else 0f,
                         selected = item.month == month,
+                        color = if (isIncome) IncomeGreen else ExpenseRed,
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
@@ -111,7 +120,7 @@ private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, onPick: (Ja
 }
 
 @Composable
-private fun MonthBar(month: String, amount: String, share: Float, selected: Boolean, modifier: Modifier) {
+private fun MonthBar(month: String, amount: String, share: Float, selected: Boolean, color: Color, modifier: Modifier) {
     val height by animateFloatAsState(if (share > 0f) share.coerceAtLeast(0.04f) else 0f, label = "height")
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val textColor = if (selected) MaterialTheme.colorScheme.onSurface else muted
@@ -122,7 +131,7 @@ private fun MonthBar(month: String, amount: String, share: Float, selected: Bool
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(amount, style = MaterialTheme.typography.labelMedium, fontWeight = weight, color = textColor)
-        Bar(height, if (selected) ExpenseRed else muted.copy(alpha = 0.5f))
+        Bar(height, if (selected) color else muted.copy(alpha = 0.5f))
         Text(month, style = MaterialTheme.typography.labelSmall, fontWeight = weight, color = textColor, softWrap = false)
     }
 }

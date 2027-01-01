@@ -187,6 +187,34 @@ class ReportsViewModel(repository: TransactionRepository, private val clock: () 
     private fun currentMonth() = JalaliCalendar.currentMonth(clock())
 }
 
+data class CategoryState(
+    val category: Category,
+    val month: JalaliMonth,
+    val rows: List<TransactionEntity> = emptyList(),
+    val totals: List<MonthTotal> = emptyList(),
+    val comparison: Comparison? = null,
+    val loaded: Boolean = false,
+) {
+    val total: Long get() = totals.find { it.month == month }?.total ?: 0
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CategoryViewModel(repository: TransactionRepository, category: Category, month: JalaliMonth) : ViewModel() {
+    private val shown = MutableStateFlow(month)
+
+    val state: StateFlow<CategoryState> = combine(shown, JalaliCalendar.observeToday(), ::Pair)
+        .flatMapLatest { (month, today) ->
+            val months = chartMonths(month, current = today.toMonth())
+            combine(repository.observeMonth(month), repository.observeTotals(months, category)) { rows, totals ->
+                val ofCategory = rows.filter { it.isTransaction && it.categoryEnum == category }
+                CategoryState(category, month, ofCategory, totals, compare(totals, month, today), loaded = true)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), CategoryState(category, month))
+
+    fun show(month: JalaliMonth) = shown.update { month }
+}
+
 data class BudgetRow(val category: Category, val spent: Long, val limit: Long?)
 
 @OptIn(ExperimentalCoroutinesApi::class)

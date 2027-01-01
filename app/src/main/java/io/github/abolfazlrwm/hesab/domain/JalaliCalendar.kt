@@ -39,7 +39,7 @@ data class JalaliMonth(val year: Int, val month: Int) : Comparable<JalaliMonth> 
 
     override fun compareTo(other: JalaliMonth): Int = number - other.number
 
-    operator fun plus(months: Int): JalaliMonth = (number + months).let { JalaliMonth(it / 12, it % 12 + 1) }
+    operator fun plus(months: Int): JalaliMonth = ofNumber(number + months)
     fun previous(): JalaliMonth = this + -1
     fun next(): JalaliMonth = this + 1
 
@@ -52,6 +52,10 @@ data class JalaliMonth(val year: Int, val month: Int) : Comparable<JalaliMonth> 
 
     /** "آذر ۱۴۰۵" */
     fun format(): String = "$name ${year.toString().toPersianDigits()}"
+
+    companion object {
+        fun ofNumber(number: Int): JalaliMonth = JalaliMonth(number / 12, number % 12 + 1)
+    }
 }
 
 object JalaliCalendar {

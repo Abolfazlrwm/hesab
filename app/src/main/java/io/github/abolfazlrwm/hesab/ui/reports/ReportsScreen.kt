@@ -1,5 +1,6 @@
 package io.github.abolfazlrwm.hesab.ui.reports
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.CategoryTotal
@@ -51,10 +53,21 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun ReportsRoute(repository: TransactionRepository, onOpenBudgets: () -> Unit) {
+fun ReportsRoute(
+    repository: TransactionRepository,
+    onOpenCategory: (Category, JalaliMonth) -> Unit,
+    onOpenBudgets: () -> Unit,
+) {
     val viewModel = viewModel { ReportsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth, viewModel::show, onOpenBudgets)
+    ReportsScreen(
+        state = state,
+        onPrevious = viewModel::previousMonth,
+        onNext = viewModel::nextMonth,
+        onPick = viewModel::show,
+        onOpenCategory = { onOpenCategory(it, state.month) },
+        onOpenBudgets = onOpenBudgets,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,6 +77,7 @@ fun ReportsScreen(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onPick: (JalaliMonth) -> Unit,
+    onOpenCategory: (Category) -> Unit,
     onOpenBudgets: () -> Unit,
 ) {
     val summary = state.summary
@@ -100,13 +114,14 @@ fun ReportsScreen(
                     }
                 }
                 items(summary.expenseByCategory, key = { "out-" + it.category.name }) { line ->
-                    CategoryLine(line, summary.expense, ExpenseRed, state.budgets.find { it.category == line.category })
+                    val budget = state.budgets.find { it.category == line.category }
+                    CategoryLine(line, summary.expense, ExpenseRed, onOpenCategory, budget)
                 }
             }
             if (summary.incomeByCategory.isNotEmpty()) {
                 item { SectionTitle("واریزی‌ها بر اساس دسته") }
                 items(summary.incomeByCategory, key = { "in-" + it.category.name }) {
-                    CategoryLine(it, summary.income, IncomeGreen)
+                    CategoryLine(it, summary.income, IncomeGreen, onOpenCategory)
                 }
             }
         }
@@ -122,9 +137,15 @@ private fun Total(label: String, value: Long, color: Color) {
 }
 
 @Composable
-private fun CategoryLine(item: CategoryTotal, total: Long, color: Color, budget: BudgetProgress? = null) {
+private fun CategoryLine(
+    item: CategoryTotal,
+    total: Long,
+    color: Color,
+    onOpen: (Category) -> Unit,
+    budget: BudgetProgress? = null,
+) {
     val share = if (total > 0) item.total.toFloat() / total else 0f
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.clickable { onOpen(item.category) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
