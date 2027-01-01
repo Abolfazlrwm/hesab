@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
@@ -127,6 +128,7 @@ fun CashScreen(
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
     var isWithdrawn by rememberSaveable { mutableStateOf(old == null || old.paidFrom != null) }
     var saving by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     val rial = (amount.text.toLongOrNull() ?: 0) * 10
     val withdrawal = if (isIncome) null else withdrawals.find { it.row.id == from } ?: withdrawals.lastBefore(day)
 
@@ -163,6 +165,7 @@ fun CashScreen(
                     amount = amountOf(it)
                     category = it.categoryEnum
                     note = it.note
+                    focusManager.clearFocus()
                 }
             }
             SectionTitle("دسته")
@@ -198,6 +201,7 @@ private fun DirectionSwitch(isIncome: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 private fun AmountField(amount: TextFieldValue, focused: Boolean, onChange: (TextFieldValue) -> Unit) {
     val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) { if (focused) focus.requestFocus() }
     val digits = amount.text
     OutlinedTextField(
@@ -229,7 +233,11 @@ private fun AmountField(amount: TextFieldValue, focused: Boolean, onChange: (Tex
         )
         for ((label, zeros) in listOf("هزار" to "000", "میلیون" to "000000")) {
             SuggestionChip(
-                onClick = { onChange(amountOf(digits + zeros)) },
+                onClick = {
+                    onChange(amountOf(digits + zeros))
+                    // The amount is usually complete now, and the keyboard covers the categories.
+                    focusManager.clearFocus()
+                },
                 label = { Text(label) },
                 enabled = digits.isNotEmpty() && digits.length + zeros.length <= MAX_TOMAN_DIGITS,
             )
