@@ -10,6 +10,7 @@ import io.github.abolfazlrwm.hesab.domain.MonthSummary
 import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.domain.boxMove
 import io.github.abolfazlrwm.hesab.domain.latestBalances
+import io.github.abolfazlrwm.hesab.domain.matchCardPayments
 import io.github.abolfazlrwm.hesab.domain.ownTransfers
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.withoutRecorded
@@ -235,6 +236,8 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         restore: ((TransactionEntity, TransactionEntity) -> TransactionEntity?)? = null,
     ): Int {
         val affected = mutableSetOf<Long>()
+        val added = mutableSetOf<Long>()
+        val known = mutableSetOf<Long>()
         // Store both timestamps before resolving any single-key messages in the same import.
         val (paired, single) = rows.partition { it.alternateSmsHash != null }
         // Two hashes per row, each bound twice. Older SQLite versions allow 999 parameters.
@@ -263,6 +266,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
                     additions += row.copy(id = 0)
                     continue
                 }
+                known += local.id
                 val current = if (row.balance != null && row.balance < 0) local.recheckOverdraft() else local
                 val linked = current.linkTimestamp(row)
                 val edited = restore?.invoke(linked, row)
@@ -273,11 +277,30 @@ class TransactionRepository(private val database: HesabDatabase, private val app
                     byHash[local.smsHash] = updated
                 }
             }
-            if (additions.isNotEmpty()) transactions.insertAll(additions).filterTo(affected) { it != -1L }
+            if (additions.isNotEmpty()) transactions.insertAll(additions).filterTo(added) { it != -1L }
             if (updates.isNotEmpty()) transactions.updateAll(updates.values.toList())
         }
-        matchOwnTransfers(rows.mapNotNull { it.amount })
-        return affected.size
+        val amounts = rows.mapNotNull { it.amount }
+        replaceWrittenPayments(amounts, added, known)
+        matchOwnTransfers(amounts)
+        return (affected + added).size
+    }
+
+    /**
+     * The message of a card payment that was typed in can still arrive, for example once SMS access is turned on.
+     * It takes the place of that entry. When a backup has both, they are two payments, so nothing is compared with
+     * other rows of the same import, [added] or already [known].
+     */
+    private suspend fun replaceWrittenPayments(amounts: List<Long>, added: Set<Long>, known: Set<Long>) {
+        for (batch in amounts.distinct().chunked(500)) {
+            val rows = transactions.findByAmounts(batch)
+            val new = rows.filter { it.id in added }
+            val old = rows.filter { it.id !in added && it.id !in known }
+            for ((payment, message) in matchCardPayments(old, new) + matchCardPayments(new, old)) {
+                transactions.updateAll(listOf(message.describedBy(payment)))
+                transactions.deleteManual(payment.id)
+            }
+        }
     }
 }
 
@@ -298,6 +321,19 @@ private fun TransactionEntity.linkTimestamp(incoming: TransactionEntity): Transa
     val other = incoming.alternateSmsHash ?: return this
     if (alternateSmsHash != null) return this
     return copy(alternateSmsHash = if (smsHash == incoming.smsHash) other else incoming.smsHash)
+}
+
+private fun TransactionEntity.describedBy(payment: TransactionEntity): TransactionEntity {
+    // The form starts with «سایر», so the guess for the message says more.
+    val hasCategory = payment.categoryEnum != Category.OTHER_OUT && payment.categoryEnum != Category.OTHER_IN
+    val takeCategory = hasCategory && !categoryEdited
+    val takeNote = payment.note.isNotEmpty() && !noteEdited
+    return copy(
+        note = if (takeNote) payment.note else note,
+        noteEdited = noteEdited || takeNote,
+        category = if (takeCategory) payment.category else category,
+        categoryEdited = categoryEdited || takeCategory,
+    )
 }
 
 private fun TransactionEntity.restoreEdits(saved: TransactionEntity, localRules: Set<String>): TransactionEntity? {
