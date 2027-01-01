@@ -50,15 +50,15 @@ internal fun ParserPreviewDialog(load: suspend () -> ParserPreview, onDismiss: (
                     }
                     report.examined == 0 -> Text("هیچ پیامک بانکی ذخیره‌شده‌ای برای بررسی نیست.")
                     else -> {
-                        Text("پیامک‌های بررسی‌شده: ${report.examined.toPersianDigits()}")
+                        Text("پیامک‌های بررسی‌شده: ${report.examined.toString().toPersianDigits()}")
                         if (report.different == 0) {
                             Text("در پذیرش پیام، نوع یا جهت، مبلغ و حساب تفاوتی دیده نشد.")
                         } else {
-                            Text("پیامک‌های متفاوت: ${report.different.toPersianDigits()}", fontWeight = FontWeight.Bold)
-                            Text("دیگر پذیرفته نمی‌شود: ${report.rejected.toPersianDigits()}")
-                            Text("نوع یا جهت متفاوت: ${report.kindOrDirectionChanges.toPersianDigits()}")
-                            Text("مبلغ متفاوت: ${report.amountChanges.toPersianDigits()}")
-                            Text("شناسهٔ حساب متفاوت: ${report.accountChanges.toPersianDigits()}")
+                            Text("پیامک‌های متفاوت: ${report.different.toString().toPersianDigits()}", fontWeight = FontWeight.Bold)
+                            Text("دیگر پذیرفته نمی‌شود: ${report.rejected.toString().toPersianDigits()}")
+                            Text("نوع یا جهت متفاوت: ${report.kindOrDirectionChanges.toString().toPersianDigits()}")
+                            Text("مبلغ متفاوت: ${report.amountChanges.toString().toPersianDigits()}")
+                            Text("شناسهٔ حساب متفاوت: ${report.accountChanges.toString().toPersianDigits()}")
                             Text("یک پیامک ممکن است در چند مورد تفاوت داشته باشد.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
