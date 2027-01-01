@@ -48,6 +48,7 @@ class ManualEntryTest {
         assertEquals(1_800_000L, summarize(month).expense)
         assertEquals(JalaliDate(1405, 10, 10), month.single().date)
         assertEquals(JalaliDate(1405, 10, 10), JalaliCalendar.fromEpochMillis(month.single().timestamp))
+        assertEquals(JalaliDate(1405, 10, 11), JalaliCalendar.fromEpochMillis(month.single().timestamp + 1))
     }
 
     @Test

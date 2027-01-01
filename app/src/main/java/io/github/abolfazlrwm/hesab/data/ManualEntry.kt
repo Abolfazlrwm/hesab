@@ -4,7 +4,6 @@ import io.github.abolfazlrwm.banksms.Direction
 import io.github.abolfazlrwm.banksms.Kind
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import java.time.LocalDate
-import java.time.LocalTime
 import java.util.UUID
 
 /** How the user paid or received the money of an entry without a bank message. */
@@ -34,9 +33,7 @@ data class ManualEntry(
             smsHash = old?.smsHash ?: UUID.randomUUID().toString(),
             sender = "",
             body = "",
-            // The time only keeps the entries of a day in order.
-            timestamp = sameDay?.timestamp
-                ?: day.atTime(LocalTime.now(JalaliCalendar.TEHRAN)).atZone(JalaliCalendar.TEHRAN).toInstant().toEpochMilli(),
+            timestamp = sameDay?.timestamp ?: latestTime(),
             kind = Kind.TRANSACTION.wire,
             bankId = null,
             bankName = null,
@@ -57,5 +54,11 @@ data class ManualEntry(
             categoryEdited = true,
             paidFrom = withdrawal?.smsHash,
         )
+    }
+
+    /** People type in what they have already paid: before now, or before the end of an earlier day. */
+    private fun latestTime(): Long {
+        val nextDay = day.plusDays(1).atStartOfDay(JalaliCalendar.TEHRAN).toInstant().toEpochMilli()
+        return minOf(System.currentTimeMillis(), nextDay - 1)
     }
 }
