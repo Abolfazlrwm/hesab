@@ -58,6 +58,7 @@ data class TransactionEntity(
 ) {
     val isIncome: Boolean get() = direction == "in"
     val isTransaction: Boolean get() = kind == "transaction"
+    val isSpending: Boolean get() = isTransaction && !isIncome && !categoryEnum.isOwnTransfer
 
     /** Typed in by the user, so there is no message behind it. */
     val isManual: Boolean get() = paymentMethod != null

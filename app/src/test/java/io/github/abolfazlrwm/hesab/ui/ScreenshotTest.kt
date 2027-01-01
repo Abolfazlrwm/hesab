@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.view.View
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,6 +45,8 @@ import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
+import io.github.abolfazlrwm.hesab.domain.chartMonths
+import io.github.abolfazlrwm.hesab.domain.compare
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.sms.DemoData
@@ -328,8 +332,39 @@ class ScreenshotTest {
     }
 
     @Test
-    fun reports() = shot("5-reports") {
-        ReportsScreen(ReportsState(month, summarize(monthRows), budgets, loaded = true), {}, {}, {})
+    fun reports() {
+        val totals = runBlocking { repository.observeTotals(chartMonths(month, month)).first() }
+        val comparison = compare(totals, month, JalaliCalendar.fromEpochMillis(now))
+        val picked = mutableListOf<JalaliMonth>()
+        shot("5-reports") {
+            ReportsScreen(
+                ReportsState(month, summarize(monthRows), budgets, totals, comparison, loaded = true),
+                onPrevious = {},
+                onNext = {},
+                onPick = { picked += it },
+                onOpenBudgets = {},
+            )
+        }
+        compose.onNodeWithText("۷٫۵ میلیون تومان کمتر از همین موقع در آبان").assertIsDisplayed()
+        compose.onNodeWithContentDescription("آذر ۱۴۰۵: ۶٬۵۸۳٬۰۰۰ تومان").assertIsSelected()
+        compose.onNodeWithContentDescription("آبان ۱۴۰۵: ۱۴٬۱۳۰٬۰۰۰ تومان").performClick()
+        compose.runOnIdle { assertEquals(listOf(JalaliMonth(1405, 8)), picked) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun aNarrowChartKeepsTheMonthBeforeTheOneItShows() {
+        val totals = runBlocking { repository.observeTotals(chartMonths(month, month)).first() }
+        var shown by mutableStateOf(month)
+        val today = JalaliCalendar.fromEpochMillis(now)
+        shot("27-narrow-chart", darkTheme = false) {
+            Surface { TrendCard(totals, shown, compare(totals, shown, today), onPick = {}) }
+        }
+        compose.onNodeWithContentDescription("آبان", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("مرداد", substring = true).assertDoesNotExist()
+        compose.runOnIdle { shown = JalaliMonth(1405, 5) }
+        compose.onNodeWithContentDescription("تیر", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("آذر", substring = true).assertDoesNotExist()
     }
 
     @Test

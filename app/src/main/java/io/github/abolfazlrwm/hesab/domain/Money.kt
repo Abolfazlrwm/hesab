@@ -79,6 +79,19 @@ private fun formatTenths(value: Long): String {
     return "$sign$whole$fraction"
 }
 
+/** One unit for all amounts in a chart, so that each of them only needs a number. */
+enum class ChartUnit(private val rial: Long, val fa: String) {
+    THOUSAND(10_000, "هزار تومان"),
+    MILLION(10_000_000, "میلیون تومان"),
+    ;
+
+    fun format(amount: Long): String = formatTenths((amount + rial / 20) / (rial / 10))
+
+    companion object {
+        fun of(highest: Long): ChartUnit = if (highest < MILLION.rial) THOUSAND else MILLION
+    }
+}
+
 /** Compact values round to a tenth of the displayed unit, including thousands. */
 fun formatTomanShort(rial: Long): String {
     val toman = abs(rial.rialToToman())

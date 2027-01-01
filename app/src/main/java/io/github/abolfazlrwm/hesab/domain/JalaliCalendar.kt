@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -30,9 +31,17 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) : Comparable<
 }
 
 /** A Jalali month, used for monthly summaries and reports. */
-data class JalaliMonth(val year: Int, val month: Int) {
-    fun previous(): JalaliMonth = if (month == 1) JalaliMonth(year - 1, 12) else JalaliMonth(year, month - 1)
-    fun next(): JalaliMonth = if (month == 12) JalaliMonth(year + 1, 1) else JalaliMonth(year, month + 1)
+data class JalaliMonth(val year: Int, val month: Int) : Comparable<JalaliMonth> {
+    val name: String get() = JalaliCalendar.MONTHS[month - 1]
+
+    /** Goes up by one from month to month, also at the end of a year. */
+    val number: Int get() = year * 12 + month - 1
+
+    override fun compareTo(other: JalaliMonth): Int = number - other.number
+
+    operator fun plus(months: Int): JalaliMonth = (number + months).let { JalaliMonth(it / 12, it % 12 + 1) }
+    fun previous(): JalaliMonth = this + -1
+    fun next(): JalaliMonth = this + 1
 
     private val firstDay: LocalDate get() = JalaliDate(year, month, 1).toLocalDate()
 
@@ -42,7 +51,7 @@ data class JalaliMonth(val year: Int, val month: Int) {
     }
 
     /** "آذر ۱۴۰۵" */
-    fun format(): String = "${JalaliCalendar.MONTHS[month - 1]} ${year.toString().toPersianDigits()}"
+    fun format(): String = "$name ${year.toString().toPersianDigits()}"
 }
 
 object JalaliCalendar {
@@ -66,13 +75,16 @@ object JalaliCalendar {
 
     fun currentMonth(now: Instant = Instant.now()): JalaliMonth = today(now).toMonth()
 
-    /** Emits again when a new month starts in Tehran, so a screen left open doesn't stay on the old one. */
-    fun observeCurrentMonth(clock: () -> Instant = Instant::now): Flow<JalaliMonth> = flow {
+    /** Emits again at midnight in Tehran, so a screen left open doesn't stay on the old day. */
+    fun observeToday(clock: () -> Instant = Instant::now): Flow<JalaliDate> = flow {
         while (true) {
-            val now = clock()
-            emit(currentMonth(now))
-            val midnight = now.atZone(TEHRAN).toLocalDate().plusDays(1).atStartOfDay(TEHRAN).toInstant()
-            delay(Duration.between(now, midnight).toMillis() + 1)
+            val today = today(clock())
+            emit(today)
+            val midnight = today.toLocalDate().plusDays(1).atStartOfDay(TEHRAN).toInstant()
+            delay(Duration.between(clock(), midnight).toMillis() + 1)
         }
-    }.distinctUntilChanged()
+    }
+
+    fun observeCurrentMonth(clock: () -> Instant = Instant::now): Flow<JalaliMonth> =
+        observeToday(clock).map { it.toMonth() }.distinctUntilChanged()
 }

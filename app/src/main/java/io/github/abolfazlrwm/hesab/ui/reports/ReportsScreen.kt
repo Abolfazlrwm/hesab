@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.CategoryTotal
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
@@ -44,6 +45,7 @@ import io.github.abolfazlrwm.hesab.ui.ReportsState
 import io.github.abolfazlrwm.hesab.ui.ReportsViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.ShareBar
+import io.github.abolfazlrwm.hesab.ui.TrendCard
 import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
@@ -52,12 +54,18 @@ import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 fun ReportsRoute(repository: TransactionRepository, onOpenBudgets: () -> Unit) {
     val viewModel = viewModel { ReportsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth, onOpenBudgets)
+    ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth, viewModel::show, onOpenBudgets)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Unit, onOpenBudgets: () -> Unit) {
+fun ReportsScreen(
+    state: ReportsState,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onPick: (JalaliMonth) -> Unit,
+    onOpenBudgets: () -> Unit,
+) {
     val summary = state.summary
     Scaffold(topBar = { TopAppBar(title = { Text("گزارش ماهانه", fontWeight = FontWeight.Bold) }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -80,6 +88,7 @@ fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Uni
                     }
                 }
             }
+            item { TrendCard(state.totals, state.month, state.comparison, onPick) }
             if (state.loaded && summary.transactionCount == 0) {
                 item { EmptyState(Icons.Outlined.EventBusy, "این ماه تراکنشی ثبت نشده", "ماه دیگری را انتخاب کنید.") }
             }

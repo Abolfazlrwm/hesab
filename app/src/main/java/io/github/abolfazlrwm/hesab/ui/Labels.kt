@@ -3,6 +3,7 @@ package io.github.abolfazlrwm.hesab.ui
 import io.github.abolfazlrwm.banksms.AccountKind
 import io.github.abolfazlrwm.banksms.AccountRef
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
+import io.github.abolfazlrwm.hesab.domain.Comparison
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 
@@ -39,4 +40,22 @@ fun budgetFa(budget: BudgetProgress): String {
         left == 0L -> "به سقف $limit رسیده"
         else -> "${formatTomanShort(-left)} بیشتر از سقف $limit"
     }
+}
+
+/** «۱٫۴ میلیون تومان کمتر از همین موقع در آبان» */
+fun comparisonFa(comparison: Comparison): String {
+    val difference = comparison.total - comparison.totalBefore
+    val before = if (comparison.until == null) comparison.before.name else "همین موقع در ${comparison.before.name}"
+    return when {
+        difference > 0 -> "${formatTomanShort(difference)} بیشتر از $before"
+        difference < 0 -> "${formatTomanShort(-difference)} کمتر از $before"
+        else -> "به اندازهٔ $before"
+    }
+}
+
+/** What the month is compared with: «تا ۱۷ آبان ۸ میلیون تومان خرج شده بود.» */
+fun comparedWithFa(comparison: Comparison): String {
+    val month = comparison.before.name
+    val spent = if (comparison.totalBefore == 0L) "خرجی ثبت نشده" else "${formatTomanShort(comparison.totalBefore)} خرج شده"
+    return if (comparison.until == null) "در $month $spent بود." else "تا ${comparison.until.toString().toPersianDigits()} $month $spent بود."
 }
