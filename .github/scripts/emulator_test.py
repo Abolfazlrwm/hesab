@@ -2,8 +2,8 @@
 
 usage: emulator_test.py PREVIOUS_APK NEXT_APK SCREENSHOT_FOLDER
 
-It updates 0.4.0, adds the widget, sends an SMS while the app is closed, enters cash and uses the lock.
-Both APKs have to be signed with the same key.
+First a new user starts without SMS and turns it on later. Then it updates 0.4.0, adds the widget, sends an SMS
+while the app is closed, enters cash and uses the lock. Both APKs have to be signed with the same key.
 """
 
 import subprocess
@@ -158,6 +158,40 @@ def send_sms(sender, text):
     raise RuntimeError(f"The message from {sender} never arrived")
 
 
+def start_without_sms(picture):
+    open_app()
+    wait_for("بدون پیامک")
+    # The notification of the last message covers the top of the screen for a while.
+    time.sleep(10)
+    picture("new-user-1-first-screen")
+    tap("بدون پیامک")
+    tap("ثبت اولین خرج")
+    wait_for("مبلغ")
+    shell("input text 340")
+    tap("هزار")
+    wait_for("سیصد و چهل هزار تومان")
+    time.sleep(2)
+    tap("خوراک و رستوران")
+    picture("new-user-2-card-payment")
+    tap("ثبت")
+    wait_for("کارت · ")
+    picture("new-user-3-without-messages")
+
+    tap("تنظیمات")
+    tap("ثبت تراکنش‌ها از روی پیامک")
+    tap("Allow")
+    time.sleep(5)
+    shell("input keyevent KEYCODE_BACK")
+    wait_for("موجودی حساب‌ها")
+    picture("new-user-4-after-turning-on-sms")
+    # The inbox has the message of that payment, and it must not count again.
+    tap("گزارش")
+    wait_for("خوراک و رستوران")
+    wait_for("۳۴۰٬۰۰۰ تومان")
+    assert_absent("خرید با کارت")
+    picture("new-user-5-report")
+
+
 def main():
     previous, following, folder = sys.argv[1], sys.argv[2], Path(sys.argv[3])
     folder.mkdir(exist_ok=True)
@@ -168,13 +202,17 @@ def main():
         print(name, flush=True)
 
     shell("svc power stayon true")
-    adb("install", previous)
-    for permission in ("READ_SMS", "RECEIVE_SMS"):
-        shell(f"pm grant {PACKAGE} android.permission.{permission}")
     wake_modem()
     for message in INBOX:
         send_sms(*message)
     try:
+        adb("install", following)
+        start_without_sms(picture)
+        adb("uninstall", PACKAGE)
+
+        adb("install", previous)
+        for permission in ("READ_SMS", "RECEIVE_SMS"):
+            shell(f"pm grant {PACKAGE} android.permission.{permission}")
         # 0.4.0 counts the transfer and the box as spending and income.
         open_app()
         tap("درخواست دسترسی به پیامک‌ها")
