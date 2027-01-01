@@ -357,8 +357,65 @@ class ScreenshotTest {
     }
 
     @Test
+    fun reportsOpenOnlyTheSelectedMonthsFeesAndReturnToThatMonth() {
+        val current = JalaliCalendar.currentMonth()
+        val previous = current.previous()
+        fun entry(period: JalaliMonth, bank: String, fee: Long) = rows.first { it.isTransaction }.copy(
+            id = 0, smsHash = bank, bankName = bank, kind = "transaction", direction = "out",
+            timestamp = period.days().first().atTime(12, 0).atZone(JalaliCalendar.TEHRAN).toInstant().toEpochMilli(),
+            jalaliYear = period.year, jalaliMonth = period.month, jalaliDay = 1, amount = 120_000L, fee = fee,
+        )
+        runBlocking {
+            val dao = database.transactionDao()
+            dao.deleteAll()
+            dao.insertAll(listOf(entry(current, "بانک ماه جاری", 6_000), entry(previous, "بانک ماه قبل", 2_001)))
+        }
+        fun waitForText(text: String) {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(text).assertIsDisplayed()
+        }
+
+        val currentFees = "ریز کارمزدهای گزارش‌شده: ${formatToman(6_000)}"
+        val previousFees = "ریز کارمزدهای گزارش‌شده: ${formatToman(2_001)}"
+        compose.setContent { HesabTheme { LedgerNavigation(repository) } }
+        compose.onNodeWithText("گزارش").performClick()
+        waitForText(currentFees)
+        compose.onNodeWithContentDescription("ماه قبل").performClick()
+        waitForText(previousFees)
+        compose.onNodeWithText(previous.format()).assertIsDisplayed()
+        compose.onNodeWithText(currentFees).assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/report-fee-link.png")
+
+        compose.onNodeWithText(previousFees).performClick()
+        waitForText("بانک ماه قبل")
+        compose.onNodeWithText("ریز کارمزدها").assertIsDisplayed()
+        compose.onNodeWithText(previous.format()).assertIsDisplayed()
+        compose.onNodeWithText("بانک ماه جاری").assertDoesNotExist()
+        compose.onNodeWithContentDescription("بازگشت").performClick()
+        waitForText(previousFees)
+        compose.onNodeWithText("گزارش ماهانه").assertIsDisplayed()
+        compose.onNodeWithText(previous.format()).assertIsDisplayed()
+    }
+
+    @Test
+    fun anUnreportedFeeIsNotAnActionButAReportedZeroOpensTheHistoricalMonth() {
+        val esfand = JalaliMonth(1403, 12)
+        var report by mutableStateOf(ReportsState(esfand, MonthSummary.EMPTY.copy(transactionCount = 1), loaded = true))
+        var opened: JalaliMonth? = null
+        compose.setContent { HesabTheme { ReportsScreen(report, {}, {}, {}, onOpenFees = { opened = it }) } }
+        val missing = compose.onNodeWithText("کارمزد جداگانه‌ای گزارش نشده است.")
+        missing.assertIsDisplayed()
+        assertTrue(SemanticsActions.OnClick !in missing.fetchSemanticsNode().config)
+        compose.onNodeWithText("ریز کارمزدهای گزارش‌شده:", substring = true).assertDoesNotExist()
+
+        compose.runOnIdle { report = report.copy(summary = report.summary.copy(reportedFees = 0L)) }
+        compose.onNodeWithText("ریز کارمزدهای گزارش‌شده: ${formatToman(0)}").performClick()
+        compose.runOnIdle { assertEquals(esfand, opened) }
+    }
+
+    @Test
     fun reports() = shot("5-reports") {
-        ReportsScreen(ReportsState(month, summarize(monthRows), budgets, loaded = true), {}, {}, {})
+        ReportsScreen(ReportsState(month, summarize(monthRows), budgets, loaded = true), {}, {}, {}, {})
     }
 
     @Test

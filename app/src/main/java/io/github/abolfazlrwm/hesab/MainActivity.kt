@@ -125,6 +125,9 @@ internal fun LedgerNavigation(
     val showBar = Tab.entries.any { it.route == currentRoute }
     val openSettings: () -> Unit = { nav.navigate("settings") }
     val openBudgets: () -> Unit = { nav.navigate("budgets") }
+    val openFees: (JalaliMonth) -> Unit = { month ->
+        nav.navigate("fees/${month.year}/${month.month}") { launchSingleTop = true }
+    }
     val addCash: () -> Unit = { nav.navigate("cash") { launchSingleTop = true } }
     Scaffold(
         bottomBar = {
@@ -157,7 +160,7 @@ internal fun LedgerNavigation(
                     onSeeAll = { nav.switchTab(Tab.TRANSACTIONS.route) },
                     onOpenBudgets = openBudgets,
                     onAddCash = addCash,
-                    onOpenFees = { month -> nav.navigate("fees/${month.year}/${month.month}") { launchSingleTop = true } },
+                    onOpenFees = openFees,
                 )
             }
             composable(
@@ -173,7 +176,9 @@ internal fun LedgerNavigation(
             composable(Tab.TRANSACTIONS.route) {
                 TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") }, onAddCash = addCash)
             }
-            composable(Tab.REPORTS.route) { ReportsRoute(repository, onOpenBudgets = openBudgets) }
+            composable(Tab.REPORTS.route) {
+                ReportsRoute(repository, onOpenBudgets = openBudgets, onOpenFees = openFees)
+            }
             composable("budgets") { BudgetsRoute(repository, onBack = { nav.popBackStack() }) }
             if (settings != null) {
                 composable("settings") { settings({ nav.popBackStack() }, { nav.navigate("privacy") }) }

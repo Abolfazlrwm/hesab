@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.CategoryTotal
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
@@ -49,15 +50,25 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun ReportsRoute(repository: TransactionRepository, onOpenBudgets: () -> Unit) {
+fun ReportsRoute(
+    repository: TransactionRepository,
+    onOpenBudgets: () -> Unit,
+    onOpenFees: (JalaliMonth) -> Unit,
+) {
     val viewModel = viewModel { ReportsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth, onOpenBudgets)
+    ReportsScreen(state, viewModel::previousMonth, viewModel::nextMonth, onOpenBudgets, onOpenFees)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Unit, onOpenBudgets: () -> Unit) {
+fun ReportsScreen(
+    state: ReportsState,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onOpenBudgets: () -> Unit,
+    onOpenFees: (JalaliMonth) -> Unit,
+) {
     val summary = state.summary
     Scaffold(topBar = { TopAppBar(title = { Text("گزارش ماهانه", fontWeight = FontWeight.Bold) }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -69,6 +80,18 @@ fun ReportsScreen(state: ReportsState, onPrevious: () -> Unit, onNext: () -> Uni
                             Total("واریزی", summary.income, IncomeGreen)
                             Total("هزینه", summary.expense, ExpenseRed)
                             Total("خالص", summary.net, MaterialTheme.colorScheme.onSurface)
+                        }
+                        val reportedFees = summary.reportedFees
+                        if (reportedFees != null) {
+                            TextButton(onClick = { onOpenFees(state.month) }) {
+                                Text("ریز کارمزدهای گزارش‌شده: ${formatToman(reportedFees)}")
+                            }
+                        } else if (state.loaded && summary.transactionCount > 0) {
+                            Text(
+                                "کارمزد جداگانه‌ای گزارش نشده است.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         if (summary.ownTransferCount > 0) {
                             Text(
