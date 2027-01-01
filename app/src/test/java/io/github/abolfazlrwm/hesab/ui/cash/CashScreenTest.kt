@@ -204,8 +204,8 @@ class CashScreenTest {
     @Test
     fun anEntryIsAddedChangedAndDeletedInTheLedger() {
         compose.setContent { HesabTheme { LedgerNavigation(TransactionRepository(database, "test")) } }
-        waitForText("هنوز تراکنشی نیست")
-        compose.onNodeWithContentDescription("خرج نقدی").performClick()
+        waitForText("ثبت اولین خرج")
+        compose.onNodeWithText("ثبت اولین خرج").performClick()
         waitForText("مبلغ")
         compose.onNodeWithText("مبلغ").performTextInput("180000")
         compose.onNodeWithText("ثبت").performClick()

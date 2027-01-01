@@ -2,7 +2,7 @@
 
 # حریم خصوصی «حساب»
 
-«حساب» واریز، برداشت و ماندهٔ حساب را از روی پیامک‌های بانکی ثبت می‌کند. برای امتحان برنامه با دادهٔ نمونه نیازی به دسترسی به پیامک‌ها نیست.
+«حساب» واریز، برداشت و ماندهٔ حساب را از روی پیامک‌های بانکی ثبت می‌کند. برای ثبت دستی و دیدن دادهٔ نمونه نیازی به دسترسی به پیامک‌ها نیست.
 
 ## چه پیامک‌هایی خوانده می‌شوند؟
 
@@ -41,7 +41,7 @@
 
 # Hesab privacy policy
 
-Hesab records deposits, withdrawals and balances from bank messages. You can try it with sample data without granting SMS access.
+Hesab records deposits, withdrawals and balances from bank messages. You can enter everything yourself or look at sample data without granting SMS access.
 
 ## Which messages does Hesab read?
 

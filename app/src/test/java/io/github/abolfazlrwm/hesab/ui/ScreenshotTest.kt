@@ -52,7 +52,8 @@ import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsScreen
 import io.github.abolfazlrwm.hesab.ui.home.HomeScreen
 import io.github.abolfazlrwm.hesab.ui.lock.LockScreen
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
-import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
+import io.github.abolfazlrwm.hesab.ui.onboarding.SmsSetupScreen
+import io.github.abolfazlrwm.hesab.ui.onboarding.WelcomeScreen
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
@@ -114,38 +115,62 @@ class ScreenshotTest {
     }
 
     @Test
-    fun onboardingExplainsAccessAndOffersDemoWithoutPermission() {
-        var requests = 0
-        var demoStarts = 0
+    fun theFirstScreenOffersEveryWayToStart() {
+        val chosen = mutableListOf<String>()
         shot("1-onboarding") {
-            OnboardingScreen(
+            WelcomeScreen(
+                onSms = { chosen += "messages" },
+                onWithoutSms = { chosen += "by hand" },
+                onDemo = { chosen += "demo" },
+                onOpenPrivacy = { chosen += "privacy" },
+            )
+        }
+        for (label in listOf("ثبت خودکار از پیامک بانک", "بدون پیامک", "دیدن با دادهٔ نمونه", "متن کامل حریم خصوصی")) {
+            compose.onNodeWithText(label).performClick()
+        }
+        compose.runOnIdle { assertEquals(listOf("messages", "by hand", "demo", "privacy"), chosen) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun theChoicesFitOnASmallPhone() {
+        compose.setContent { HesabTheme { WelcomeScreen({}, {}, {}, {}) } }
+        compose.onNodeWithText("بدون پیامک").assertIsDisplayed()
+        compose.onNodeWithText("دیدن با دادهٔ نمونه").assertIsDisplayed()
+    }
+
+    @Test
+    fun smsAccessIsExplainedBeforeItIsRequested() {
+        var requests = 0
+        shot("26-sms-setup") {
+            SmsSetupScreen(
                 busy = false,
                 problem = null,
+                onBack = {},
                 onAsk = { requests++ },
                 onOpenAppInfo = {},
                 onOpenPrivacy = {},
-                onDemo = { demoStarts++ },
+                onWithoutSms = {},
             )
         }
         compose.onNodeWithText("همهٔ پیامک‌های صندوق ورودی", substring = true).assertIsDisplayed()
         compose.onNodeWithText("پیامک‌های دیگر ذخیره نمی‌شوند", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
-        compose.runOnIdle {
-            assertEquals(1, demoStarts)
-            assertEquals(0, requests)
-        }
+        compose.runOnIdle { assertEquals(0, requests) }
+        compose.onNodeWithText("درخواست دسترسی به پیامک‌ها").performClick()
+        compose.runOnIdle { assertEquals(1, requests) }
     }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun smsPermissionDenied() = shot("7-onboarding-denied", darkTheme = false) {
-        OnboardingScreen(
+        SmsSetupScreen(
             busy = false,
             problem = OnboardingProblem.DENIED,
+            onBack = {},
             onAsk = {},
             onOpenAppInfo = {},
             onOpenPrivacy = {},
-            onDemo = {},
+            onWithoutSms = {},
         )
     }
 
@@ -153,19 +178,20 @@ class ScreenshotTest {
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun blockedAccessShowsBothActionsOnASmallPhone() {
         shot("10-onboarding-blocked", darkTheme = false) {
-            OnboardingScreen(
+            SmsSetupScreen(
                 busy = false,
                 problem = OnboardingProblem.BLOCKED,
+                onBack = {},
                 onAsk = {},
                 onOpenAppInfo = {},
                 onOpenPrivacy = {},
-                onDemo = {},
+                onWithoutSms = {},
                 blockedHelp = smsBlockedHelp(sdk = 35),
             )
         }
         compose.onNodeWithText("Allow restricted settings", substring = true).assertIsDisplayed()
         compose.onNodeWithText("باز کردن اطلاعات برنامه").assertIsDisplayed()
-        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("ادامه بدون پیامک").assertIsDisplayed()
     }
 
     @Test
@@ -215,7 +241,7 @@ class ScreenshotTest {
         var opened = false
         shot("11-home-sms-off") {
             HomeScreen(
-                HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true),
+                HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), hasMessages = true, loaded = true),
                 onOpenTransaction = {},
                 onOpenSettings = { opened = true },
                 onSeeAll = {},
@@ -351,7 +377,7 @@ class ScreenshotTest {
         val app = ApplicationProvider.getApplicationContext<HesabApp>()
         var opened = false
         compose.setContent { HesabTheme { HesabRoot(app.container) { opened = true } } }
-        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
+        compose.onNodeWithText("دیدن با دادهٔ نمونه").performClick()
         compose.runOnIdle { assertTrue(opened) }
         compose.onNodeWithContentDescription("تنظیمات").performClick()
         compose.onNodeWithText("بازگردانی پشتیبان").assertIsDisplayed()
@@ -366,7 +392,7 @@ class ScreenshotTest {
         compose.onNodeWithText("چه پیامک‌هایی خوانده می‌شوند؟").assertIsDisplayed()
         compose.onNodeWithContentDescription("بازگشت").performClick()
 
-        compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
+        compose.onNodeWithText("دیدن با دادهٔ نمونه").performClick()
         compose.onNodeWithContentDescription("تنظیمات").performClick()
         compose.onNodeWithText("حریم خصوصی").performClick()
         compose.onNodeWithText("چه پیامک‌هایی خوانده می‌شوند؟").assertIsDisplayed()

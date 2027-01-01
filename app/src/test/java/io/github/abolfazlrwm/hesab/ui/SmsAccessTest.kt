@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -52,8 +53,8 @@ class SmsAccessTest {
         ViewModelProvider(compose.activity, factory)[SettingsViewModel::class.java]
     }
 
-    private fun waitForText(text: String) = compose.waitUntil(timeoutMillis = 10_000) {
-        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    private fun waitForText(text: String, substring: Boolean = false) = compose.waitUntil(timeoutMillis = 10_000) {
+        compose.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty()
     }
 
     // Robolectric only runs what the import posts to the UI thread while Compose waits for idle.
@@ -86,6 +87,7 @@ class SmsAccessTest {
         var finished = false
         compose.setContent { HesabTheme { OnboardingRoute(onDone = { finished = true }, onOpenDemo = {}) } }
 
+        compose.onNodeWithText("ثبت خودکار از پیامک بانک").performClick()
         compose.onNodeWithText("درخواست دسترسی به پیامک‌ها").performClick()
         refusePermission()
         compose.onNodeWithText("باز کردن اطلاعات برنامه").performClick()
@@ -104,6 +106,7 @@ class SmsAccessTest {
         compose.setContent { HesabTheme { OnboardingRoute(onDone = { finished = true }, onOpenDemo = {}) } }
 
         // Nothing answers for the inbox until the provider below is registered.
+        compose.onNodeWithText("ثبت خودکار از پیامک بانک").performClick()
         compose.onNodeWithText("درخواست دسترسی به پیامک‌ها").performClick()
         waitForText("خواندن پیامک‌ها انجام نشد")
         assertFalse(finished)
@@ -112,6 +115,21 @@ class SmsAccessTest {
         compose.onNodeWithText("تلاش دوباره").performClick()
         waitOnUiThread { finished }
         assertEquals(1, runBlocking { app.container.repository.count() })
+    }
+
+    @Test
+    fun aLedgerKeptByHandNeverWarnsAboutMissingMessages() {
+        compose.setContent { HesabTheme { HesabRoot(app.container, onOpenDemo = {}) } }
+        compose.onNodeWithText("بدون پیامک").performClick()
+        waitForText("ثبت اولین خرج")
+        compose.onNodeWithText("روشن کردن ثبت خودکار").assertExists()
+        compose.onNodeWithText("ثبت اولین خرج").performClick()
+        waitForText("مبلغ")
+        compose.onNodeWithText("مبلغ").performTextInput("30000")
+        compose.onNodeWithText("ثبت").performClick()
+
+        waitForText("نقدی · ", substring = true)
+        compose.onNodeWithText("ثبت خودکار خاموش است").assertDoesNotExist()
     }
 
     @Test

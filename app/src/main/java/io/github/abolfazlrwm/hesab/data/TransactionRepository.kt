@@ -70,6 +70,9 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     suspend fun count(): Int = transactions.count()
 
+    /** Whether any entry came from a bank message. Without one, nobody waits for the next. */
+    fun observeHasMessages(): Flow<Boolean> = transactions.observeHasMessages()
+
     internal suspend fun recheckStoredBalances() = withContext(Dispatchers.Default) {
         // Corrected rows drop out of the query, so page by id rather than offset.
         var lastId = 0L

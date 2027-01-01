@@ -172,9 +172,10 @@ class StoreListingTest {
     }
 
     @Test
-    fun theFirstScreen() {
+    fun whatHappensToMessages() {
         compose.setContent { Page("حریم خصوصی", "پیامک‌ها روی خود گوشی\nو بدون اینترنت بررسی می‌شوند") }
-        save("5-first-screen")
+        compose.onNodeWithText("ثبت خودکار از پیامک بانک").performClick()
+        save("5-privacy")
     }
 
     /** Myket wants at least three plain screenshots. */
