@@ -18,7 +18,7 @@ Hesab records deposits and withdrawals from Iranian bank SMS. It shows amounts i
 
 **“App was denied access”** on Android 15 or newer means that SMS access is blocked because the APK didn't come from a store. Go back to App info, choose [**Allow restricted settings**][restricted] from the three-dot menu, then allow SMS under Permissions.
 
-**Start with or without bank SMS.** The [first screen][start] asks how you want to keep your ledger. **ثبت خودکار از پیامک بانک** first [explains][setup] which messages are checked and then asks for access. **بدون پیامک** opens an [empty ledger][empty] for entries you add yourself, and you can turn on SMS later in Settings. To restore a backup, start that way and open Settings. **دیدن با دادهٔ نمونه** opens a [demo][demo] with a separate ledger. Its entries and edits disappear on exit and stay out of your reports and backups.
+**Start with or without bank SMS.** The [first screen][start] asks how you want to keep your ledger. **ثبت خودکار از پیامک بانک** first [explains][setup] which messages are checked and then asks for access. **بدون پیامک** opens an [empty ledger][empty] for entries you add yourself, and you can turn on SMS later in Settings. **پشتیبان دارم** restores a backup from another phone. **دیدن با دادهٔ نمونه** opens a [demo][demo] with a separate ledger. Its entries and edits disappear on exit and stay out of your reports and backups.
 
 ### Follow a purchase
 
@@ -57,7 +57,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 **«App was denied access»** در اندروید ۱۵ و بالاتر یعنی دسترسی پیامک بسته است، چون APK از فروشگاه نصب نشده. به «اطلاعات برنامه» برگردید، از منوی سه‌نقطه [**Allow restricted settings**][restricted] (اجازه دادن به تنظیمات محدودشده) را انتخاب کنید و بعد در بخش «اجازه‌ها» پیامک را مجاز کنید.
 
-**شروع با پیامک بانک یا بدون آن.** در [صفحهٔ شروع][start] انتخاب می‌کنید دفترتان چطور پر شود. «ثبت خودکار از پیامک بانک» اول [توضیح می‌دهد][setup] کدام پیامک‌ها بررسی می‌شوند و بعد اجازه می‌خواهد. «بدون پیامک» یک [دفتر خالی][empty] باز می‌کند تا خرج‌ها را خودتان ثبت کنید. ثبت خودکار را بعداً هم می‌توانید از تنظیمات روشن کنید. برای بازگردانی پشتیبان هم از همین راه وارد شوید و به تنظیمات بروید. «دیدن با دادهٔ نمونه» یک [نمونه][demo] با دفتر جداگانه است. با خروج، تراکنش‌ها و تغییرات آن پاک می‌شوند و وارد گزارش‌ها و پشتیبان شما نمی‌شوند.
+**شروع با پیامک بانک یا بدون آن.** در [صفحهٔ شروع][start] انتخاب می‌کنید دفترتان چطور پر شود. «ثبت خودکار از پیامک بانک» اول [توضیح می‌دهد][setup] کدام پیامک‌ها بررسی می‌شوند و بعد اجازه می‌خواهد. «بدون پیامک» یک [دفتر خالی][empty] باز می‌کند تا خرج‌ها را خودتان ثبت کنید. ثبت خودکار را بعداً هم می‌توانید از تنظیمات روشن کنید. «پشتیبان دارم» دفتر گوشی قبلی‌تان را از فایل پشتیبان برمی‌گرداند. «دیدن با دادهٔ نمونه» یک [نمونه][demo] با دفتر جداگانه است. با خروج، تراکنش‌ها و تغییرات آن پاک می‌شوند و وارد گزارش‌ها و پشتیبان شما نمی‌شوند.
 
 ### از خرید تا گزارش ماهانه
 

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,7 +25,11 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,9 +58,25 @@ import io.github.abolfazlrwm.hesab.ui.icon
 private val ROOM_FOR_THE_PICTURE = 650.dp
 
 @Composable
-fun WelcomeScreen(onSms: () -> Unit, onWithoutSms: () -> Unit, onDemo: () -> Unit, onOpenPrivacy: () -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        BoxWithConstraints(Modifier.safeDrawingPadding()) {
+fun WelcomeScreen(
+    busy: Boolean,
+    message: String?,
+    onMessageShown: () -> Unit,
+    onSms: () -> Unit,
+    onWithoutSms: () -> Unit,
+    onRestore: () -> Unit,
+    onDemo: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+) {
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbar.showSnackbar(message)
+            onMessageShown()
+        }
+    }
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        BoxWithConstraints(Modifier.padding(padding)) {
             val showPicture = maxHeight >= ROOM_FOR_THE_PICTURE
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -76,12 +95,14 @@ fun WelcomeScreen(onSms: () -> Unit, onWithoutSms: () -> Unit, onDemo: () -> Uni
                     }
                 }
                 if (showPicture) ReportPicture()
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Choice(
                     icon = Icons.Outlined.Sms,
                     title = "ثبت خودکار از پیامک بانک",
                     body = "خرج و واریز خودشان ثبت می‌شوند. اول می‌خوانید کدام پیامک‌ها بررسی می‌شوند.",
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    enabled = !busy,
                     onClick = onSms,
                 )
                 Choice(
@@ -90,19 +111,23 @@ fun WelcomeScreen(onSms: () -> Unit, onWithoutSms: () -> Unit, onDemo: () -> Uni
                     body = "خرج‌ها را خودتان با چند لمس می‌نویسید. ثبت خودکار را بعداً هم می‌شود روشن کرد.",
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
+                    enabled = !busy,
                     onClick = onWithoutSms,
                 )
                 Column {
+                    val noPadding = PaddingValues(0.dp)
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        val noPadding = PaddingValues(0.dp)
-                        TextButton(onDemo, contentPadding = noPadding) { Text("دیدن با دادهٔ نمونه") }
-                        TextButton(onOpenPrivacy, contentPadding = noPadding) { Text("متن کامل حریم خصوصی") }
+                        TextButton(onRestore, enabled = !busy, contentPadding = noPadding) { Text("پشتیبان دارم") }
+                        TextButton(onDemo, enabled = !busy, contentPadding = noPadding) { Text("دیدن با دادهٔ نمونه") }
                     }
-                    Text(
-                        "«حساب» مجوز اینترنت ندارد.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "«حساب» مجوز اینترنت ندارد.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(onOpenPrivacy, contentPadding = noPadding) { Text("حریم خصوصی") }
+                    }
                 }
             }
         }
@@ -131,11 +156,13 @@ private fun Choice(
     body: String,
     color: Color,
     contentColor: Color,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick,
         Modifier.fillMaxWidth(),
+        enabled = enabled,
         shape = RoundedCornerShape(20.dp),
         color = color,
         contentColor = contentColor,
