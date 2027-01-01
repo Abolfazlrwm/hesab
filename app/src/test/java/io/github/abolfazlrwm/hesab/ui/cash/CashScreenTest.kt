@@ -2,7 +2,9 @@ package io.github.abolfazlrwm.hesab.ui.cash
 
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -85,8 +87,9 @@ class CashScreenTest {
     fun anAmountIsTypedAsItIsSpoken() {
         open(darkTheme = true)
         compose.onNodeWithText("ثبت").assertIsNotEnabled()
-        compose.onNodeWithText("مبلغ").performTextInput("۱۸۰")
+        compose.onNodeWithText("مبلغ").assertIsFocused().performTextInput("۱۸۰")
         compose.onNodeWithText("هزار").performClick()
+        compose.onNodeWithText("مبلغ").assertIsNotFocused()
         compose.onNodeWithText("صد و هشتاد هزار تومان").assertIsDisplayed()
         compose.onNodeWithText("خوراک و رستوران").performClick()
         compose.onNodeWithText("یادداشت").performScrollTo().performTextInput("نان و میوه")
