@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.data.AccountBalance
+import io.github.abolfazlrwm.hesab.data.CashEntry
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
@@ -98,6 +99,21 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
 
     fun setNote(id: Long, note: String) {
         viewModelScope.launch { repository.setNote(id, note) }
+    }
+
+    // Leaving the screen cancels this scope, so the callers wait until the ledger has changed.
+    fun saveCash(entry: CashEntry, old: TransactionEntity?, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            repository.saveCash(entry, old)
+            onSaved()
+        }
+    }
+
+    fun deleteCash(id: Long, onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            repository.deleteCash(id)
+            onDeleted()
+        }
     }
 
     companion object {

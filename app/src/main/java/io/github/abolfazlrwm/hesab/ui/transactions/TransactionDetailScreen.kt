@@ -17,6 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -50,7 +52,6 @@ import io.github.abolfazlrwm.hesab.data.Counterparty
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
-import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import io.github.abolfazlrwm.hesab.domain.formatSignedToman
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
@@ -66,7 +67,7 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
 
 @Composable
-fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: () -> Unit) {
+fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: () -> Unit, onEditCash: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
     val detail by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
     TransactionDetailScreen(
@@ -75,6 +76,8 @@ fun TransactionDetailRoute(repository: TransactionRepository, id: Long, onBack: 
         onCategory = { tx, category, rememberIt -> viewModel.setCategory(tx, category, rememberIt) },
         onForgetCategory = viewModel::forgetCategory,
         onNote = { note -> viewModel.setNote(id, note) },
+        onEditCash = onEditCash,
+        onDeleteCash = { viewModel.deleteCash(id, onBack) },
     )
 }
 
@@ -86,14 +89,23 @@ fun TransactionDetailScreen(
     onCategory: (TransactionEntity, Category, Boolean) -> Unit,
     onForgetCategory: (TransactionEntity) -> Unit,
     onNote: (String) -> Unit,
+    onEditCash: () -> Unit,
+    onDeleteCash: () -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("جزئیات تراکنش", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "بازگشت") }
+                },
+                actions = {
+                    if (detail?.row?.isCash == true) {
+                        IconButton(onClick = onEditCash) { Icon(Icons.Outlined.Edit, contentDescription = "ویرایش") }
+                        IconButton(onClick = { deleting = true }) { Icon(Icons.Outlined.Delete, contentDescription = "حذف") }
+                    }
                 },
             )
         },
@@ -151,23 +163,27 @@ fun TransactionDetailScreen(
             }
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    InfoRow("بانک", row.bankName ?: "—")
-                    InfoRow("حساب", row.accountLast4?.let(::maskedNumber) ?: "—")
+                    if (!row.isCash) {
+                        InfoRow("بانک", row.bankName ?: "—")
+                        InfoRow("حساب", row.accountLast4?.let(::maskedNumber) ?: "—")
+                    }
                     counterparty?.let { InfoRow("طرف مقابل", accountFa(it.account)) }
                     InfoRow("نوع", if (row.isTransaction) channelFa(row.channel) else "اعلام موجودی")
                     row.fee?.let { InfoRow("کارمزد", formatToman(it)) }
                     row.balance?.let { InfoRow("مانده پس از تراکنش", formatToman(it)) }
-                    InfoRow("زمان", JalaliDate(row.jalaliYear, row.jalaliMonth, row.jalaliDay).format() + " · " + clockOf(row.timestamp))
+                    InfoRow("زمان", row.date.format() + if (row.isCash) "" else " · " + clockOf(row.timestamp))
                 }
             }
             NoteEditor(row.note, onNote)
-            AppCard {
-                Column {
-                    Text("پیامک اصلی", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(6.dp))
-                    Text(row.body, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(6.dp))
-                    Text(leftToRight(row.sender), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!row.isCash) {
+                AppCard {
+                    Column {
+                        Text("پیامک اصلی", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(6.dp))
+                        Text(row.body, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.height(6.dp))
+                        Text(leftToRight(row.sender), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -180,6 +196,20 @@ fun TransactionDetailScreen(
                     onCategory(row, category, rememberForCounterparty)
                     picking = false
                 },
+            )
+        }
+        if (deleting) {
+            AlertDialog(
+                onDismissRequest = { deleting = false },
+                title = { Text("این تراکنش حذف شود؟") },
+                text = { Text("تراکنش نقدی پیامک ندارد و بعد از حذف فقط از پشتیبان برمی‌گردد.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deleting = false
+                        onDeleteCash()
+                    }) { Text("حذف", color = ExpenseRed) }
+                },
+                dismissButton = { TextButton(onClick = { deleting = false }) { Text("انصراف") } },
             )
         }
     }
@@ -258,7 +288,8 @@ private fun CategoryPicker(
                     HorizontalDivider()
                 }
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Category.forDirection(row.isIncome).forEach { category ->
+                    val categories = if (row.isCash) Category.forCash(row.isIncome) else Category.forDirection(row.isIncome)
+                    categories.forEach { category ->
                         CategoryOption(category, category == row.categoryEnum) { onPick(category, applyToAll) }
                         HorizontalDivider()
                     }

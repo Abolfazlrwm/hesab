@@ -170,12 +170,12 @@ class ScreenshotTest {
 
     @Test
     fun home() = shot("2-home") {
-        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), budgets, loaded = true), {}, {}, {}, {})
+        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), budgets, loaded = true), {}, {}, {}, {}, {})
     }
 
     @Test
     fun homeInTheLightTheme() = shot("14-home-light", darkTheme = false) {
-        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {}, {})
+        HomeScreen(HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true), {}, {}, {}, {}, {})
     }
 
     @Test
@@ -199,7 +199,7 @@ class ScreenshotTest {
     fun anAccountThatReportsComesIntoView() {
         val balances = latestBalances(rows)
         var state by mutableStateOf(HomeState(month, balances = balances.drop(1), loaded = true))
-        compose.setContent { HesabTheme { HomeScreen(state, {}, {}, {}, {}) } }
+        compose.setContent { HesabTheme { HomeScreen(state, {}, {}, {}, {}, {}) } }
         compose.onNodeWithText("بلو بانک").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(balances = balances) }
         compose.onNodeWithText("بلو بانک").assertIsDisplayed()
@@ -207,7 +207,7 @@ class ScreenshotTest {
 
     @Test
     fun emptyLedger() = shot("8-empty-ledger") {
-        HomeScreen(HomeState(month, loaded = true), {}, {}, {}, {}, smsOff = true)
+        HomeScreen(HomeState(month, loaded = true), {}, {}, {}, {}, {}, smsOff = true)
     }
 
     @Test
@@ -220,6 +220,7 @@ class ScreenshotTest {
                 onOpenSettings = { opened = true },
                 onSeeAll = {},
                 onOpenBudgets = {},
+                onAddCash = {},
                 smsOff = true,
             )
         }
@@ -229,12 +230,12 @@ class ScreenshotTest {
 
     @Test
     fun transactions() = shot("3-transactions") {
-        TransactionsScreen(TransactionsState(rows = rows, loaded = true), {}, {}, {})
+        TransactionsScreen(TransactionsState(rows = rows, loaded = true), {}, {}, {}, {})
     }
 
     @Test
     fun detail() = shot("4-detail") {
-        TransactionDetailScreen(TransactionDetail(rows.first { it.accountLast4 != null }), {}, { _, _, _ -> }, {}, {})
+        TransactionDetailScreen(TransactionDetail(rows.first { it.accountLast4 != null }), {}, { _, _, _ -> }, {}, {}, {}, {})
     }
 
     @Test
@@ -249,6 +250,8 @@ class ScreenshotTest {
                     onCategory = { _, category, forAll -> picked += category to forAll },
                     onForgetCategory = {},
                     onNote = {},
+                    onEditCash = {},
+                    onDeleteCash = {},
                 )
             }
         }
@@ -268,7 +271,15 @@ class ScreenshotTest {
         val detail = transferDetail(Category.HOUSING, remembered = Category.HOUSING)
         var forgotten = 0
         shot("13-remembered-category", darkTheme = false) {
-            TransactionDetailScreen(detail, {}, { _, _, _ -> }, onForgetCategory = { forgotten++ }, onNote = {})
+            TransactionDetailScreen(
+                detail = detail,
+                onBack = {},
+                onCategory = { _, _, _ -> },
+                onForgetCategory = { forgotten++ },
+                onNote = {},
+                onEditCash = {},
+                onDeleteCash = {},
+            )
         }
         compose.onNodeWithText("فراموش کردن").performClick()
         compose.runOnIdle { assertEquals(1, forgotten) }
@@ -278,7 +289,7 @@ class ScreenshotTest {
     fun anOwnTransferNamesTheOtherAccount() {
         val withdrawal = rows.first { it.categoryEnum == Category.OWN_TRANSFER_OUT }
         val detail = runBlocking { repository.observeDetail(withdrawal.id).first() }
-        shot("19-own-transfer") { TransactionDetailScreen(detail, {}, { _, _, _ -> }, {}, {}) }
+        shot("19-own-transfer") { TransactionDetailScreen(detail, {}, { _, _, _ -> }, {}, {}, {}, {}) }
         compose.onNodeWithText("به بانک صادرات ایران", substring = true).assertIsDisplayed()
     }
 
@@ -384,7 +395,7 @@ class ScreenshotTest {
         shot("9-demo") {
             DemoFrame(onExit = { exited = true }) {
                 val home = HomeState(month, summarize(monthRows), latestBalances(rows), rows.take(8), loaded = true)
-                HomeScreen(home, onOpenTransaction = {}, onOpenSettings = null, onSeeAll = {}, onOpenBudgets = {})
+                HomeScreen(home, {}, onOpenSettings = null, onSeeAll = {}, onOpenBudgets = {}, onAddCash = {})
             }
         }
         compose.onNodeWithText("خروج از نمونه").performClick()

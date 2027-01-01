@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
@@ -42,6 +43,8 @@ import io.github.abolfazlrwm.hesab.data.AccountBalance
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
+import io.github.abolfazlrwm.hesab.ui.ADD_BUTTON_SPACE
+import io.github.abolfazlrwm.hesab.ui.AddCashButton
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.BudgetMeter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
@@ -61,11 +64,12 @@ fun HomeRoute(
     onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
     onOpenBudgets: () -> Unit,
+    onAddCash: () -> Unit,
 ) {
     val viewModel = viewModel { HomeViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val receivesSms = rememberReceivesSms()
-    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, onOpenBudgets, smsOff = !receivesSms)
+    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, onOpenBudgets, onAddCash, smsOff = !receivesSms)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,8 +80,10 @@ fun HomeScreen(
     onOpenSettings: (() -> Unit)?,
     onSeeAll: () -> Unit,
     onOpenBudgets: () -> Unit,
+    onAddCash: () -> Unit,
     smsOff: Boolean = false,
 ) {
+    val list = rememberLazyListState()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -89,8 +95,13 @@ fun HomeScreen(
                 },
             )
         },
+        floatingActionButton = { AddCashButton(list, onAddCash) },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            state = list,
+            contentPadding = PaddingValues(bottom = ADD_BUTTON_SPACE),
+        ) {
             // The demo has no settings and never waits for real messages.
             if (smsOff && onOpenSettings != null && state.recent.isNotEmpty()) {
                 item { SmsOffNotice(onOpenSettings) }
@@ -119,7 +130,7 @@ fun HomeScreen(
                             "در تنظیمات می‌توانید پیامک‌ها را وارد کنید یا پشتیبان را برگردانید."
                         } else {
                             "با رسیدن پیامک بانک، تراکنش خودکار ثبت می‌شود. برای بررسی پیامک‌های قبلی یا بازگردانی پشتیبان به تنظیمات بروید."
-                        },
+                        } + " خرج نقدی را خودتان با دکمهٔ پایین ثبت کنید.",
                     )
                 }
             }

@@ -2,6 +2,7 @@ package io.github.abolfazlrwm.hesab.ui
 
 import io.github.abolfazlrwm.banksms.AccountKind
 import io.github.abolfazlrwm.banksms.AccountRef
+import io.github.abolfazlrwm.hesab.data.CASH_CHANNEL
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
@@ -17,6 +18,7 @@ fun channelFa(channel: String): String = when (channel) {
     "paya" -> "پایا"
     "card_to_card" -> "کارت به کارت"
     "transfer" -> "انتقال"
+    CASH_CHANNEL -> "نقدی"
     else -> "نامشخص"
 }
 

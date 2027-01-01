@@ -19,7 +19,7 @@ internal class LedgerQuery(input: String) {
             // An explicit amount must not match a different price inside the SMS text.
             if (hit || exact) return hit
         }
-        return row.categoryEnum.fa.containsText() || row.bankName?.containsText() == true ||
+        return row.categoryEnum.fa.containsText() || row.sourceFa?.containsText() == true ||
             row.note.containsText() || row.body.containsText()
     }
 

@@ -43,13 +43,11 @@ import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.rialToToman
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
+import io.github.abolfazlrwm.hesab.domain.tomanDigits
 import io.github.abolfazlrwm.hesab.ui.BudgetMeter
 import io.github.abolfazlrwm.hesab.ui.BudgetRow
 import io.github.abolfazlrwm.hesab.ui.BudgetsViewModel
 import io.github.abolfazlrwm.hesab.ui.icon
-
-// Enough for 99 billion toman a month, and far from overflowing in rials.
-private const val MAX_TOMAN_DIGITS = 11
 
 @Composable
 fun BudgetsRoute(repository: TransactionRepository, onBack: () -> Unit) {
@@ -135,9 +133,7 @@ private fun BudgetDialog(row: BudgetRow, onDismiss: () -> Unit, onSave: (Long?) 
         text = {
             OutlinedTextField(
                 value = digits.toPersianDigits(),
-                onValueChange = { typed ->
-                    digits = typed.mapNotNull { it.digitToIntOrNull() }.joinToString("").trimStart('0').take(MAX_TOMAN_DIGITS)
-                },
+                onValueChange = { digits = tomanDigits(it) },
                 label = { Text("مبلغ به تومان") },
                 supportingText = { Text(if (rial > 0) formatToman(rial) else "مثلاً ۵٬۰۰۰٬۰۰۰ تومان") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

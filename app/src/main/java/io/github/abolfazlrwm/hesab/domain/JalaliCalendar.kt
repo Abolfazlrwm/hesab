@@ -17,6 +17,13 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) : Comparable<
 
     val monthName: String get() = JalaliCalendar.MONTHS[month - 1]
 
+    fun toMonth(): JalaliMonth = JalaliMonth(year, month)
+
+    fun toLocalDate(): LocalDate {
+        val (y, m, d) = Jalali.toGregorian(year, month, day)
+        return LocalDate.of(y, m, d)
+    }
+
     /** "۱۷ آذر ۱۴۰۵" */
     fun format(withYear: Boolean = true): String =
         "${day.toString().toPersianDigits()} $monthName" + if (withYear) " ${year.toString().toPersianDigits()}" else ""
@@ -26,6 +33,13 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) : Comparable<
 data class JalaliMonth(val year: Int, val month: Int) {
     fun previous(): JalaliMonth = if (month == 1) JalaliMonth(year - 1, 12) else JalaliMonth(year, month - 1)
     fun next(): JalaliMonth = if (month == 12) JalaliMonth(year + 1, 1) else JalaliMonth(year, month + 1)
+
+    private val firstDay: LocalDate get() = JalaliDate(year, month, 1).toLocalDate()
+
+    fun days(): List<LocalDate> {
+        val end = next().firstDay
+        return generateSequence(firstDay) { it.plusDays(1) }.takeWhile { it < end }.toList()
+    }
 
     /** "آذر ۱۴۰۵" */
     fun format(): String = "${JalaliCalendar.MONTHS[month - 1]} ${year.toString().toPersianDigits()}"
@@ -50,7 +64,7 @@ object JalaliCalendar {
 
     fun today(now: Instant = Instant.now()): JalaliDate = fromLocalDate(now.atZone(TEHRAN).toLocalDate())
 
-    fun currentMonth(now: Instant = Instant.now()): JalaliMonth = today(now).let { JalaliMonth(it.year, it.month) }
+    fun currentMonth(now: Instant = Instant.now()): JalaliMonth = today(now).toMonth()
 
     /** Emits again when a new month starts in Tehran, so a screen left open doesn't stay on the old one. */
     fun observeCurrentMonth(clock: () -> Instant = Instant::now): Flow<JalaliMonth> = flow {

@@ -17,7 +17,7 @@
 
 برای اینکه پیامک هنگام دریافت و خواندن دوبارهٔ صندوق دو بار ثبت نشود، «حساب» از فرستنده، متن و زمان پیامک یک شناسه می‌سازد و کنار تراکنش نگه می‌دارد. اگر اندروید زمان ارسال و دریافت را جداگانه بدهد، برنامه برای هر دو زمان شناسه نگه می‌دارد.
 
-یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی شما هم روی گوشی ذخیره می‌شوند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
+تراکنش‌های نقدی که خودتان ثبت می‌کنید، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی هم روی گوشی ذخیره می‌شوند. لغو دسترسی به پیامک در تنظیمات اندروید، اطلاعات قبلی را پاک نمی‌کند.
 
 ## قفل برنامه
 
@@ -56,7 +56,7 @@ Hesab saves a message in its local database only if it recognizes a transaction 
 
 To match a new message with its inbox copy, Hesab stores a fingerprint of the sender, text and timestamp alongside the entry. When Android supplies both send and receipt times, Hesab keeps a fingerprint for each time.
 
-Your notes, budgets and category rules are also stored on your phone. Revoking SMS access in Android settings does not erase existing data.
+Cash entries you add yourself, notes, budgets and category rules are also stored on your phone. Revoking SMS access in Android settings does not erase existing data.
 
 ## App lock
 

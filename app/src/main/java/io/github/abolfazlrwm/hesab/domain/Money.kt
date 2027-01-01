@@ -8,6 +8,18 @@ private const val PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
 private const val PLUS = "\u200E+"
 private const val MINUS = "\u200E−"
 
+// Enough for 99 billion toman, and far from overflowing in rials.
+const val MAX_TOMAN_DIGITS = 11
+
+private val BELOW_TWENTY = listOf(
+    "", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه",
+    "ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده",
+)
+private val TENS = listOf("", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود")
+private val HUNDREDS =
+    listOf("", "صد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد")
+private val SCALES = listOf("", "هزار", "میلیون", "میلیارد")
+
 /** Replace ASCII digits with Persian digits. */
 fun String.toPersianDigits(): String = buildString(length) {
     for (ch in this@toPersianDigits) append(if (ch in '0'..'9') PERSIAN_DIGITS[ch - '0'] else ch)
@@ -24,6 +36,30 @@ fun Long.groupedPersian(): String {
         }
     }
     return (if (this < 0) MINUS else "") + grouped.toPersianDigits()
+}
+
+/** What someone typed or pasted as an amount in toman, reduced to its digits: «۱۸۰٬۰۰۰» → "180000" */
+fun tomanDigits(typed: String): String =
+    typed.mapNotNull { it.digitToIntOrNull() }.joinToString("").trimStart('0').take(MAX_TOMAN_DIGITS)
+
+/** 1180000 → "یک میلیون و صد و هشتاد هزار". For amounts up to [MAX_TOMAN_DIGITS] digits. */
+fun Long.toPersianWords(): String {
+    val groups = mutableListOf<String>()
+    var rest = this
+    for (scale in SCALES) {
+        val group = (rest % 1_000).toInt()
+        // People say «هزار», but «یک میلیون».
+        val words = if (group == 1 && scale == "هزار") "" else hundredsInWords(group)
+        if (group > 0) groups += "$words $scale".trim()
+        rest /= 1_000
+    }
+    return groups.reversed().joinToString(" و ")
+}
+
+private fun hundredsInWords(number: Int): String {
+    val rest = number % 100
+    val words = if (rest < 20) listOf(BELOW_TWENTY[rest]) else listOf(TENS[rest / 10], BELOW_TWENTY[rest % 10])
+    return (listOf(HUNDREDS[number / 100]) + words).filter { it.isNotEmpty() }.joinToString(" و ")
 }
 
 /** Whole toman only, truncated toward zero. Use formatToman for ledger values. */

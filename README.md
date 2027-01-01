@@ -26,6 +26,7 @@ The screenshots use fictional messages. A purchase for **3,400,000 rials** appea
 
 - [Transactions][search] — Search for `۳۴۰٬۰۰۰ تومان` or `3,400,000 ریال`. You can also search by bank, category or note and filter by direction.
 - [Purchase details][detail] — Read the SMS, add a note or change the category. For a transfer, you can also apply the category to every past and future transfer in the same direction with that card or account. If the bank only prints the last four digits, Hesab goes by those.
+- [Cash][cash] — Add what you pay or receive in cash with the button on Home. Pick a past day from a [Persian calendar][days]. The entry counts in the report and budgets, and you can edit or delete it. No message brings it back after that, only a backup.
 - [Own transfers][own] — When the same amount leaves one of your accounts and reaches another within 10 minutes, neither entry counts as spending or income. If they have nothing to do with each other, change the category of one and both count again. Money you move into or out of a Blu box is left out as well. For slower transfers such as Paya, choose **بین حساب‌های خودم** for both entries yourself.
 - [Monthly report][report] — See totals by category. [Home][home] shows income, spending, net, fees and the last reported balances. Tap a balance for the exact amount.
 - [Budgets][budgets] — Set the most you want to spend on a category in a Jalali month. Home and the report show how much is left.
@@ -36,7 +37,7 @@ The screenshots use fictional messages. A purchase for **3,400,000 rials** appea
 
 With permission, Hesab reads the text, sender and time of **every inbox message** on import (`READ_SMS`) and checks new messages as they arrive (`RECEIVE_SMS`). This includes personal SMS.
 
-Only recognized transactions and balance notices from verified bank senders are saved, including the full text, sender and time. Other messages are not saved. [Declining access][denied] still lets you use the demo.
+Only recognized transactions and balance notices from verified bank senders are saved, including the full text, sender and time. Other messages are not saved. [Declining access][denied] still lets you use the demo and add cash yourself.
 
 In [Settings][settings], choose where to save a password-encrypted backup. It includes saved messages, notes, budgets and category rules. If an entry already exists, restoring can recover missing notes and categories without overwriting local edits. [Privacy and deletion](PRIVACY.md) · [Release notes](CHANGELOG.md)
 
@@ -64,6 +65,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 - [تراکنش‌ها][search] — «۳۴۰٬۰۰۰ تومان» یا «۳٬۴۰۰٬۰۰۰ ریال» را جست‌وجو کنید. با نام بانک، دسته یا یادداشت هم می‌توانید جست‌وجو کنید و فقط واریزها یا برداشت‌ها را ببینید.
 - [جزئیات خرید][detail] — متن پیامک را ببینید، یادداشت بنویسید یا دسته را عوض کنید. برای یک انتقال می‌توانید همان دسته را به همهٔ انتقال‌های قبلی و بعدی با همان جهت و همان کارت یا حساب هم بدهید. اگر بانک فقط چهار رقم آخر را نوشته باشد، «حساب» همان چهار رقم را ملاک می‌گیرد.
+- [خرج نقدی][cash] — پولی را که نقد می‌دهید یا می‌گیرید، با دکمهٔ صفحهٔ خانه ثبت کنید. روزهای قبل را از [تقویم شمسی][days] انتخاب کنید. این تراکنش هم در گزارش و بودجه حساب می‌شود و می‌توانید ویرایش یا حذفش کنید. بعد از حذف، هیچ پیامکی آن را برنمی‌گرداند و فقط در پشتیبان می‌ماند.
 - [انتقال بین حساب‌های خودتان][own] — وقتی مبلغی از یک حساب شما برداشت شود و همان مبلغ تا ۱۰ دقیقه بعد به حساب دیگرتان برسد، هیچ‌کدام در جمع خرج و واریز نمی‌آید. اگر این دو به هم ربطی ندارند، دستهٔ یکی را عوض کنید تا هر دو دوباره حساب شوند. پولی که در بلوبانک به باکس می‌برید یا از آن برمی‌دارید هم در این جمع نیست. برای انتقال‌های کندتر مثل پایا، خودتان برای هر دو تراکنش «بین حساب‌های خودم» را انتخاب کنید.
 - [گزارش ماهانه][report] — جمع هر دسته را ببینید. [خانه][home] واریز، هزینه، خالص، کارمزد و آخرین مانده‌های اعلام‌شده را نشان می‌دهد. برای دیدن مبلغ دقیق، مانده را لمس کنید.
 - [بودجهٔ ماهانه][budgets] — سقف خرج یک ماه شمسی را برای هر دسته مشخص کنید. خانه و گزارش نشان می‌دهند چقدر مانده است.
@@ -74,7 +76,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 با اجازهٔ شما، «حساب» هنگام وارد کردن پیامک‌ها متن، فرستنده و زمان **همهٔ پیامک‌های صندوق ورودی** را می‌خواند (`READ_SMS`) و هر پیامک جدید را هنگام دریافت بررسی می‌کند (`RECEIVE_SMS`). این دسترسی شامل پیامک‌های شخصی هم می‌شود.
 
-فقط پیامک‌هایی که برنامه به‌عنوان تراکنش یا اعلام موجودی از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، با متن کامل، فرستنده و زمان ذخیره می‌شوند. پیامک‌های دیگر ذخیره نمی‌شوند. پس از [رد دسترسی][denied] هم می‌توانید از حالت نمونه استفاده کنید.
+فقط پیامک‌هایی که برنامه به‌عنوان تراکنش یا اعلام موجودی از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، با متن کامل، فرستنده و زمان ذخیره می‌شوند. پیامک‌های دیگر ذخیره نمی‌شوند. پس از [رد دسترسی][denied] هم می‌توانید از حالت نمونه استفاده کنید و خرج نقدی را خودتان ثبت کنید.
 
 در [تنظیمات][settings] محل ذخیرهٔ پشتیبان رمزدار را خودتان انتخاب می‌کنید. این فایل پیامک‌های ذخیره‌شده، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را هم دارد. اگر تراکنشی از قبل ثبت شده باشد، «حساب» می‌تواند یادداشت و دستهٔ جاافتاده را از پشتیبان برگرداند و ویرایش‌های شما را نگه دارد. [حریم خصوصی و حذف داده‌ها](PRIVACY.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
 
@@ -114,6 +116,8 @@ Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.
 [home]: docs/screenshots/2-home.png
 [search]: docs/screenshots/3-transactions.png
 [detail]: docs/screenshots/4-detail.png
+[cash]: docs/screenshots/23-cash.png
+[days]: docs/screenshots/24-day-picker.png
 [own]: docs/screenshots/19-own-transfer.png
 [report]: docs/screenshots/5-reports.png
 [budgets]: docs/screenshots/17-budgets.png

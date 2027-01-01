@@ -27,7 +27,13 @@ enum class Category(val fa: String, val isIncome: Boolean) {
     val isOwnTransfer: Boolean get() = this == OWN_TRANSFER_OUT || this == OWN_TRANSFER_IN
 
     companion object {
+        // These say what the bank did with the money.
+        private val BANK_ONLY = setOf(
+            PURCHASE, CASH, TRANSFER_OUT, OWN_TRANSFER_OUT, FEES, INTEREST, TRANSFER_IN, OWN_TRANSFER_IN,
+        )
+
         fun fromName(name: String): Category = entries.firstOrNull { it.name == name } ?: OTHER_OUT
         fun forDirection(income: Boolean): List<Category> = entries.filter { it.isIncome == income }
+        fun forCash(income: Boolean): List<Category> = forDirection(income) - BANK_ONLY
     }
 }

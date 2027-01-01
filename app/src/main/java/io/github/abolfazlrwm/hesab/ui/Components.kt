@@ -12,17 +12,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,7 +72,7 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 
 /** Steps through months. The older one is on the right, like in a Persian calendar. */
 @Composable
-fun MonthSwitcher(month: JalaliMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
+fun MonthSwitcher(month: JalaliMonth, onPrevious: () -> Unit, onNext: () -> Unit, hasNext: Boolean = true) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -76,11 +82,32 @@ fun MonthSwitcher(month: JalaliMonth, onPrevious: () -> Unit, onNext: () -> Unit
         IconButton(onClick = onPrevious) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "ماه قبل")
         }
-        Text(month.format(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        IconButton(onClick = onNext) {
+        Text(
+            month.format(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        IconButton(onClick = onNext, enabled = hasNext) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "ماه بعد")
         }
     }
+}
+
+/** Room below a list, so that its last row isn't covered by [AddCashButton]. */
+val ADD_BUTTON_SPACE = 88.dp
+
+/** Opens the form for cash. Once [list] is scrolled, only the icon stays. */
+@Composable
+fun AddCashButton(list: LazyListState, onClick: () -> Unit) {
+    val atTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex == 0 } }
+    ExtendedFloatingActionButton(
+        text = { Text("خرج نقدی") },
+        // Screen readers only get this one. The button hides its text from them.
+        icon = { Icon(Icons.Outlined.Add, contentDescription = "خرج نقدی") },
+        onClick = onClick,
+        expanded = atTop,
+    )
 }
 
 fun clockOf(millis: Long): String {
@@ -121,9 +148,10 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val date = "${row.jalaliDay.toString().toPersianDigits()} ${JalaliCalendar.MONTHS[row.jalaliMonth - 1]}"
+            // The app only knows when cash was typed in, not when it was spent.
+            val time = if (row.isCash) null else clockOf(row.timestamp)
             Text(
-                text = listOfNotNull(row.bankName, date, clockOf(row.timestamp)).joinToString(" · "),
+                text = listOfNotNull(row.sourceFa, row.date.format(withYear = false), time).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

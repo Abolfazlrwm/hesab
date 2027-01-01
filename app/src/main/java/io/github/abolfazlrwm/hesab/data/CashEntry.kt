@@ -1,0 +1,51 @@
+package io.github.abolfazlrwm.hesab.data
+
+import io.github.abolfazlrwm.banksms.Direction
+import io.github.abolfazlrwm.banksms.Kind
+import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.UUID
+
+/** Cash the user spent or received. The amount is in rials. */
+data class CashEntry(
+    val amount: Long,
+    val isIncome: Boolean,
+    val category: Category,
+    val day: LocalDate,
+    val note: String = "",
+) {
+    /** The ledger row for this entry. It takes the place of [old] when that one is being edited. */
+    fun toRow(old: TransactionEntity? = null): TransactionEntity {
+        val date = JalaliCalendar.fromLocalDate(day)
+        val sameDay = old?.takeIf { it.date == date }
+        return TransactionEntity(
+            id = old?.id ?: 0,
+            // Other rows have the hash of their message here.
+            smsHash = old?.smsHash ?: UUID.randomUUID().toString(),
+            sender = "",
+            body = "",
+            // The time only keeps the entries of a day in order.
+            timestamp = sameDay?.timestamp
+                ?: day.atTime(LocalTime.now(JalaliCalendar.TEHRAN)).atZone(JalaliCalendar.TEHRAN).toInstant().toEpochMilli(),
+            kind = Kind.TRANSACTION.wire,
+            bankId = null,
+            bankName = null,
+            direction = (if (isIncome) Direction.IN else Direction.OUT).wire,
+            amount = amount,
+            balance = null,
+            fee = null,
+            channel = CASH_CHANNEL,
+            accountKey = null,
+            accountLast4 = null,
+            counterpartyLast4 = null,
+            category = category.name,
+            note = note,
+            jalaliYear = date.year,
+            jalaliMonth = date.month,
+            jalaliDay = date.day,
+            noteEdited = true,
+            categoryEdited = true,
+        )
+    }
+}
