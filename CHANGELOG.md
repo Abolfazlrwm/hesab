@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+### Changed
+- Read new bank messages with [bank-sms-ir 0.4.0](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.4.0).
+  Messages with malformed thousands groups are skipped. Repeating the same fee in a fee-only debit does not add a second charge.
+  Rescanning does not reclassify an existing balance notice as a transaction.
+
 ### Added
 - Cash entries. Add what you pay or receive in cash with the button on Home and Transactions. Type «۱۸۰», tap «هزار» and check the amount in words, then pick a category and a day from a Persian calendar. You can edit and delete these entries later, and encrypted backups include them. Hold down the app icon to get to the form faster. Entries you make often are offered again and fill in the form with one tap.
 - Cash from an ATM isn't counted twice. A cash entry is taken off the last withdrawal unless you switch that off, and the details of a withdrawal list what it was spent on. Only the rest still counts as «برداشت نقدی», in the month of the withdrawal.
