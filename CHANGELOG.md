@@ -10,8 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
   Rescanning does not reclassify an existing balance notice as a transaction.
 
 ### Added
-- Preview how the current parser reads stored bank messages from Settings. The report counts
-  differences without reading the SMS inbox or changing any saved entry. Cash entries are excluded.
+- Preview how the current parser reads stored bank messages from Settings. Differences in the
+  reported fee or signed balance count even when the transaction amount is unchanged. Missing
+  values are not zero. The preview skips manual entries and does not modify the ledger or read the inbox.
 - Cash entries. Add what you pay or receive in cash with the button on Home and Transactions. Type «۱۸۰», tap «هزار» and check the amount in words, then pick a category and a day from a Persian calendar. You can edit and delete these entries later, and encrypted backups include them. Hold down the app icon to get to the form faster. Entries you make often are offered again and fill in the form with one tap.
 - Cash from an ATM isn't counted twice. A cash entry is taken off the last withdrawal unless you switch that off, and the details of a withdrawal list what it was spent on. Only the rest still counts as «برداشت نقدی», in the month of the withdrawal.
 

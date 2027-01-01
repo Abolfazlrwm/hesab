@@ -52,13 +52,15 @@ internal fun ParserPreviewDialog(load: suspend () -> ParserPreview, onDismiss: (
                     else -> {
                         Text("پیامک‌های بررسی‌شده: ${report.examined.toString().toPersianDigits()}")
                         if (report.different == 0) {
-                            Text("در پذیرش پیام، نوع یا جهت، مبلغ و حساب تفاوتی دیده نشد.")
+                            Text("در پذیرش پیام، نوع یا جهت تراکنش، مبلغ، کارمزد، مانده و حساب تفاوتی دیده نشد.")
                         } else {
                             Text("پیامک‌های متفاوت: ${report.different.toString().toPersianDigits()}", fontWeight = FontWeight.Bold)
-                            Text("دیگر پذیرفته نمی‌شود: ${report.rejected.toString().toPersianDigits()}")
-                            Text("نوع یا جهت متفاوت: ${report.kindOrDirectionChanges.toString().toPersianDigits()}")
-                            Text("مبلغ متفاوت: ${report.amountChanges.toString().toPersianDigits()}")
-                            Text("شناسهٔ حساب متفاوت: ${report.accountChanges.toString().toPersianDigits()}")
+                            DifferenceCount("دیگر پذیرفته نمی‌شود", report.rejected)
+                            DifferenceCount("نوع یا جهت متفاوت", report.kindOrDirectionChanges)
+                            DifferenceCount("مبلغ متفاوت", report.amountChanges)
+                            DifferenceCount("کارمزد متفاوت", report.feeChanges)
+                            DifferenceCount("ماندهٔ متفاوت", report.balanceChanges)
+                            DifferenceCount("شناسهٔ حساب متفاوت", report.accountChanges)
                             Text("یک پیامک ممکن است در چند مورد تفاوت داشته باشد.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -68,4 +70,9 @@ internal fun ParserPreviewDialog(load: suspend () -> ParserPreview, onDismiss: (
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } },
     )
+}
+
+@Composable
+private fun DifferenceCount(label: String, count: Int) {
+    if (count > 0) Text("$label: ${count.toString().toPersianDigits()}")
 }
