@@ -80,6 +80,8 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         var rejected = 0
         var kindOrDirection = 0
         var amount = 0
+        var fee = 0
+        var balance = 0
         var account = 0
         while (afterId < throughId) {
             val page = transactions.storedSmsForPreview(afterId, throughId)
@@ -95,11 +97,15 @@ class TransactionRepository(private val database: HesabDatabase, private val app
                 }
                 val typeChanged = stored.kind != fresh.kind || stored.direction != fresh.direction
                 val amountChanged = stored.amount != fresh.amount
+                val feeChanged = stored.fee != fresh.fee
+                val balanceChanged = stored.balance != fresh.balance
                 val accountChanged = stored.accountKey != fresh.accountKey
                 if (typeChanged) kindOrDirection++
                 if (amountChanged) amount++
+                if (feeChanged) fee++
+                if (balanceChanged) balance++
                 if (accountChanged) account++
-                if (typeChanged || amountChanged || accountChanged) different++
+                if (typeChanged || amountChanged || feeChanged || balanceChanged || accountChanged) different++
             }
             afterId = page.last().id
         }
@@ -109,6 +115,8 @@ class TransactionRepository(private val database: HesabDatabase, private val app
             rejected = rejected,
             kindOrDirectionChanges = kindOrDirection,
             amountChanges = amount,
+            feeChanges = fee,
+            balanceChanges = balance,
             accountChanges = account,
         )
     }

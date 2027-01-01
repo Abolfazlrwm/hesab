@@ -7,6 +7,8 @@ data class ParserPreview(
     val rejected: Int = 0,
     val kindOrDirectionChanges: Int = 0,
     val amountChanges: Int = 0,
+    val feeChanges: Int = 0,
+    val balanceChanges: Int = 0,
     val accountChanges: Int = 0,
 )
 
@@ -18,5 +20,7 @@ class StoredSmsForPreview(
     val kind: String,
     val direction: String?,
     val amount: Long?,
+    val fee: Long?,
+    val balance: Long?,
     val accountKey: String?,
 )

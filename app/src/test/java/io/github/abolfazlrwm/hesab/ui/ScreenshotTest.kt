@@ -386,15 +386,13 @@ class ScreenshotTest {
     @OptIn(ExperimentalRoborazziApi::class)
     @Test
     fun previewShowsDistinctMessagesAndOverlappingReasons() {
-        val report = ParserPreview(
-            examined = 4, different = 2, rejected = 1, kindOrDirectionChanges = 1, amountChanges = 1, accountChanges = 1,
-        )
+        val report = ParserPreview(examined = 4, different = 2, rejected = 1, feeChanges = 1, balanceChanges = 1)
         compose.setContent { HesabTheme { ParserPreviewDialog(load = { report }, onDismiss = {}) } }
         val reasons = listOf(
-            "پیامک‌های متفاوت: ۲", "دیگر پذیرفته نمی‌شود: ۱", "نوع یا جهت متفاوت: ۱",
-            "مبلغ متفاوت: ۱", "شناسهٔ حساب متفاوت: ۱",
+            "پیامک‌های متفاوت: ۲", "دیگر پذیرفته نمی‌شود: ۱", "کارمزد متفاوت: ۱", "ماندهٔ متفاوت: ۱",
         )
         for (line in reasons) compose.onNodeWithText(line).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("مبلغ متفاوت:", substring = true).assertDoesNotExist()
         captureScreenRoboImage("build/outputs/roborazzi/parser-preview.png")
     }
 

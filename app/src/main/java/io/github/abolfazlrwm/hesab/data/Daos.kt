@@ -48,8 +48,8 @@ interface TransactionDao {
     suspend fun lastEntryId(): Long?
 
     @Query(
-        """SELECT id, sender, body, timestamp, kind, direction, amount, accountKey FROM transactions
-           WHERE id > :afterId AND id <= :throughId AND channel != 'cash'
+        """SELECT id, sender, body, timestamp, kind, direction, amount, fee, balance, accountKey FROM transactions
+           WHERE id > :afterId AND id <= :throughId AND channel != 'cash' AND body != ''
            ORDER BY id LIMIT 100""",
     )
     suspend fun storedSmsForPreview(afterId: Long, throughId: Long): List<StoredSmsForPreview>

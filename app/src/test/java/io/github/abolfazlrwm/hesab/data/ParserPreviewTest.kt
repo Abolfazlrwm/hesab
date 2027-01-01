@@ -8,6 +8,7 @@ import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +64,46 @@ class ParserPreviewTest {
 
         assertEquals(expected, repository.previewParserChanges())
         assertEquals(expected, repository.previewParserChanges())
+        assertEquals(before, dao.getAll())
+    }
+
+    @Test
+    fun aFeeOnlyDebitWithTheSameAmountCanLoseItsSeparateFee() = runTest {
+        val sms = RawSms("0999 992 0000", "کارمزد:۲٬۰۰۰ ریال\nکارمزد:200 تومان\nمانده:900,000 ریال", 5_000)
+        val fresh = requireNotNull(SmsIngestor.toEntity(sms))
+        assertEquals(2_000L, fresh.amount)
+        assertNull(fresh.fee)
+        val dao = database.transactionDao()
+        dao.insertAll(listOf(fresh.copy(fee = 2_000, note = "یادداشت نمونه", noteEdited = true)))
+        val before = dao.getAll()
+
+        assertEquals(ParserPreview(examined = 1, different = 1, feeChanges = 1), repository.previewParserChanges())
+        assertEquals(before, dao.getAll())
+    }
+
+    @Test
+    fun comparesAbsentValuesWithZeroAndKeepsTheBalanceSign() = runTest {
+        fun parse(body: String, time: Long) = requireNotNull(SmsIngestor.toEntity(RawSms("0999 992 0000", body, time)))
+        val missing = parse("برداشت مبلغ:120,000 ریال", 1_000)
+        val zero = parse("برداشت مبلغ:120,000 ریال\nکارمزد:0 ریال\nمانده:0 ریال", 2_000)
+        val overdrawn = parse("برداشت مبلغ:120,000 ریال\nمانده:-900,000 ریال", 3_000)
+        assertEquals(null to null, missing.fee to missing.balance)
+        assertEquals(0L to 0L, zero.fee to zero.balance)
+        assertEquals(-900_000L, overdrawn.balance)
+
+        val dao = database.transactionDao()
+        dao.insertAll(listOf(
+            missing.copy(fee = 0L, balance = 0L),
+            zero.copy(fee = null, balance = null),
+            overdrawn.copy(balance = 900_000L),
+            debit(4_000),
+            missing.copy(smsHash = "manual", sender = "", body = "", channel = "card"),
+        ))
+        val before = dao.getAll()
+        assertEquals(
+            ParserPreview(examined = 4, different = 3, feeChanges = 2, balanceChanges = 3),
+            repository.previewParserChanges(),
+        )
         assertEquals(before, dao.getAll())
     }
 
