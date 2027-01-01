@@ -42,6 +42,7 @@ import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.domain.MonthSummary
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
@@ -193,6 +194,20 @@ class ScreenshotTest {
         }
         val title = compose.onNodeWithText("حساب").fetchSemanticsNode().boundsInRoot
         assertTrue("The title starts at ${title.top}", title.top >= 96)
+    }
+
+    @Test
+    @Config(qualifiers = "fa-w320dp-h640dp-xhdpi")
+    fun homeDoesNotDisplayAnUnreportedFeeAsZero() {
+        var summary by mutableStateOf(MonthSummary.EMPTY.copy(income = 50_000, expense = 10_000))
+        compose.setContent { HesabTheme { HomeScreen(HomeState(month, summary, loaded = true), {}, {}, {}, {}, {}) } }
+        compose.onNodeWithText("کارمزدهای گزارش‌شده").assertIsDisplayed()
+        compose.onNodeWithText("گزارش نشده").assertIsDisplayed()
+        compose.onNodeWithText("۰ تومان").assertDoesNotExist()
+
+        compose.runOnIdle { summary = summary.copy(reportedFees = 0) }
+        compose.onNodeWithText("گزارش نشده").assertDoesNotExist()
+        compose.onNodeWithText("۰ تومان").assertIsDisplayed()
     }
 
     @Test

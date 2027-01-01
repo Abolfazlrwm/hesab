@@ -14,6 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - Cash from an ATM isn't counted twice. A cash entry is taken off the last withdrawal unless you switch that off, and the details of a withdrawal list what it was spent on. Only the rest still counts as «برداشت نقدی», in the month of the withdrawal.
 
 ### Fixed
+- Home shows “not reported” when no transaction states a separate fee, rather than showing zero.
+  An explicitly reported zero still displays as zero; the monthly figure sums reported fees only.
 - The arrows next to the month in Reports point the way they go.
 
 ## [0.5.0] - 2026-12-31

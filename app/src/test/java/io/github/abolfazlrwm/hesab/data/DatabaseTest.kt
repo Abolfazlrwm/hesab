@@ -106,7 +106,7 @@ class DatabaseTest {
         val month = summarize(rows)
         assertEquals(1, month.transactionCount)
         assertEquals(2_000L, month.expense)
-        assertEquals(0L, month.fees)
+        assertNull(month.reportedFees)
     }
 
     @Test

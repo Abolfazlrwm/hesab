@@ -10,7 +10,7 @@ data class CategoryTotal(val category: Category, val total: Long, val count: Int
 data class MonthSummary(
     val income: Long,
     val expense: Long,
-    val fees: Long,
+    val reportedFees: Long?,
     val expenseByCategory: List<CategoryTotal>,
     val incomeByCategory: List<CategoryTotal>,
     val transactionCount: Int,
@@ -19,7 +19,7 @@ data class MonthSummary(
     val net: Long get() = income - expense
 
     companion object {
-        val EMPTY = MonthSummary(0, 0, 0, emptyList(), emptyList(), 0, 0)
+        val EMPTY = MonthSummary(0, 0, null, emptyList(), emptyList(), 0, 0)
     }
 }
 
@@ -40,7 +40,7 @@ fun summarize(rows: List<TransactionEntity>, recorded: Map<String, Long> = empty
     return MonthSummary(
         income = income.sumOf { counted(it) },
         expense = expense.sumOf { counted(it) },
-        fees = transactions.sumOf { it.fee ?: 0 },
+        reportedFees = transactions.asSequence().mapNotNull { it.fee }.reduceOrNull(Long::plus),
         expenseByCategory = byCategory(expense),
         incomeByCategory = byCategory(income),
         transactionCount = transactions.size,

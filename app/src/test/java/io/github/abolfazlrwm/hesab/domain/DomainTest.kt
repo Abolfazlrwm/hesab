@@ -267,9 +267,18 @@ class SummaryTest {
     }
 
     @Test
+    fun reportedFeesDistinguishMissingValuesFromAnExplicitZero() {
+        val row = rows.first { it.isTransaction }.copy(fee = null)
+        assertNull(summarize(emptyList()).reportedFees)
+        assertNull(summarize(listOf(row)).reportedFees)
+        assertEquals(0L, summarize(listOf(row, row.copy(fee = 0L))).reportedFees)
+        assertEquals(3_000L, summarize(listOf(row, row.copy(fee = 1_000L), row.copy(fee = 2_000L))).reportedFees)
+    }
+
+    @Test
     fun anOwnTransferOnlyAddsItsFee() {
         val transfer = rows.first { !it.isIncome }.copy(category = "OWN_TRANSFER_OUT", fee = 9_000)
-        val expected = MonthSummary.EMPTY.copy(fees = 9_000, transactionCount = 1, ownTransferCount = 1)
+        val expected = MonthSummary.EMPTY.copy(reportedFees = 9_000, transactionCount = 1, ownTransferCount = 1)
         assertEquals(expected, summarize(listOf(transfer)))
     }
 
