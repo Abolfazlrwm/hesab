@@ -1,4 +1,4 @@
-package io.github.abolfazlrwm.hesab.ui.cash
+package io.github.abolfazlrwm.hesab.ui.entry
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -62,8 +62,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.abolfazlrwm.hesab.data.CashEntry
 import io.github.abolfazlrwm.hesab.data.Category
+import io.github.abolfazlrwm.hesab.data.ManualEntry
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
@@ -83,42 +83,42 @@ import java.time.LocalDate
 
 /** The form for a new entry, paid [from] a withdrawal if the user came from there. */
 @Composable
-fun NewCashRoute(repository: TransactionRepository, from: Long?, onDone: () -> Unit) {
+fun NewEntryRoute(repository: TransactionRepository, from: Long?, onDone: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
-    CashForm(viewModel, old = null, from, onDone)
+    EntryForm(viewModel, old = null, from, onDone)
 }
 
 @Composable
-fun EditCashRoute(repository: TransactionRepository, id: Long, onDone: () -> Unit) {
+fun EditEntryRoute(repository: TransactionRepository, id: Long, onDone: () -> Unit) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
     val detail by remember(id) { viewModel.observe(id) }.collectAsStateWithLifecycle(initialValue = null)
-    detail?.let { CashForm(viewModel, old = it.row, from = it.withdrawal?.id, onDone) }
+    detail?.let { EntryForm(viewModel, old = it.row, from = it.withdrawal?.id, onDone) }
 }
 
 @Composable
-private fun CashForm(viewModel: TransactionsViewModel, old: TransactionEntity?, from: Long?, onDone: () -> Unit) {
-    val usual = remember { viewModel.observeUsualCash() }.collectAsStateWithLifecycle(initialValue = null).value ?: return
+private fun EntryForm(viewModel: TransactionsViewModel, old: TransactionEntity?, from: Long?, onDone: () -> Unit) {
+    val usual = remember { viewModel.observeUsualEntries() }.collectAsStateWithLifecycle(initialValue = null).value ?: return
     val withdrawals = remember(old) { viewModel.observeWithdrawals(old) }
         .collectAsStateWithLifecycle(initialValue = null).value ?: return
-    CashScreen(
+    EntryScreen(
         old = old,
         usual = usual,
         withdrawals = withdrawals,
         from = from,
         onBack = onDone,
-        onSave = { viewModel.saveCash(it, old, onSaved = onDone) },
+        onSave = { viewModel.saveManual(it, old, onSaved = onDone) },
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CashScreen(
+fun EntryScreen(
     old: TransactionEntity?,
     usual: List<TransactionEntity>,
     withdrawals: List<Withdrawal>,
     from: Long?,
     onBack: () -> Unit,
-    onSave: (CashEntry) -> Unit,
+    onSave: (ManualEntry) -> Unit,
     today: LocalDate = LocalDate.now(JalaliCalendar.TEHRAN),
 ) {
     var isIncome by rememberSaveable { mutableStateOf(old?.isIncome == true) }
@@ -146,7 +146,7 @@ fun CashScreen(
             Button(
                 onClick = {
                     saving = true
-                    onSave(CashEntry(rial, isIncome, category, day, note.trim(), withdrawal?.row.takeIf { isWithdrawn }))
+                    onSave(ManualEntry(rial, isIncome, category, day, note.trim(), withdrawal?.row.takeIf { isWithdrawn }))
                 },
                 modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),
                 enabled = rial > 0 && !saving,
@@ -160,7 +160,7 @@ fun CashScreen(
             }
             AmountField(amount, focused = old == null) { amount = it }
             if (old == null && usual.isNotEmpty()) {
-                UsualCash(usual) {
+                UsualEntries(usual) {
                     isIncome = it.isIncome
                     amount = amountOf(it)
                     category = it.categoryEnum
@@ -252,7 +252,7 @@ private fun amountOf(row: TransactionEntity?) = amountOf(row?.amount?.rialToToma
 
 /** Fills in the form with an entry the user makes often. Only the day stays. */
 @Composable
-private fun UsualCash(rows: List<TransactionEntity>, onPick: (TransactionEntity) -> Unit) {
+private fun UsualEntries(rows: List<TransactionEntity>, onPick: (TransactionEntity) -> Unit) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -286,7 +286,7 @@ private object GroupedDigits : VisualTransformation {
 @Composable
 private fun CategoryChips(isIncome: Boolean, selected: Category, onSelect: (Category) -> Unit) {
     FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (category in Category.forCash(isIncome)) {
+        for (category in Category.forManual(isIncome)) {
             FilterChip(
                 selected = category == selected,
                 onClick = { onSelect(category) },

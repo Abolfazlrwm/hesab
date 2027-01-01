@@ -7,11 +7,11 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.graphics.drawable.IconCompat
 
 /** Leads to the form for cash. Navigation opens it on top of Home. */
-internal const val CASH_LINK = "hesab://cash"
+internal const val ENTRY_LINK = "hesab://cash"
 
 /** For the menu that opens when the app icon is held down. */
-internal fun cashShortcut(context: Context): ShortcutInfoCompat {
-    val open = Intent(Intent.ACTION_VIEW, Uri.parse(CASH_LINK), context, MainActivity::class.java)
+internal fun entryShortcut(context: Context): ShortcutInfoCompat {
+    val open = Intent(Intent.ACTION_VIEW, Uri.parse(ENTRY_LINK), context, MainActivity::class.java)
         // The link is only followed when the activity starts, so an open app has to start over.
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     return ShortcutInfoCompat.Builder(context, "cash")

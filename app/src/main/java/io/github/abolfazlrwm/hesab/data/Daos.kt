@@ -63,7 +63,7 @@ interface TransactionDao {
     fun observeCategory(category: String): Flow<List<TransactionEntity>>
 
     @Query("SELECT * FROM transactions WHERE channel = '$CASH_CHANNEL' ORDER BY timestamp DESC LIMIT :limit")
-    fun observeRecentCash(limit: Int): Flow<List<TransactionEntity>>
+    fun observeRecentManual(limit: Int): Flow<List<TransactionEntity>>
 
     @Query("SELECT * FROM transactions WHERE paidFrom IN (:hashes) ORDER BY timestamp DESC")
     suspend fun findPaidFrom(hashes: List<String>): List<TransactionEntity>
@@ -81,7 +81,7 @@ interface TransactionDao {
     suspend fun updateNote(id: Long, note: String)
 
     @Query("DELETE FROM transactions WHERE id = :id AND channel = '$CASH_CHANNEL'")
-    suspend fun deleteCash(id: Long)
+    suspend fun deleteManual(id: Long)
 
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()

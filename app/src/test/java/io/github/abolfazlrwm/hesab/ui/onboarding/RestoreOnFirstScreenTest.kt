@@ -13,9 +13,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.HesabRoot
-import io.github.abolfazlrwm.hesab.data.CashEntry
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
+import io.github.abolfazlrwm.hesab.data.ManualEntry
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
@@ -45,7 +45,7 @@ class RestoreOnFirstScreenTest {
     private fun backupOfOneEntry(password: String): ByteArray = runBlocking {
         val database = HesabDatabase.inMemory(app)
         val otherPhone = TransactionRepository(database, "test")
-        otherPhone.saveCash(CashEntry(1_800_000, isIncome = false, Category.FOOD, LocalDate.now(JalaliCalendar.TEHRAN)))
+        otherPhone.saveManual(ManualEntry(1_800_000, isIncome = false, Category.FOOD, LocalDate.now(JalaliCalendar.TEHRAN)))
         otherPhone.exportBackup(password.toCharArray()).also { database.close() }
     }
 

@@ -8,7 +8,7 @@ import java.time.LocalTime
 import java.util.UUID
 
 /** Cash the user spent or received. The amount is in rials. */
-data class CashEntry(
+data class ManualEntry(
     val amount: Long,
     val isIncome: Boolean,
     val category: Category,

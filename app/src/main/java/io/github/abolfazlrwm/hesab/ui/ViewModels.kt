@@ -8,8 +8,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.abolfazlrwm.hesab.HesabApp
 import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.data.AccountBalance
-import io.github.abolfazlrwm.hesab.data.CashEntry
 import io.github.abolfazlrwm.hesab.data.Category
+import io.github.abolfazlrwm.hesab.data.ManualEntry
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
@@ -104,19 +104,19 @@ class TransactionsViewModel(private val repository: TransactionRepository) : Vie
 
     fun observeWithdrawals(edited: TransactionEntity?): Flow<List<Withdrawal>> = repository.observeWithdrawals(edited)
 
-    fun observeUsualCash(): Flow<List<TransactionEntity>> = repository.observeUsualCash()
+    fun observeUsualEntries(): Flow<List<TransactionEntity>> = repository.observeUsualEntries()
 
     // Leaving the screen cancels this scope, so the callers wait until the ledger has changed.
-    fun saveCash(entry: CashEntry, old: TransactionEntity?, onSaved: () -> Unit) {
+    fun saveManual(entry: ManualEntry, old: TransactionEntity?, onSaved: () -> Unit) {
         viewModelScope.launch {
-            repository.saveCash(entry, old)
+            repository.saveManual(entry, old)
             onSaved()
         }
     }
 
-    fun deleteCash(id: Long, onDeleted: () -> Unit) {
+    fun deleteManual(id: Long, onDeleted: () -> Unit) {
         viewModelScope.launch {
-            repository.deleteCash(id)
+            repository.deleteManual(id)
             onDeleted()
         }
     }

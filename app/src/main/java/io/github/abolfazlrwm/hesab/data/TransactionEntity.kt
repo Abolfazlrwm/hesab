@@ -59,12 +59,12 @@ data class TransactionEntity(
     val isTransaction: Boolean get() = kind == "transaction"
 
     /** Typed in by the user, so there is no message behind it. */
-    val isCash: Boolean get() = channel == CASH_CHANNEL
+    val isManual: Boolean get() = channel == CASH_CHANNEL
     val categoryEnum: Category get() = Category.fromName(category)
     val date: JalaliDate get() = JalaliDate(jalaliYear, jalaliMonth, jalaliDay)
 
     /** The bank, or that it was cash. */
-    val sourceFa: String? get() = if (isCash) "نقدی" else bankName
+    val sourceFa: String? get() = if (isManual) "نقدی" else bankName
 }
 
 /** A user decision remembered for future messages, e.g. counterparty card ...1234 → RENT. */

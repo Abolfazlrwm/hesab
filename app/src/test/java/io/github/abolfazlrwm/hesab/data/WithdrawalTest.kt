@@ -46,11 +46,11 @@ class WithdrawalTest {
 
     private suspend fun withdraw(sms: RawSms = atm()): TransactionEntity {
         repository.ingest(listOf(sms))
-        return repository.observeAll().first().first { !it.isCash }
+        return repository.observeAll().first().first { !it.isManual }
     }
 
     private fun bread(withdrawal: TransactionEntity?, amount: Long = 1_800_000, day: LocalDate = spent) =
-        CashEntry(amount, isIncome = false, Category.FOOD, day, "نان", withdrawal)
+        ManualEntry(amount, isIncome = false, Category.FOOD, day, "نان", withdrawal)
 
     private suspend fun spending(month: Int): Map<Category, Long> =
         repository.observeSummary(JalaliMonth(1405, month)).first().expenseByCategory.associate { it.category to it.total }
@@ -58,25 +58,25 @@ class WithdrawalTest {
     @Test
     fun cashCountsWhereItWasSpentAndNotAgainInTheWithdrawal() = runTest {
         val withdrawal = withdraw()
-        repository.saveCash(bread(withdrawal, day = withdrawn))
+        repository.saveManual(bread(withdrawal, day = withdrawn))
         assertEquals(mapOf(Category.CASH to 3_200_000L, Category.FOOD to 1_800_000L), spending(month = 9))
         assertEquals(5_000_000L, repository.observeSummary(JalaliMonth(1405, 9)).first().expense)
 
-        repository.saveCash(bread(withdrawal))
+        repository.saveManual(bread(withdrawal))
         assertEquals(mapOf(Category.CASH to 1_400_000L, Category.FOOD to 1_800_000L), spending(month = 9))
         assertEquals(mapOf(Category.FOOD to 1_800_000L), spending(month = 10))
     }
 
     @Test
     fun spendingMoreThanTheWithdrawalNeverGoesBelowZero() = runTest {
-        repository.saveCash(bread(withdraw(), amount = 6_000_000, day = withdrawn))
+        repository.saveManual(bread(withdraw(), amount = 6_000_000, day = withdrawn))
         assertEquals(mapOf(Category.FOOD to 6_000_000L), spending(month = 9))
     }
 
     @Test
     fun aDeletedEntryLeavesItsMoneyToTheWithdrawalAgain() = runTest {
-        repository.saveCash(bread(withdraw()))
-        repository.deleteCash(repository.observeAll().first().single { it.isCash }.id)
+        repository.saveManual(bread(withdraw()))
+        repository.deleteManual(repository.observeAll().first().single { it.isManual }.id)
         assertEquals(mapOf(Category.CASH to 5_000_000L), spending(month = 9))
         assertEquals(emptyMap<Category, Long>(), spending(month = 10))
     }
@@ -84,8 +84,8 @@ class WithdrawalTest {
     @Test
     fun theMoneyOfAnEntryIsFreeWhileItIsEdited() = runTest {
         val withdrawal = withdraw()
-        repository.saveCash(bread(withdrawal))
-        val entry = repository.observeAll().first().single { it.isCash }
+        repository.saveManual(bread(withdrawal))
+        val entry = repository.observeAll().first().single { it.isManual }
         assertEquals(listOf(Withdrawal(withdrawal, 3_200_000)), repository.observeWithdrawals(edited = null).first())
         assertEquals(listOf(Withdrawal(withdrawal, 5_000_000)), repository.observeWithdrawals(edited = entry).first())
     }
@@ -93,8 +93,8 @@ class WithdrawalTest {
     @Test
     fun detailsConnectBothSides() = runTest {
         val withdrawal = withdraw()
-        repository.saveCash(bread(withdrawal))
-        val entry = repository.observeAll().first().single { it.isCash }
+        repository.saveManual(bread(withdrawal))
+        val entry = repository.observeAll().first().single { it.isManual }
         assertEquals(listOf(entry), repository.observeDetail(withdrawal.id).first()?.paidWithIt)
         assertEquals(withdrawal, repository.observeDetail(entry.id).first()?.withdrawal)
     }
@@ -103,7 +103,7 @@ class WithdrawalTest {
     fun aBackupKeepsTheConnectionWhenTheInboxHasAnotherTime() = runTest {
         val password = "withdrawal fixture".toCharArray()
         val live = atm()
-        repository.saveCash(bread(withdraw(live)))
+        repository.saveManual(bread(withdraw(live)))
         val backup = repository.exportBackup(password)
 
         repository.deleteAll()

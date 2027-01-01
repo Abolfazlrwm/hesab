@@ -72,8 +72,8 @@ fun TransactionDetailRoute(
     repository: TransactionRepository,
     id: Long,
     onBack: () -> Unit,
-    onEditCash: () -> Unit,
-    onAddCash: () -> Unit,
+    onEdit: () -> Unit,
+    onAddEntry: () -> Unit,
     onOpenTransaction: (Long) -> Unit,
 ) {
     val viewModel = viewModel { TransactionsViewModel(repository) }
@@ -84,9 +84,9 @@ fun TransactionDetailRoute(
         onCategory = { tx, category, rememberIt -> viewModel.setCategory(tx, category, rememberIt) },
         onForgetCategory = viewModel::forgetCategory,
         onNote = { note -> viewModel.setNote(id, note) },
-        onEditCash = onEditCash,
-        onDeleteCash = { viewModel.deleteCash(id, onBack) },
-        onAddCash = onAddCash,
+        onEdit = onEdit,
+        onDelete = { viewModel.deleteManual(id, onBack) },
+        onAddEntry = onAddEntry,
         onOpenTransaction = onOpenTransaction,
     )
 }
@@ -99,9 +99,9 @@ fun TransactionDetailScreen(
     onCategory: (TransactionEntity, Category, Boolean) -> Unit,
     onForgetCategory: (TransactionEntity) -> Unit,
     onNote: (String) -> Unit,
-    onEditCash: () -> Unit,
-    onDeleteCash: () -> Unit,
-    onAddCash: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onAddEntry: () -> Unit,
     onOpenTransaction: (Long) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
@@ -114,8 +114,8 @@ fun TransactionDetailScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "بازگشت") }
                 },
                 actions = {
-                    if (detail?.row?.isCash == true) {
-                        IconButton(onClick = onEditCash) { Icon(Icons.Outlined.Edit, contentDescription = "ویرایش") }
+                    if (detail?.row?.isManual == true) {
+                        IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, contentDescription = "ویرایش") }
                         IconButton(onClick = { deleting = true }) { Icon(Icons.Outlined.Delete, contentDescription = "حذف") }
                     }
                 },
@@ -172,14 +172,14 @@ fun TransactionDetailScreen(
                     }
                     counterparty?.let { RememberedCategory(row, it, onForget = { onForgetCategory(row) }) }
                     if (row.categoryEnum == Category.CASH) {
-                        WithdrawnCash(row.amount ?: 0, recorded = paidWithIt.sumOf { it.amount ?: 0 }, onAddCash)
+                        WithdrawnCash(row.amount ?: 0, recorded = paidWithIt.sumOf { it.amount ?: 0 }, onAddEntry)
                     }
                 }
             }
             for (cash in paidWithIt) TransactionRow(cash) { onOpenTransaction(cash.id) }
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!row.isCash) {
+                    if (!row.isManual) {
                         InfoRow("بانک", row.bankName ?: "—")
                         InfoRow("حساب", row.accountLast4?.let(::maskedNumber) ?: "—")
                     }
@@ -187,12 +187,12 @@ fun TransactionDetailScreen(
                     InfoRow("نوع", if (row.isTransaction) channelFa(row.channel) else "اعلام موجودی")
                     row.fee?.let { InfoRow("کارمزد", formatToman(it)) }
                     row.balance?.let { InfoRow("مانده پس از تراکنش", formatToman(it)) }
-                    InfoRow("زمان", row.date.format() + if (row.isCash) "" else " · " + clockOf(row.timestamp))
+                    InfoRow("زمان", row.date.format() + if (row.isManual) "" else " · " + clockOf(row.timestamp))
                     withdrawal?.let { InfoRow("از پول", "خودپرداز، ${it.date.format(withYear = false)}") }
                 }
             }
             NoteEditor(row.note, onNote)
-            if (!row.isCash) {
+            if (!row.isManual) {
                 AppCard {
                     Column {
                         Text("پیامک اصلی", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -223,7 +223,7 @@ fun TransactionDetailScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         deleting = false
-                        onDeleteCash()
+                        onDelete()
                     }) { Text("حذف", color = ExpenseRed) }
                 },
                 dismissButton = { TextButton(onClick = { deleting = false }) { Text("انصراف") } },
@@ -242,7 +242,7 @@ private fun ownTransferFa(matchedWith: TransactionEntity?): String {
 }
 
 @Composable
-private fun WithdrawnCash(amount: Long, recorded: Long, onAddCash: () -> Unit) {
+private fun WithdrawnCash(amount: Long, recorded: Long, onAddEntry: () -> Unit) {
     val left = amount - recorded
     Text(
         when {
@@ -252,7 +252,7 @@ private fun WithdrawnCash(amount: Long, recorded: Long, onAddCash: () -> Unit) {
         },
         style = MaterialTheme.typography.bodyMedium,
     )
-    if (left > 0) TextButton(onClick = onAddCash) { Text("ثبت خرج از این پول") }
+    if (left > 0) TextButton(onClick = onAddEntry) { Text("ثبت خرج از این پول") }
 }
 
 private fun transfersFa(row: TransactionEntity, counterparty: Counterparty): String =
@@ -319,7 +319,7 @@ private fun CategoryPicker(
                     HorizontalDivider()
                 }
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    val categories = if (row.isCash) Category.forCash(row.isIncome) else Category.forDirection(row.isIncome)
+                    val categories = if (row.isManual) Category.forManual(row.isIncome) else Category.forDirection(row.isIncome)
                     categories.forEach { category ->
                         CategoryOption(category, category == row.categoryEnum) { onPick(category, applyToAll) }
                         HorizontalDivider()

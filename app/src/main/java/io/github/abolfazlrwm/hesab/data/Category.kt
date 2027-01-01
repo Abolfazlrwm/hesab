@@ -34,6 +34,6 @@ enum class Category(val fa: String, val isIncome: Boolean) {
 
         fun fromName(name: String): Category = entries.firstOrNull { it.name == name } ?: OTHER_OUT
         fun forDirection(income: Boolean): List<Category> = entries.filter { it.isIncome == income }
-        fun forCash(income: Boolean): List<Category> = forDirection(income) - BANK_ONLY
+        fun forManual(income: Boolean): List<Category> = forDirection(income) - BANK_ONLY
     }
 }

@@ -1,4 +1,4 @@
-package io.github.abolfazlrwm.hesab.ui.cash
+package io.github.abolfazlrwm.hesab.ui.entry
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

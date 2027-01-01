@@ -166,13 +166,13 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     suspend fun setNote(id: Long, note: String) = transactions.updateNote(id, note.trim())
 
     /** Adds an entry, or changes [old] into it. */
-    suspend fun saveCash(entry: CashEntry, old: TransactionEntity? = null) {
+    suspend fun saveManual(entry: ManualEntry, old: TransactionEntity? = null) {
         val rows = listOf(entry.toRow(old))
         if (old == null) transactions.insertAll(rows) else transactions.updateAll(rows)
     }
 
     /** Entries worth repeating: the most frequent ones of late, such as the same taxi every day. */
-    fun observeUsualCash(): Flow<List<TransactionEntity>> = transactions.observeRecentCash(limit = 50).map { rows ->
+    fun observeUsualEntries(): Flow<List<TransactionEntity>> = transactions.observeRecentManual(limit = 50).map { rows ->
         rows.groupBy { listOf(it.direction, it.category, it.amount, it.note) }.values
             .sortedByDescending { it.size }
             .take(3)
@@ -189,7 +189,7 @@ class TransactionRepository(private val database: HesabDatabase, private val app
         }
 
     /** Rows from bank messages stay, because the next import would bring them back. */
-    suspend fun deleteCash(id: Long) = transactions.deleteCash(id)
+    suspend fun deleteManual(id: Long) = transactions.deleteManual(id)
 
     suspend fun deleteAll() = database.withTransaction {
         transactions.deleteAll()
