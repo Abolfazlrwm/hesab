@@ -1,0 +1,5 @@
+• A chart of the last six months, and how your spending compares with the same days of last month
+• Tap a category for its trend and its entries
+• Start without SMS access
+• Card payments you add yourself, without counting them twice
+• Restore a backup from the first screen

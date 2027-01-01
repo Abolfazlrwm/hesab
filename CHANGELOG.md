@@ -4,13 +4,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-02
+
+<div dir="rtl" lang="fa">
+
+[دریافت حساب برای اندروید ۸ و بالاتر](https://github.com/Abolfazlrwm/hesab/releases/download/v0.7.0/hesab-v0.7.0.apk) · [حریم خصوصی](https://github.com/Abolfazlrwm/hesab/blob/v0.7.0/PRIVACY.md)
+
+- گزارش ماهانه نمودار شش ماه اخیر را دارد و می‌گوید نسبت به ماه قبل کمتر خرج کرده‌اید یا بیشتر. تا ماه تمام نشده، فقط همان روزهای ماه قبل مقایسه می‌شوند. همین مقایسه در خانه هم هست.
+- در گزارش روی هر دسته بزنید تا روند ماه‌به‌ماه و همهٔ تراکنش‌هایش را ببینید.
+- بدون دسترسی به پیامک هم می‌توانید شروع کنید. صفحهٔ اول می‌پرسد خرج‌ها از پیامک بانک ثبت شوند یا خودتان بنویسید. پشتیبان را هم از همان‌جا می‌توانید برگردانید.
+- برای خرجی که خودتان می‌نویسید، مشخص کنید نقدی بوده یا با کارت. اگر بعداً ثبت خودکار را روشن کنید، پیامک همان خرج کارتی جایش را می‌گیرد تا دو بار حساب نشود.
+- یادداشت هر تراکنش در فهرست‌ها هم دیده می‌شود.
+
+پیش از ارتقا از تنظیمات پشتیبان بگیرید. اگر گوشی با پیام «App blocked to protect your device» جلوی نصب را گرفت، دلیل و راه نصب را در [راهنما](https://github.com/Abolfazlrwm/hesab/tree/v0.7.0#فارسی) ببینید.
+
+</div>
+
 ### Added
-- Start without bank SMS. The first screen asks whether Hesab should read bank messages or you want to enter everything yourself. SMS access is only explained and requested after you choose it, and you can turn it on later.
-- Restore a backup right from the first screen, for example on a new phone.
-- Say whether an entry you add yourself was paid in cash or by card. Without bank messages, the form starts with the card and then with what you chose last.
 - Compare months in the report. A chart shows what you spent in the last six months, and the line above it says whether this month is more or less than the one before. Until the month is over, only the same days of the last one count.
 - Tap a category in the report to see how it changed from month to month and every entry in it.
 - Home says how this month compares with the same days of the last one.
+- Start without bank SMS. The first screen asks whether Hesab should read bank messages or you want to enter everything yourself. SMS access is only explained and requested after you choose it, and you can turn it on later.
+- Restore a backup right from the first screen, for example on a new phone.
+- Say whether an entry you add yourself was paid in cash or by card. Without bank messages, the form starts with the card and then with what you chose last.
 - Turn on SMS later without counting the card payments you entered yourself twice. A bank message with the same amount on the same day takes the place of your entry and keeps its category and note.
 
 ### Changed
@@ -18,6 +34,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - An empty ledger has a button for the first entry. Home no longer warns about missing bank messages if the ledger never had any.
 - When you restore a backup, you pick the file first and then enter its password.
 - The button and the shortcut for your own entries are called «ثبت خرج», because they are no longer only for cash.
+
+Back up your ledger in Settings before upgrading. If your phone blocks the installation, [the README](https://github.com/Abolfazlrwm/hesab/tree/v0.7.0#english) explains why and what you can do.
 
 ## [0.6.0] - 2027-01-01
 
@@ -171,7 +189,8 @@ Back up your ledger in Settings before upgrading. Existing duplicates and sample
 - No `INTERNET` / `ACCESS_NETWORK_STATE` permission — enforced in the manifest and verified on every CI build.
 - Android cloud backup and device-to-device transfer disabled for app data.
 
-[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/hesab/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Abolfazlrwm/hesab/releases/tag/v0.4.0
