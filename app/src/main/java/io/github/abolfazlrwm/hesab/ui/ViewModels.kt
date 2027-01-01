@@ -15,12 +15,16 @@ import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
+import io.github.abolfazlrwm.hesab.domain.Comparison
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.LedgerQuery
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
+import io.github.abolfazlrwm.hesab.domain.MonthTotal
 import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
+import io.github.abolfazlrwm.hesab.domain.chartMonths
+import io.github.abolfazlrwm.hesab.domain.compare
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.sms.SmsReader
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +35,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -151,6 +154,8 @@ data class ReportsState(
     val month: JalaliMonth,
     val summary: MonthSummary = MonthSummary.EMPTY,
     val budgets: List<BudgetProgress> = emptyList(),
+    val totals: List<MonthTotal> = emptyList(),
+    val comparison: Comparison? = null,
     val loaded: Boolean = false,
 )
 
@@ -160,14 +165,20 @@ class ReportsViewModel(repository: TransactionRepository, private val clock: () 
     private val picked = MutableStateFlow<JalaliMonth?>(null)
 
     val state: StateFlow<ReportsState> =
-        combine(picked, JalaliCalendar.observeCurrentMonth(clock)) { month, current -> month ?: current }
-            .distinctUntilChanged()
-            .flatMapLatest { m ->
-                combine(repository.observeSummary(m), repository.observeBudgets()) { summary, budgets ->
-                    ReportsState(m, summary, budgetProgress(summary, budgets), loaded = true)
+        combine(picked, JalaliCalendar.observeToday(clock)) { month, today -> (month ?: today.toMonth()) to today }
+            .flatMapLatest { (month, today) ->
+                combine(
+                    repository.observeSummary(month),
+                    repository.observeBudgets(),
+                    repository.observeTotals(chartMonths(month, current = today.toMonth())),
+                ) { summary, budgets, totals ->
+                    val comparison = compare(totals, month, today)
+                    ReportsState(month, summary, budgetProgress(summary, budgets), totals, comparison, loaded = true)
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ReportsState(currentMonth()))
+
+    fun show(month: JalaliMonth) = picked.update { month.takeIf { it != currentMonth() } }
 
     fun previousMonth() = picked.update { (it ?: currentMonth()).previous() }
 

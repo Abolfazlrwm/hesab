@@ -5,12 +5,15 @@ import io.github.abolfazlrwm.hesab.backup.BackupCodec
 import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.backup.BackupFile
 import io.github.abolfazlrwm.hesab.domain.Categorizer
+import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
+import io.github.abolfazlrwm.hesab.domain.MonthTotal
 import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.domain.boxMove
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.matchCardPayments
+import io.github.abolfazlrwm.hesab.domain.monthTotals
 import io.github.abolfazlrwm.hesab.domain.ownTransfers
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.withoutRecorded
@@ -36,6 +39,16 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     fun observeMonth(month: JalaliMonth): Flow<List<TransactionEntity>> = transactions.observeMonth(month.year, month.month)
 
     fun observeSummary(month: JalaliMonth): Flow<MonthSummary> = combine(observeMonth(month), recordedCash, ::summarize)
+
+    /** What was spent in each of these successive [months], from the one the ledger began in. */
+    fun observeTotals(months: List<JalaliMonth>): Flow<List<MonthTotal>> = combine(
+        transactions.observeMonths(months.first().number, months.last().number),
+        transactions.observeFirstTimestamp(),
+        recordedCash,
+    ) { rows, first, recorded ->
+        val began = first?.let { JalaliCalendar.fromEpochMillis(it).toMonth() }
+        if (began == null) emptyList<MonthTotal>() else monthTotals(rows, months, began, recorded)
+    }.flowOn(Dispatchers.Default)
 
     fun observe(id: Long): Flow<TransactionEntity?> = transactions.observeById(id)
 

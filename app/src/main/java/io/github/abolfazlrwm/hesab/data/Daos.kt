@@ -31,6 +31,13 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE jalaliYear = :year AND jalaliMonth = :month ORDER BY timestamp DESC")
     fun observeMonth(year: Int, month: Int): Flow<List<TransactionEntity>>
 
+    /** Both ends are a JalaliMonth.number. */
+    @Query("SELECT * FROM transactions WHERE jalaliYear * 12 + jalaliMonth - 1 BETWEEN :first AND :last")
+    fun observeMonths(first: Int, last: Int): Flow<List<TransactionEntity>>
+
+    @Query("SELECT MIN(timestamp) FROM transactions WHERE kind = 'transaction'")
+    fun observeFirstTimestamp(): Flow<Long?>
+
     @Query("SELECT * FROM transactions WHERE id = :id")
     fun observeById(id: Long): Flow<TransactionEntity?>
 

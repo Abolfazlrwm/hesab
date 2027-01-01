@@ -124,6 +124,7 @@ class JalaliCalendarTest {
     fun monthNavigation() {
         assertEquals(JalaliMonth(1404, 12), JalaliMonth(1405, 1).previous())
         assertEquals(JalaliMonth(1406, 1), JalaliMonth(1405, 12).next())
+        assertEquals(JalaliMonth(1404, 7), JalaliMonth(1405, 1) + -6)
         assertEquals("آذر ۱۴۰۵", JalaliMonth(1405, 9).format())
     }
 
@@ -133,6 +134,16 @@ class JalaliCalendarTest {
         assertEquals(LocalDate.of(2027, 1, 20), JalaliMonth(1405, 10).days().last())
         // 1403 was a leap year.
         assertEquals(listOf(30, 29, 29), listOf(1403, 1404, 1405).map { JalaliMonth(it, 12).days().size })
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun todayChangesEveryMidnightInTehran() = runTest {
+        val start = Instant.parse("2026-12-21T20:28:00Z")
+        val days = mutableListOf<JalaliDate>()
+        backgroundScope.launch { JalaliCalendar.observeToday { start.plusMillis(currentTime) }.toList(days) }
+        advanceTimeBy(Duration.ofDays(2).toMillis())
+        assertEquals(listOf(JalaliDate(1405, 9, 30), JalaliDate(1405, 10, 1), JalaliDate(1405, 10, 2)), days)
     }
 
     @Test

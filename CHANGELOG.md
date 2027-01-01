@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 - Start without bank SMS. The first screen asks whether Hesab should read bank messages or you want to enter everything yourself. SMS access is only explained and requested after you choose it, and you can turn it on later.
 - Restore a backup right from the first screen, for example on a new phone.
 - Say whether an entry you add yourself was paid in cash or by card. Without bank messages, the form starts with the card and then with what you chose last.
+- Compare months in the report. A chart shows what you spent in the last six months, and the line above it says whether this month is more or less than the one before. Until the month is over, only the same days of the last one count.
 - Turn on SMS later without counting the card payments you entered yourself twice. A bank message with the same amount on the same day takes the place of your entry and keeps its category and note.
 
 ### Changed
