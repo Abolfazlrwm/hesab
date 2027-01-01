@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation
+        android:name="io.github.abolfazlrwm.hesab.upgrade.InstalledLedgerProbe"
+        android:targetPackage="io.github.abolfazlrwm.hesab.debug" />
+</manifest>
