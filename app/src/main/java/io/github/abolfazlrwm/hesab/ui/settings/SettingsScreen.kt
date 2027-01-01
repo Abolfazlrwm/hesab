@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Restore
@@ -88,6 +89,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
     var pendingPassword by remember { mutableStateOf<CharArray?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var smsBlocked by remember { mutableStateOf(false) }
+    var showParserPreview by remember { mutableStateOf(false) }
 
     val smsAccess = rememberSmsAccessRequest { answer ->
         when (answer) {
@@ -139,6 +141,12 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
                 "همهٔ پیامک‌های صندوق ورودی بررسی می‌شوند",
                 onClick = smsAccess.ask,
             )
+            SettingRow(
+                Icons.Outlined.History,
+                "مقایسهٔ پیامک‌های ذخیره‌شده",
+                "روی همین گوشی، بدون خواندن صندوق ورودی یا تغییر تراکنش‌ها",
+                enabled = !state.busy,
+            ) { showParserPreview = true }
             SettingRow(Icons.Outlined.Backup, "تهیه‌ی پشتیبان رمزدار", "AES-256، فقط با رمز شما باز می‌شود") {
                 passwordFor = PasswordPurpose.EXPORT
             }
@@ -190,6 +198,10 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
                 }
             }
         }
+    }
+
+    if (showParserPreview) {
+        ParserPreviewDialog(viewModel::previewParserChanges, onDismiss = { showParserPreview = false })
     }
 
     passwordFor?.let { purpose ->

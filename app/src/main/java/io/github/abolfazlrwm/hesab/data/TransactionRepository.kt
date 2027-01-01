@@ -16,6 +16,7 @@ import io.github.abolfazlrwm.hesab.domain.withoutRecorded
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -69,6 +70,48 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     }
 
     suspend fun count(): Int = transactions.count()
+
+    suspend fun previewParserChanges(): ParserPreview = withContext(Dispatchers.Default) {
+        // Stop at the initial high-water mark without holding up incoming SMS for the whole scan.
+        val throughId = transactions.lastEntryId() ?: return@withContext ParserPreview()
+        var afterId = 0L
+        var examined = 0
+        var different = 0
+        var rejected = 0
+        var kindOrDirection = 0
+        var amount = 0
+        var account = 0
+        while (afterId < throughId) {
+            val page = transactions.storedSmsForPreview(afterId, throughId)
+            if (page.isEmpty()) break
+            for (stored in page) {
+                ensureActive()
+                examined++
+                val fresh = SmsIngestor.toEntity(RawSms(stored.sender, stored.body, stored.timestamp))
+                if (fresh == null) {
+                    rejected++
+                    different++
+                    continue
+                }
+                val typeChanged = stored.kind != fresh.kind || stored.direction != fresh.direction
+                val amountChanged = stored.amount != fresh.amount
+                val accountChanged = stored.accountKey != fresh.accountKey
+                if (typeChanged) kindOrDirection++
+                if (amountChanged) amount++
+                if (accountChanged) account++
+                if (typeChanged || amountChanged || accountChanged) different++
+            }
+            afterId = page.last().id
+        }
+        ParserPreview(
+            examined = examined,
+            different = different,
+            rejected = rejected,
+            kindOrDirectionChanges = kindOrDirection,
+            amountChanges = amount,
+            accountChanges = account,
+        )
+    }
 
     internal suspend fun recheckStoredBalances() = withContext(Dispatchers.Default) {
         // Corrected rows drop out of the query, so page by id rather than offset.

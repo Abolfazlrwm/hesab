@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -38,6 +39,7 @@ import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.Counterparty
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
+import io.github.abolfazlrwm.hesab.data.ParserPreview
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
@@ -55,11 +57,13 @@ import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
+import io.github.abolfazlrwm.hesab.ui.settings.ParserPreviewDialog
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
 import io.github.abolfazlrwm.hesab.widget.SpendingWidget
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -330,6 +334,79 @@ class ScreenshotTest {
 
     @Test
     @Config(application = HesabApp::class)
+    fun settingsPreviewsOnlyWhenRequestedAndReadsAgainAfterDismissal() {
+        val app = ApplicationProvider.getApplicationContext<HesabApp>()
+        val ledger = app.container.repository
+        compose.setContent { HesabTheme { SettingsRoute(onBack = {}, onOpenDemo = {}, onOpenPrivacy = {}) } }
+        compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
+        val action = compose.onNodeWithText("مقایسهٔ پیامک‌های ذخیره‌شده")
+        action.performScrollTo().performClick()
+        val empty = "هیچ پیامک بانکی ذخیره‌شده‌ای برای بررسی نیست."
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(empty).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(empty).assertIsDisplayed()
+        compose.onNodeWithText("بستن").performClick()
+        compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
+
+        val sample = RawSms("0999 992 0000", "واریز مبلغ:120,000 ریال", now)
+        runBlocking { assertEquals(1, ledger.ingest(listOf(sample))) }
+        val before = runBlocking { ledger.observeAll().first() }
+        action.performScrollTo().performClick()
+        val examined = "پیامک‌های بررسی‌شده: ۱"
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(examined).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(examined).assertIsDisplayed()
+        compose.onNodeWithText(sample.body).assertDoesNotExist()
+        compose.onNodeWithText(sample.sender).assertDoesNotExist()
+        compose.onNodeWithText("بستن").performClick()
+        assertEquals(before, runBlocking { ledger.observeAll().first() })
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun previewShowsDistinctMessagesAndOverlappingReasons() {
+        val report = ParserPreview(
+            examined = 4, different = 2, rejected = 1, kindOrDirectionChanges = 1, amountChanges = 1, accountChanges = 1,
+        )
+        compose.setContent { HesabTheme { ParserPreviewDialog(load = { report }, onDismiss = {}) } }
+        val reasons = listOf(
+            "پیامک‌های متفاوت: ۲", "دیگر پذیرفته نمی‌شود: ۱", "نوع یا جهت متفاوت: ۱",
+            "مبلغ متفاوت: ۱", "شناسهٔ حساب متفاوت: ۱",
+        )
+        for (line in reasons) compose.onNodeWithText(line).performScrollTo().assertIsDisplayed()
+        captureScreenRoboImage("build/outputs/roborazzi/parser-preview.png")
+    }
+
+    @Test
+    fun dismissingThePreviewCancelsTheRead() {
+        var open by mutableStateOf(true)
+        var cancelled = false
+        compose.setContent {
+            HesabTheme {
+                if (open) ParserPreviewDialog(
+                    load = {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            cancelled = true
+                        }
+                    },
+                    onDismiss = { open = false },
+                )
+            }
+        }
+        compose.onNodeWithText("در حال بررسی پیامک‌های ذخیره‌شده…").assertIsDisplayed()
+        compose.onNodeWithText("بستن").performClick()
+        compose.runOnIdle { assertTrue(cancelled) }
+    }
+
+    @Test
+    fun previewFailureDoesNotExposeTheExceptionText() {
+        compose.setContent { HesabTheme { ParserPreviewDialog(load = { error("private fixture") }, onDismiss = {}) } }
+        compose.onNodeWithText("بررسی کامل نشد. می‌توانید دوباره امتحان کنید.").assertIsDisplayed()
+        compose.onNodeWithText("private fixture", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(application = HesabApp::class)
     fun settings() {
         val app = ApplicationProvider.getApplicationContext<HesabApp>()
         val widgets = AppWidgetManager.getInstance(app)
@@ -337,8 +414,8 @@ class ScreenshotTest {
         shadowOf(widgets).setRequestPinAppWidgetSupported(true)
         var opened = false
         shot("6-settings") { SettingsRoute(onBack = {}, onOpenDemo = { opened = true }, onOpenPrivacy = {}) }
-        compose.onNodeWithText("دیدن داده‌های نمونه").performClick()
-        compose.onNodeWithText("ویجت خرج این ماه").performClick()
+        compose.onNodeWithText("دیدن داده‌های نمونه").performScrollTo().performClick()
+        compose.onNodeWithText("ویجت خرج این ماه").performScrollTo().performClick()
         compose.runOnIdle {
             assertTrue(opened)
             assertEquals(1, widgets.getAppWidgetIds(ComponentName(app, SpendingWidget::class.java)).size)
@@ -368,7 +445,7 @@ class ScreenshotTest {
 
         compose.onNodeWithText("ادامه با دادهٔ نمونه", substring = true).performClick()
         compose.onNodeWithContentDescription("تنظیمات").performClick()
-        compose.onNodeWithText("حریم خصوصی").performClick()
+        compose.onNodeWithText("حریم خصوصی").performScrollTo().performClick()
         compose.onNodeWithText("چه پیامک‌هایی خوانده می‌شوند؟").assertIsDisplayed()
         compose.onNodeWithContentDescription("بازگشت").performClick()
         compose.onNodeWithText("بازگردانی پشتیبان").assertIsDisplayed()
