@@ -172,6 +172,7 @@ class CashScreenTest {
         compose.setContent { HesabTheme { LedgerNavigation(TransactionRepository(database, "test")) } }
         waitForText("هنوز تراکنشی نیست")
         compose.onNodeWithContentDescription("خرج نقدی").performClick()
+        waitForText("مبلغ")
         compose.onNodeWithText("مبلغ").performTextInput("180000")
         compose.onNodeWithText("ثبت").performClick()
 

@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -33,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
 import io.github.abolfazlrwm.hesab.ui.cash.EditCashRoute
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
             // A secure window also stays out of the recent apps preview.
             container.settings.isLockEnabled.collect { window.setFlags(if (it) FLAG_SECURE else 0, FLAG_SECURE) }
         }
+        ShortcutManagerCompat.setDynamicShortcuts(this, listOf(cashShortcut(this)))
         setContent {
             HesabTheme {
                 HesabRoot(container) { startActivity(Intent(this, DemoActivity::class.java)) }
@@ -163,7 +166,11 @@ internal fun LedgerNavigation(
                 composable("settings") { settings({ nav.popBackStack() }, { nav.navigate("privacy") }) }
                 composable("privacy") { PrivacyScreen(onBack = { nav.popBackStack() }) }
             }
-            composable("cash?from={from}", listOf(navArgument("from") { nullable = true })) { entry ->
+            composable(
+                route = "cash?from={from}",
+                arguments = listOf(navArgument("from") { nullable = true }),
+                deepLinks = listOf(navDeepLink { uriPattern = CASH_LINK }),
+            ) { entry ->
                 val from = entry.arguments?.getString("from")?.toLong()
                 NewCashRoute(repository, from, onDone = { nav.leave("cash?from={from}") })
             }
