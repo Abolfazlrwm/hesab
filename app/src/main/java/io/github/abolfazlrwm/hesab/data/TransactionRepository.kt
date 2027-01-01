@@ -34,6 +34,8 @@ class TransactionRepository(private val database: HesabDatabase, private val app
 
     fun observeMonth(month: JalaliMonth): Flow<List<TransactionEntity>> = transactions.observeMonth(month.year, month.month)
 
+    fun observeReportedFees(month: JalaliMonth): Flow<List<ReportedFee>> = transactions.observeReportedFees(month.year, month.month)
+
     fun observeSummary(month: JalaliMonth): Flow<MonthSummary> = combine(observeMonth(month), recordedCash, ::summarize)
 
     fun observe(id: Long): Flow<TransactionEntity?> = transactions.observeById(id)

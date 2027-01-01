@@ -29,6 +29,14 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE jalaliYear = :year AND jalaliMonth = :month ORDER BY timestamp DESC")
     fun observeMonth(year: Int, month: Int): Flow<List<TransactionEntity>>
 
+    @Query(
+        """SELECT id, bankName, timestamp, jalaliDay, fee FROM transactions
+           WHERE jalaliYear = :year AND jalaliMonth = :month
+             AND kind = 'transaction' AND amount IS NOT NULL AND fee IS NOT NULL
+           ORDER BY timestamp DESC, id DESC""",
+    )
+    fun observeReportedFees(year: Int, month: Int): Flow<List<ReportedFee>>
+
     @Query("SELECT * FROM transactions WHERE id = :id")
     fun observeById(id: Long): Flow<TransactionEntity?>
 

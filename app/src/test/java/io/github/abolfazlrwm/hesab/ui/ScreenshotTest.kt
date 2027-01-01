@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -43,6 +44,7 @@ import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
+import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
@@ -200,14 +202,56 @@ class ScreenshotTest {
     @Config(qualifiers = "fa-w320dp-h640dp-xhdpi")
     fun homeDoesNotDisplayAnUnreportedFeeAsZero() {
         var summary by mutableStateOf(MonthSummary.EMPTY.copy(income = 50_000, expense = 10_000))
-        compose.setContent { HesabTheme { HomeScreen(HomeState(month, summary, loaded = true), {}, {}, {}, {}, {}) } }
-        compose.onNodeWithText("کارمزدهای گزارش‌شده").assertIsDisplayed()
+        var selected: JalaliMonth? = null
+        compose.setContent {
+            HesabTheme { HomeScreen(HomeState(month, summary, loaded = true), {}, {}, {}, {}, {}, onOpenFees = { selected = it }) }
+        }
+        val stat = compose.onNodeWithText("کارمزدهای گزارش‌شده")
+        stat.assertIsDisplayed()
+        assertTrue(SemanticsActions.OnClick !in stat.fetchSemanticsNode().config)
         compose.onNodeWithText("گزارش نشده").assertIsDisplayed()
         compose.onNodeWithText("۰ تومان").assertDoesNotExist()
 
         compose.runOnIdle { summary = summary.copy(reportedFees = 0) }
         compose.onNodeWithText("گزارش نشده").assertDoesNotExist()
         compose.onNodeWithText("۰ تومان").assertIsDisplayed()
+        stat.performClick()
+        compose.runOnIdle { assertEquals(month, selected) }
+    }
+
+    @Test
+    fun monthlyFeeOpensTheContributingTransactionAndReturnsToTheList() {
+        val stamp = System.currentTimeMillis()
+        val date = JalaliCalendar.fromEpochMillis(stamp)
+        val sample = rows.first { it.isTransaction }.copy(
+            id = 0, timestamp = stamp, jalaliYear = date.year, jalaliMonth = date.month, jalaliDay = date.day,
+            bankName = "بانک نمونه", smsHash = "fee-detail", amount = 120_000L, fee = 2_001L,
+            note = "یادداشت کارمزد", noteEdited = true,
+        )
+        runBlocking {
+            database.transactionDao().insertAll(listOf(
+                sample,
+                sample.copy(bankName = "بانک بی‌کارمزد", smsHash = "no-separate-fee", fee = null),
+                sample.copy(bankName = "بانک با کارمزد صفر", smsHash = "zero-fee", fee = 0L),
+            ))
+        }
+        compose.setContent { HesabTheme { LedgerNavigation(repository) } }
+        val label = "کارمزدهای گزارش‌شده"
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(label).fetchSemanticsNodes().any { SemanticsActions.OnClick in it.config }
+        }
+        compose.onNodeWithText(label).performClick()
+        compose.onNodeWithText("ریز کارمزدها").assertIsDisplayed()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("بانک نمونه").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("بانک بی‌کارمزد").assertDoesNotExist()
+        compose.onNodeWithText("بانک با کارمزد صفر").assertIsDisplayed()
+        compose.onNodeWithText(formatToman(2_001)).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/monthly-fees.png")
+        compose.onNodeWithText("بانک نمونه").performClick()
+        compose.onNodeWithText("جزئیات تراکنش").assertIsDisplayed()
+        compose.onNodeWithText("یادداشت کارمزد").assertIsDisplayed()
+        compose.onNodeWithContentDescription("بازگشت").performClick()
+        compose.onNodeWithText("ریز کارمزدها").assertIsDisplayed()
     }
 
     @Test
