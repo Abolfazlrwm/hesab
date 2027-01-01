@@ -46,6 +46,7 @@ data class HomeState(
     val balances: List<AccountBalance> = emptyList(),
     val recent: List<TransactionEntity> = emptyList(),
     val budgets: List<BudgetProgress> = emptyList(),
+    val hasMessages: Boolean = false,
     val loaded: Boolean = false,
 )
 
@@ -58,8 +59,9 @@ class HomeViewModel(repository: TransactionRepository, clock: () -> Instant = In
                 repository.observeBalances(),
                 repository.observeRecent(8),
                 repository.observeBudgets(),
-            ) { summary, balances, recent, budgets ->
-                HomeState(month, summary, balances, recent, budgetProgress(summary, budgets), loaded = true)
+                repository.observeHasMessages(),
+            ) { summary, balances, recent, budgets, hasMessages ->
+                HomeState(month, summary, balances, recent, budgetProgress(summary, budgets), hasMessages, loaded = true)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), HomeState(JalaliCalendar.currentMonth(clock())))

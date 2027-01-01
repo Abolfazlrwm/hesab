@@ -18,7 +18,7 @@ Hesab records deposits and withdrawals from Iranian bank SMS. It shows amounts i
 
 **“App was denied access”** on Android 15 or newer means that SMS access is blocked because the APK didn't come from a store. Go back to App info, choose [**Allow restricted settings**][restricted] from the three-dot menu, then allow SMS under Permissions.
 
-**Try it without SMS access.** Choose **ادامه با دادهٔ نمونه، بدون مجوز** on the [first screen][start]. The [demo][demo] uses a separate ledger. Its entries and edits disappear on exit and stay out of your reports and backups. On a fresh install, exit to the [empty ledger][empty] to restore a backup from Settings before importing SMS.
+**Start with or without bank SMS.** The [first screen][start] asks how you want to keep your ledger. **ثبت خودکار از پیامک بانک** first [explains][setup] which messages are checked and then asks for access. **بدون پیامک** opens an [empty ledger][empty] for entries you add yourself, and you can turn on SMS later in Settings. To restore a backup, start that way and open Settings. **دیدن با دادهٔ نمونه** opens a [demo][demo] with a separate ledger. Its entries and edits disappear on exit and stay out of your reports and backups.
 
 ### Follow a purchase
 
@@ -37,7 +37,7 @@ The screenshots use fictional messages. A purchase for **3,400,000 rials** appea
 
 With permission, Hesab reads the text, sender and time of **every inbox message** on import (`READ_SMS`) and checks new messages as they arrive (`RECEIVE_SMS`). This includes personal SMS.
 
-Only recognized transactions and balance notices from verified bank senders are saved, including the full text, sender and time. Other messages are not saved. [Declining access][denied] still lets you use the demo and add cash yourself.
+Only recognized transactions and balance notices from verified bank senders are saved, including the full text, sender and time. Other messages are not saved. If you [decline access][denied], you can go on without SMS.
 
 In [Settings][settings], choose where to save a password-encrypted backup. It includes saved messages, notes, budgets and category rules. If an entry already exists, restoring can recover missing notes and categories without overwriting local edits. [Privacy and deletion](PRIVACY.md) · [Release notes](CHANGELOG.md)
 
@@ -57,7 +57,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 **«App was denied access»** در اندروید ۱۵ و بالاتر یعنی دسترسی پیامک بسته است، چون APK از فروشگاه نصب نشده. به «اطلاعات برنامه» برگردید، از منوی سه‌نقطه [**Allow restricted settings**][restricted] (اجازه دادن به تنظیمات محدودشده) را انتخاب کنید و بعد در بخش «اجازه‌ها» پیامک را مجاز کنید.
 
-**امتحان بدون دسترسی به پیامک.** در [صفحهٔ شروع][start]، «ادامه با دادهٔ نمونه، بدون مجوز» را بزنید. [حالت نمونه][demo] دفتر جداگانه‌ای دارد. با خروج، تراکنش‌ها و تغییرات نمونه پاک می‌شوند و وارد گزارش‌ها و پشتیبان شما نمی‌شوند. اگر تازه برنامه را نصب کرده‌اید، با خروج از نمونه به [دفتر خالی][empty] می‌رسید. از تنظیمات می‌توانید پیش از وارد کردن پیامک‌ها پشتیبان را برگردانید.
+**شروع با پیامک بانک یا بدون آن.** در [صفحهٔ شروع][start] انتخاب می‌کنید دفترتان چطور پر شود. «ثبت خودکار از پیامک بانک» اول [توضیح می‌دهد][setup] کدام پیامک‌ها بررسی می‌شوند و بعد اجازه می‌خواهد. «بدون پیامک» یک [دفتر خالی][empty] باز می‌کند تا خرج‌ها را خودتان ثبت کنید. ثبت خودکار را بعداً هم می‌توانید از تنظیمات روشن کنید. برای بازگردانی پشتیبان هم از همین راه وارد شوید و به تنظیمات بروید. «دیدن با دادهٔ نمونه» یک [نمونه][demo] با دفتر جداگانه است. با خروج، تراکنش‌ها و تغییرات آن پاک می‌شوند و وارد گزارش‌ها و پشتیبان شما نمی‌شوند.
 
 ### از خرید تا گزارش ماهانه
 
@@ -76,7 +76,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 با اجازهٔ شما، «حساب» هنگام وارد کردن پیامک‌ها متن، فرستنده و زمان **همهٔ پیامک‌های صندوق ورودی** را می‌خواند (`READ_SMS`) و هر پیامک جدید را هنگام دریافت بررسی می‌کند (`RECEIVE_SMS`). این دسترسی شامل پیامک‌های شخصی هم می‌شود.
 
-فقط پیامک‌هایی که برنامه به‌عنوان تراکنش یا اعلام موجودی از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، با متن کامل، فرستنده و زمان ذخیره می‌شوند. پیامک‌های دیگر ذخیره نمی‌شوند. پس از [رد دسترسی][denied] هم می‌توانید از حالت نمونه استفاده کنید و خرج نقدی را خودتان ثبت کنید.
+فقط پیامک‌هایی که برنامه به‌عنوان تراکنش یا اعلام موجودی از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، با متن کامل، فرستنده و زمان ذخیره می‌شوند. پیامک‌های دیگر ذخیره نمی‌شوند. اگر [اجازه ندهید][denied]، می‌توانید بدون پیامک ادامه دهید.
 
 در [تنظیمات][settings] محل ذخیرهٔ پشتیبان رمزدار را خودتان انتخاب می‌کنید. این فایل پیامک‌های ذخیره‌شده، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را هم دارد. اگر تراکنشی از قبل ثبت شده باشد، «حساب» می‌تواند یادداشت و دستهٔ جاافتاده را از پشتیبان برگرداند و ویرایش‌های شما را نگه دارد. [حریم خصوصی و حذف داده‌ها](PRIVACY.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
 
@@ -113,6 +113,7 @@ Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.
 [issues]: https://github.com/Abolfazlrwm/hesab/issues
 [feedback]: https://github.com/Abolfazlrwm/hesab/issues/new/choose
 [start]: docs/screenshots/1-onboarding.png
+[setup]: docs/screenshots/26-sms-setup.png
 [home]: docs/screenshots/2-home.png
 [search]: docs/screenshots/3-transactions.png
 [detail]: docs/screenshots/4-detail.png

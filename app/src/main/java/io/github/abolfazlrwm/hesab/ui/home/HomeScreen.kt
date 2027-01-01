@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +19,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,7 +98,8 @@ fun HomeScreen(
                 },
             )
         },
-        floatingActionButton = { AddCashButton(list, onAddCash) },
+        // An empty ledger has a larger button for it.
+        floatingActionButton = { if (state.recent.isNotEmpty()) AddCashButton(list, onAddCash) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -103,7 +107,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = ADD_BUTTON_SPACE),
         ) {
             // The demo has no settings and never waits for real messages.
-            if (smsOff && onOpenSettings != null && state.recent.isNotEmpty()) {
+            if (smsOff && onOpenSettings != null && state.hasMessages) {
                 item { SmsOffNotice(onOpenSettings) }
             }
             item { MonthCard(state, onOpenBudgets) }
@@ -123,16 +127,7 @@ fun HomeScreen(
             }
             item { SectionHeader("آخرین تراکنش‌ها", "همه", onSeeAll.takeIf { state.recent.isNotEmpty() }) }
             if (state.loaded && state.recent.isEmpty()) {
-                item {
-                    EmptyState(
-                        title = "هنوز تراکنشی نیست",
-                        body = if (smsOff) {
-                            "در تنظیمات می‌توانید پیامک‌ها را وارد کنید یا پشتیبان را برگردانید."
-                        } else {
-                            "با رسیدن پیامک بانک، تراکنش خودکار ثبت می‌شود. برای بررسی پیامک‌های قبلی یا بازگردانی پشتیبان به تنظیمات بروید."
-                        } + " خرج نقدی را خودتان با دکمهٔ پایین ثبت کنید.",
-                    )
-                }
+                item { FirstSteps(smsOff, onAddCash, onOpenSettings) }
             }
             items(state.recent, key = { it.id }) { row -> TransactionRow(row) { onOpenTransaction(row.id) } }
         }
@@ -144,6 +139,25 @@ private fun SectionHeader(title: String, action: String, onAction: (() -> Unit)?
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         SectionTitle(title)
         if (onAction != null) TextButton(onClick = onAction) { Text(action) }
+    }
+}
+
+@Composable
+private fun FirstSteps(smsOff: Boolean, onAddCash: () -> Unit, onOpenSettings: (() -> Unit)?) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        EmptyState(
+            icon = Icons.Outlined.AccountBalanceWallet,
+            title = "هنوز تراکنشی نیست",
+            body = if (smsOff) {
+                "خرج‌ها را خودتان بنویسید. اگر ثبت خودکار را روشن کنید، «حساب» آن‌ها را از پیامک‌های بانک برمی‌دارد."
+            } else {
+                "با رسیدن پیامک بانک، تراکنش خودکار ثبت می‌شود. پیامک‌های قبلی و پشتیبان را از تنظیمات وارد کنید."
+            },
+        )
+        Button(onClick = onAddCash, modifier = Modifier.heightIn(min = 48.dp)) { Text("ثبت اولین خرج") }
+        if (onOpenSettings != null) {
+            TextButton(onClick = onOpenSettings) { Text(if (smsOff) "روشن کردن ثبت خودکار" else "رفتن به تنظیمات") }
+        }
     }
 }
 

@@ -47,6 +47,9 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
 
+    @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE channel != '$CASH_CHANNEL')")
+    fun observeHasMessages(): Flow<Boolean>
+
     @Query("UPDATE transactions SET category = :category, categoryEdited = 1 WHERE id = :id")
     suspend fun updateCategory(id: Long, category: String)
 

@@ -4,29 +4,40 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -47,6 +58,32 @@ enum class OnboardingProblem { DENIED, BLOCKED, IMPORT_FAILED }
 
 @Composable
 fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
+    var settingUpSms by rememberSaveable { mutableStateOf(false) }
+    var readingPrivacy by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = settingUpSms || readingPrivacy) {
+        if (readingPrivacy) readingPrivacy = false else settingUpSms = false
+    }
+    when {
+        readingPrivacy -> PrivacyScreen(onBack = { readingPrivacy = false })
+        settingUpSms -> SmsSetupRoute(
+            onBack = { settingUpSms = false },
+            onDone = onDone,
+            onOpenPrivacy = { readingPrivacy = true },
+        )
+        else -> WelcomeScreen(
+            onSms = { settingUpSms = true },
+            onWithoutSms = onDone,
+            onDemo = {
+                onOpenDemo()
+                onDone()
+            },
+            onOpenPrivacy = { readingPrivacy = true },
+        )
+    }
+}
+
+@Composable
+private fun SmsSetupRoute(onBack: () -> Unit, onDone: () -> Unit, onOpenPrivacy: () -> Unit) {
     val viewModel: SettingsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var lastAnswer by rememberSaveable { mutableStateOf<SmsAccess?>(null) }
@@ -54,13 +91,7 @@ fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
         lastAnswer = answer
         if (answer == SmsAccess.GRANTED) viewModel.importInbox(onDone)
     }
-    var readingPrivacy by rememberSaveable { mutableStateOf(false) }
-    if (readingPrivacy) {
-        BackHandler { readingPrivacy = false }
-        PrivacyScreen(onBack = { readingPrivacy = false })
-        return
-    }
-    OnboardingScreen(
+    SmsSetupScreen(
         busy = state.busy,
         problem = when {
             lastAnswer == SmsAccess.DENIED -> OnboardingProblem.DENIED
@@ -69,70 +100,68 @@ fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
             state.message != null -> OnboardingProblem.IMPORT_FAILED
             else -> null
         },
+        onBack = onBack,
         onAsk = smsAccess.ask,
         onOpenAppInfo = smsAccess.openAppInfo,
-        onOpenPrivacy = { readingPrivacy = true },
-        onDemo = {
-            onOpenDemo()
-            onDone()
-        },
+        onOpenPrivacy = onOpenPrivacy,
+        onWithoutSms = onDone,
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnboardingScreen(
+fun SmsSetupScreen(
     busy: Boolean,
     problem: OnboardingProblem?,
+    onBack: () -> Unit,
     onAsk: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenPrivacy: () -> Unit,
-    onDemo: () -> Unit,
+    onWithoutSms: () -> Unit,
     blockedHelp: String = smsBlockedHelp(),
 ) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("ثبت خودکار از پیامک", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "بازگشت") }
+                },
+            )
+        },
+        // Below the text, so that the next step is always visible, even on a small phone.
+        bottomBar = { SmsSetupActions(busy, problem, onAsk, onOpenAppInfo, onWithoutSms) },
+    ) { padding ->
         Column(
             Modifier
-                .safeDrawingPadding()
+                .fillMaxSize()
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Text(
-                stringResource(R.string.app_name),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            // Once something has gone wrong, the next step has to be visible without scrolling on a small phone.
-            if (problem != null) {
-                ProblemExplanation(problem, blockedHelp)
-                OnboardingActions(busy, problem, onAsk, onOpenAppInfo, onDemo)
-            }
-            SmsExplanation("چرا دسترسی به پیامک لازم است؟", stringResource(R.string.sms_access_scope))
-            SmsExplanation("چه چیزی ذخیره می‌شود؟", stringResource(R.string.sms_retention))
-            Column {
-                Text(
-                    stringResource(R.string.sms_local_processing),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = onOpenPrivacy, contentPadding = PaddingValues(0.dp)) { Text("متن کامل حریم خصوصی") }
-            }
-            if (problem == null) OnboardingActions(busy, null, onAsk, onOpenAppInfo, onDemo)
+            if (problem != null) ProblemExplanation(problem, blockedHelp)
+            Explanation(Icons.Outlined.Sms, "چرا دسترسی به پیامک لازم است؟", stringResource(R.string.sms_access_scope))
+            Explanation(Icons.Outlined.Inventory2, "چه چیزی ذخیره می‌شود؟", stringResource(R.string.sms_retention))
+            Explanation(Icons.Outlined.CloudOff, "پیامک‌ها جایی فرستاده می‌شوند؟", stringResource(R.string.sms_local_processing))
+            TextButton(onClick = onOpenPrivacy, contentPadding = PaddingValues(0.dp)) { Text("متن کامل حریم خصوصی") }
         }
     }
 }
 
 @Composable
-private fun OnboardingActions(
+private fun SmsSetupActions(
     busy: Boolean,
     problem: OnboardingProblem?,
     onAsk: () -> Unit,
     onOpenAppInfo: () -> Unit,
-    onDemo: () -> Unit,
+    onWithoutSms: () -> Unit,
 ) {
-    val button = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val button = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+    Column(
+        Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Button(
             onClick = if (problem == OnboardingProblem.BLOCKED) onOpenAppInfo else onAsk,
             enabled = !busy,
@@ -151,8 +180,8 @@ private fun OnboardingActions(
                 )
             }
         }
-        OutlinedButton(onClick = onDemo, enabled = !busy, modifier = button) {
-            Text("ادامه با دادهٔ نمونه، بدون مجوز")
+        OutlinedButton(onClick = onWithoutSms, enabled = !busy, modifier = button) {
+            Text("ادامه بدون پیامک")
         }
     }
 }
@@ -165,28 +194,38 @@ private fun ProblemExplanation(problem: OnboardingProblem, blockedHelp: String) 
         OnboardingProblem.IMPORT_FAILED -> "خواندن پیامک‌ها انجام نشد"
     }
     val body = when (problem) {
-        OnboardingProblem.DENIED -> "می‌توانید دوباره اجازه دهید یا با دادهٔ نمونه ادامه دهید."
+        OnboardingProblem.DENIED -> "می‌توانید دوباره اجازه دهید یا خرج‌ها را خودتان ثبت کنید."
         OnboardingProblem.BLOCKED -> blockedHelp
-        OnboardingProblem.IMPORT_FAILED -> "چیزی ثبت نشد. می‌توانید دوباره تلاش کنید یا با دادهٔ نمونه ادامه دهید."
+        OnboardingProblem.IMPORT_FAILED -> "چیزی ثبت نشد. می‌توانید دوباره تلاش کنید یا خرج‌ها را خودتان ثبت کنید."
     }
-    SmsExplanation(
+    Explanation(
+        Icons.Outlined.ErrorOutline,
         title,
         body,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        titleColor = MaterialTheme.colorScheme.error,
+        color = MaterialTheme.colorScheme.error,
     )
 }
 
 @Composable
-private fun SmsExplanation(title: String, body: String, modifier: Modifier = Modifier, titleColor: Color = Color.Unspecified) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            title,
-            modifier = Modifier.semantics { heading() },
-            color = titleColor,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(body, style = MaterialTheme.typography.bodyMedium)
+private fun Explanation(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Icon(icon, contentDescription = null, tint = color)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                title,
+                modifier = Modifier.semantics { heading() },
+                color = color,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(body, style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
