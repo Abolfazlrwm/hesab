@@ -148,7 +148,7 @@ class StoreListingTest {
         save("1-home")
 
         topic = "گزارش ماهانه"
-        headline = "ببینید هر ماه\nپولتان کجا رفته"
+        headline = "این ماه بیشتر خرج کرده‌اید\nیا ماه قبل؟"
         compose.onNodeWithText("گزارش").performClick()
         waitForText("هزینه‌ها بر اساس دسته")
         save("2-report")
