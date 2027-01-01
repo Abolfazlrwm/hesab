@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.BuildConfig
 import io.github.abolfazlrwm.hesab.R
+import io.github.abolfazlrwm.hesab.data.ParserPreview
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
@@ -89,7 +90,6 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
     var pendingPassword by remember { mutableStateOf<CharArray?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var smsBlocked by remember { mutableStateOf(false) }
-    var showParserPreview by remember { mutableStateOf(false) }
 
     val smsAccess = rememberSmsAccessRequest { answer ->
         when (answer) {
@@ -141,12 +141,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
                 "همهٔ پیامک‌های صندوق ورودی بررسی می‌شوند",
                 onClick = smsAccess.ask,
             )
-            SettingRow(
-                Icons.Outlined.History,
-                "مقایسهٔ پیامک‌های ذخیره‌شده",
-                "روی همین گوشی، بدون خواندن صندوق ورودی یا تغییر تراکنش‌ها",
-                enabled = !state.busy,
-            ) { showParserPreview = true }
+            ParserPreviewSetting(enabled = !state.busy, load = viewModel::previewParserChanges)
             SettingRow(Icons.Outlined.Backup, "تهیه‌ی پشتیبان رمزدار", "AES-256، فقط با رمز شما باز می‌شود") {
                 passwordFor = PasswordPurpose.EXPORT
             }
@@ -200,10 +195,6 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
         }
     }
 
-    if (showParserPreview) {
-        ParserPreviewDialog(viewModel::previewParserChanges, onDismiss = { showParserPreview = false })
-    }
-
     passwordFor?.let { purpose ->
         PasswordDialog(
             title = if (purpose == PasswordPurpose.EXPORT) "رمز پشتیبان" else "رمز فایل پشتیبان",
@@ -251,6 +242,18 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
             dismissButton = { TextButton(onClick = { smsBlocked = false }) { Text("انصراف") } },
         )
     }
+}
+
+@Composable
+internal fun ParserPreviewSetting(enabled: Boolean, load: suspend () -> ParserPreview) {
+    var open by remember { mutableStateOf(false) }
+    SettingRow(
+        Icons.Outlined.History,
+        "مقایسهٔ پیامک‌های ذخیره‌شده",
+        "روی همین گوشی، بدون خواندن صندوق ورودی یا تغییر تراکنش‌ها",
+        enabled = enabled,
+    ) { open = true }
+    if (open) ParserPreviewDialog(load, onDismiss = { open = false })
 }
 
 @Composable

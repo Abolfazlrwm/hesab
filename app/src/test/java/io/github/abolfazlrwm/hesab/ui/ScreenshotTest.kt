@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -47,6 +49,7 @@ import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
+import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
@@ -58,6 +61,7 @@ import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingScreen
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
 import io.github.abolfazlrwm.hesab.ui.settings.ParserPreviewDialog
+import io.github.abolfazlrwm.hesab.ui.settings.ParserPreviewSetting
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
@@ -76,6 +80,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZonedDateTime
+import java.util.concurrent.ConcurrentLinkedQueue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -334,30 +339,48 @@ class ScreenshotTest {
 
     @Test
     @Config(application = HesabApp::class)
-    fun settingsPreviewsOnlyWhenRequestedAndReadsAgainAfterDismissal() {
-        val app = ApplicationProvider.getApplicationContext<HesabApp>()
-        val ledger = app.container.repository
+    fun settingsOpensTheEmptyLedgerPreviewOnlyWhenRequested() {
         compose.setContent { HesabTheme { SettingsRoute(onBack = {}, onOpenDemo = {}, onOpenPrivacy = {}) } }
         compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
-        val action = compose.onNodeWithText("مقایسهٔ پیامک‌های ذخیره‌شده")
-        action.performScrollTo().performClick()
+        compose.onNodeWithText("مقایسهٔ پیامک‌های ذخیره‌شده").performScrollTo().performClick()
         val empty = "هیچ پیامک بانکی ذخیره‌شده‌ای برای بررسی نیست."
         compose.waitUntil(10_000) { compose.onAllNodesWithText(empty).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(empty).assertIsDisplayed()
-        compose.onNodeWithText("بستن").performClick()
+        compose.onNodeWithText("بستن").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
+    }
+
+    @Test
+    fun reopeningThePreviewReadsTheCurrentLedgerWithoutChangingIt() {
+        val reports = ConcurrentLinkedQueue<ParserPreview>()
+        compose.setContent {
+            HesabTheme {
+                ParserPreviewSetting(enabled = true) {
+                    repository.previewParserChanges().also { reports.add(it) }
+                }
+            }
+        }
+        fun openAndCheck(reads: Int, messages: Int) {
+            compose.onNodeWithText("مقایسهٔ پیامک‌های ذخیره‌شده").performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertIsDisplayed()
+            compose.waitUntil(10_000) { reports.size == reads }
+            compose.waitForIdle()
+            assertEquals(messages, reports.last().examined)
+            compose.onNodeWithText("پیامک‌های بررسی‌شده: ${messages.toString().toPersianDigits()}").assertIsDisplayed()
+        }
+        assertTrue(reports.isEmpty())
+        openAndCheck(1, rows.size)
+        compose.onNodeWithText("بستن").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
 
-        val sample = RawSms("0999 992 0000", "واریز مبلغ:120,000 ریال", now)
-        runBlocking { assertEquals(1, ledger.ingest(listOf(sample))) }
-        val before = runBlocking { ledger.observeAll().first() }
-        action.performScrollTo().performClick()
-        val examined = "پیامک‌های بررسی‌شده: ۱"
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(examined).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(examined).assertIsDisplayed()
+        val sample = RawSms("0999 992 0000", "واریز مبلغ:120,000 ریال", now + 1)
+        runBlocking { assertEquals(1, repository.ingest(listOf(sample))) }
+        val before = runBlocking { repository.observeAll().first() }
+        openAndCheck(2, rows.size + 1)
         compose.onNodeWithText(sample.body).assertDoesNotExist()
         compose.onNodeWithText(sample.sender).assertDoesNotExist()
-        compose.onNodeWithText("بستن").performClick()
-        assertEquals(before, runBlocking { ledger.observeAll().first() })
+        compose.onNodeWithText("بستن").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(before, runBlocking { repository.observeAll().first() })
     }
 
     @OptIn(ExperimentalRoborazziApi::class)
