@@ -1,10 +1,12 @@
 package io.github.abolfazlrwm.hesab.ui.cash
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -35,6 +37,7 @@ import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +58,16 @@ class CashScreenTest {
     // 10 Dey 1405, a Thursday.
     private val today = LocalDate.of(2026, 12, 31)
     private val saved = mutableListOf<CashEntry>()
+    private var keyboardIsOpen = true
+    private val keyboard = object : SoftwareKeyboardController {
+        override fun show() {
+            keyboardIsOpen = true
+        }
+
+        override fun hide() {
+            keyboardIsOpen = false
+        }
+    }
     private val withdrawal = requireNotNull(
         SmsIngestor.toEntity(
             RawSms(
@@ -75,7 +88,9 @@ class CashScreenTest {
 
     private fun open(darkTheme: Boolean) = compose.setContent {
         HesabTheme(darkTheme) {
-            CashScreen(old = null, usual, withdrawals, from = null, onBack = {}, onSave = { saved += it }, today = today)
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                CashScreen(old = null, usual, withdrawals, from = null, onBack = {}, onSave = { saved += it }, today = today)
+            }
         }
     }
 
@@ -89,7 +104,7 @@ class CashScreenTest {
         compose.onNodeWithText("ثبت").assertIsNotEnabled()
         compose.onNodeWithText("مبلغ").assertIsFocused().performTextInput("۱۸۰")
         compose.onNodeWithText("هزار").performClick()
-        compose.onNodeWithText("مبلغ").assertIsNotFocused()
+        compose.runOnIdle { assertFalse(keyboardIsOpen) }
         compose.onNodeWithText("صد و هشتاد هزار تومان").assertIsDisplayed()
         compose.onNodeWithText("خوراک و رستوران").performClick()
         compose.onNodeWithText("یادداشت").performScrollTo().performTextInput("نان و میوه")
