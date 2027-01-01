@@ -15,13 +15,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -49,6 +52,7 @@ import io.github.abolfazlrwm.hesab.domain.chartMonths
 import io.github.abolfazlrwm.hesab.domain.compare
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
+import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
@@ -59,6 +63,7 @@ import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingProblem
 import io.github.abolfazlrwm.hesab.ui.onboarding.SmsSetupScreen
 import io.github.abolfazlrwm.hesab.ui.onboarding.WelcomeScreen
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
+import io.github.abolfazlrwm.hesab.ui.reports.ReportMonthPicker
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
@@ -336,6 +341,56 @@ class ScreenshotTest {
         val detail = runBlocking { repository.observeDetail(withdrawal.id).first() }
         shot("19-own-transfer") { TransactionDetailScreen(detail, {}, { _, _, _ -> }, {}, {}, {}, {}, {}, {}) }
         compose.onNodeWithText("به بانک صادرات ایران", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun reportTitleJumpsAcrossYearsAndCanReturnToThisMonth() {
+        val current = JalaliCalendar.currentMonth()
+        val historical = JalaliMonth(current.year - 2, 12)
+        fun title(month: JalaliMonth) = compose.onNodeWithContentDescription("انتخاب ماه و سال: ${month.format()}")
+        compose.setContent { HesabTheme { LedgerNavigation(repository) } }
+        compose.onNodeWithText("گزارش").performClick()
+        title(current).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement(historical.year.toString().toPersianDigits())
+        compose.onNodeWithText("اسفند").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(historical.format()).fetchSemanticsNodes().isNotEmpty() }
+        title(historical).assertIsDisplayed()
+
+        title(historical).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("1400")
+        compose.onNodeWithText("انصراف").performClick()
+        title(historical).assertIsDisplayed()
+        title(historical).performClick()
+        compose.onNodeWithText("این ماه").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(current.format()).fetchSemanticsNodes().isNotEmpty() }
+        title(current).assertIsDisplayed()
+        compose.onNodeWithContentDescription("ماه بعد").assertIsNotEnabled()
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    @Config(qualifiers = "fa-w320dp-h640dp-xhdpi")
+    fun reportYearAcceptsLocalDigitsButNotInvalidOrFutureMonths() {
+        val current = JalaliMonth(1405, 1)
+        var picked: JalaliMonth? = null
+        compose.setContent {
+            HesabTheme { ReportMonthPicker(selected = current, current = current, onPick = { picked = it }, onDismiss = {}) }
+        }
+        val year = compose.onNode(hasSetTextAction())
+        val esfand = compose.onNodeWithText("اسفند")
+        esfand.performScrollTo().assertIsNotEnabled()
+        for (invalid in listOf("", "۱۴۰۶", "۰", "14X0")) {
+            year.performScrollTo().performTextReplacement(invalid)
+            compose.onNodeWithText("فروردین").performScrollTo().assertIsNotEnabled()
+        }
+        compose.runOnIdle { assertEquals(null, picked) }
+        year.performScrollTo().performTextReplacement("١٤٠٤")
+        esfand.performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(JalaliMonth(1404, 12), picked) }
+        year.performScrollTo().performTextReplacement("1403")
+        compose.onNodeWithText("آبان").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(JalaliMonth(1403, 8), picked) }
+        captureScreenRoboImage("build/outputs/roborazzi/report-month-picker.png")
     }
 
     @Test

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -36,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,7 +95,13 @@ fun AppSwitch(checked: Boolean, enabled: Boolean = true) {
 
 /** Steps through months. The older one is on the right, like in a Persian calendar. */
 @Composable
-fun MonthSwitcher(month: JalaliMonth, onPrevious: () -> Unit, onNext: () -> Unit, hasNext: Boolean = true) {
+fun MonthSwitcher(
+    month: JalaliMonth,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    hasNext: Boolean = true,
+    onChoose: (() -> Unit)? = null,
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -101,12 +111,17 @@ fun MonthSwitcher(month: JalaliMonth, onPrevious: () -> Unit, onNext: () -> Unit
         IconButton(onClick = onPrevious) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "ماه قبل")
         }
-        Text(
-            month.format(),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        if (onChoose == null) {
+            Text(month.format(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        } else {
+            TextButton(
+                onClick = onChoose,
+                modifier = Modifier.semantics { contentDescription = "انتخاب ماه و سال: ${month.format()}" },
+            ) {
+                Text(month.format(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
+            }
+        }
         IconButton(onClick = onNext, enabled = hasNext) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "ماه بعد")
         }

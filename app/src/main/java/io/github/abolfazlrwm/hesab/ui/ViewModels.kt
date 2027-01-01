@@ -161,6 +161,7 @@ data class ReportsState(
     val totals: List<MonthTotal> = emptyList(),
     val comparison: Comparison? = null,
     val loaded: Boolean = false,
+    val currentMonth: JalaliMonth = month,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -177,7 +178,7 @@ class ReportsViewModel(repository: TransactionRepository, private val clock: () 
                     repository.observeTotals(chartMonths(month, current = today.toMonth())),
                 ) { summary, budgets, totals ->
                     val comparison = compare(totals, month, today)
-                    ReportsState(month, summary, budgetProgress(summary, budgets), totals, comparison, loaded = true)
+                    ReportsState(month, summary, budgetProgress(summary, budgets), totals, comparison, loaded = true, currentMonth = today.toMonth())
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ReportsState(currentMonth()))

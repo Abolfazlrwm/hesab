@@ -24,6 +24,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,9 +84,27 @@ fun ReportsScreen(
     onOpenBudgets: () -> Unit,
 ) {
     val summary = state.summary
+    var choosingMonth by rememberSaveable { mutableStateOf(false) }
+    if (choosingMonth) {
+        ReportMonthPicker(
+            selected = state.month,
+            current = state.currentMonth,
+            onPick = { month ->
+                choosingMonth = false
+                onPick(month)
+            },
+            onDismiss = { choosingMonth = false },
+        )
+    }
     Scaffold(topBar = { TopAppBar(title = { Text("گزارش ماهانه", fontWeight = FontWeight.Bold) }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { MonthSwitcher(state.month, onPrevious, onNext) }
+            item {
+                MonthSwitcher(
+                    state.month, onPrevious, onNext,
+                    hasNext = state.month < state.currentMonth,
+                    onChoose = { choosingMonth = true },
+                )
+            }
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

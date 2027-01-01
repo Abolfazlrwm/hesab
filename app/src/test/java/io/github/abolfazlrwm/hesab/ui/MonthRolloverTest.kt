@@ -106,6 +106,28 @@ class MonthRolloverTest {
     }
 
     @Test
+    fun choosingThisMonthResumesFollowingTheTehranCalendar() = runBlocking<Unit> {
+        val reports = ReportsViewModel(repository, ::clock)
+        val open = reports.state.launchIn(this)
+        suspend fun await(month: JalaliMonth) = withTimeout(10_000) {
+            reports.state.first { it.loaded && it.month == month }
+        }
+        try {
+            await(azar)
+            val historical = JalaliMonth(1399, 12)
+            reports.show(historical)
+            assertEquals(azar, await(historical).currentMonth)
+            reports.show(azar)
+            await(azar)
+            scheduler.advanceTimeBy(60_002)
+            assertEquals(dey, await(dey).currentMonth)
+        } finally {
+            open.cancel()
+            reports.stop()
+        }
+    }
+
+    @Test
     fun reportsFollowTheCalendarUntilAnotherMonthIsPicked() = runBlocking<Unit> {
         val reports = ReportsViewModel(repository, ::clock)
         val open = reports.state.launchIn(this)
