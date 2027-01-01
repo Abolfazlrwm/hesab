@@ -44,6 +44,16 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY timestamp ASC")
     suspend fun getAll(): List<TransactionEntity>
 
+    @Query("SELECT MAX(id) FROM transactions")
+    suspend fun lastEntryId(): Long?
+
+    @Query(
+        """SELECT id, sender, body, timestamp, kind, direction, amount, accountKey FROM transactions
+           WHERE id > :afterId AND id <= :throughId AND channel != 'cash'
+           ORDER BY id LIMIT 100""",
+    )
+    suspend fun storedSmsForPreview(afterId: Long, throughId: Long): List<StoredSmsForPreview>
+
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
 

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -181,6 +183,7 @@ private fun SmsOffNotice(onOpenSettings: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
     val summary = state.summary
@@ -198,10 +201,17 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
                 color = ExpenseRed,
             )
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Stat("واریزی", formatTomanShort(summary.income), IncomeGreen)
                 Stat("خالص", formatTomanShort(summary.net), MaterialTheme.colorScheme.onSurface)
-                Stat("کارمزد", formatTomanShort(summary.fees), MaterialTheme.colorScheme.onSurfaceVariant)
+                Stat(
+                    "کارمزدهای گزارش‌شده",
+                    summary.reportedFees?.let(::formatTomanShort) ?: "گزارش نشده",
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             if (state.budgets.isEmpty() && summary.transactionCount > 0) {
                 TextButton(onClick = onOpenBudgets, modifier = Modifier.align(Alignment.End)) { Text("تعیین بودجهٔ ماهانه") }
