@@ -40,7 +40,9 @@ jobs:
         working-directory: previous
         run: ./gradlew :app:assembleDebug
       - name: Build the candidate and the instrumentation APK
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+        run: >-
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+          -PhesabTestRunner=io.github.abolfazlrwm.hesab.upgrade.InstalledLedgerProbe
 
       - name: Start a disposable emulator
         timeout-minutes: 15
