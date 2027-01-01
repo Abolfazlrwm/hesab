@@ -234,13 +234,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         "پشتیبان رمزدار ذخیره شد."
     }
 
-    fun importBackup(uri: Uri, password: CharArray) = launchTask {
+    fun importBackup(uri: Uri, password: CharArray, onDone: () -> Unit = {}) = launchTask {
         val bytes = withContext(Dispatchers.IO) {
             getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 ?: error("فایل باز نشد")
         }
         val restored = repository.importBackup(bytes, password)
         password.fill(' ')
+        withContext(Dispatchers.Main) { onDone() }
         "${restored.toString().toPersianDigits()} تراکنش بازگردانی شد."
     }
 

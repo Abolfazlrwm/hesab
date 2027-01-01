@@ -52,27 +52,41 @@ import io.github.abolfazlrwm.hesab.ui.SettingsViewModel
 import io.github.abolfazlrwm.hesab.ui.SmsAccess
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.rememberSmsAccessRequest
+import io.github.abolfazlrwm.hesab.ui.settings.rememberBackupRestore
 import io.github.abolfazlrwm.hesab.ui.smsBlockedHelp
 
 enum class OnboardingProblem { DENIED, BLOCKED, IMPORT_FAILED }
 
 @Composable
 fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
+    val viewModel: SettingsViewModel = viewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var settingUpSms by rememberSaveable { mutableStateOf(false) }
     var readingPrivacy by rememberSaveable { mutableStateOf(false) }
+    val restoreBackup = rememberBackupRestore { file, password -> viewModel.importBackup(file, password, onDone) }
+    fun showSmsSetup(show: Boolean) {
+        settingUpSms = show
+        // Each of the two screens takes a message for the result of its own task.
+        viewModel.consumeMessage()
+    }
     BackHandler(enabled = settingUpSms || readingPrivacy) {
-        if (readingPrivacy) readingPrivacy = false else settingUpSms = false
+        if (readingPrivacy) readingPrivacy = false else showSmsSetup(false)
     }
     when {
         readingPrivacy -> PrivacyScreen(onBack = { readingPrivacy = false })
         settingUpSms -> SmsSetupRoute(
-            onBack = { settingUpSms = false },
+            viewModel = viewModel,
+            onBack = { showSmsSetup(false) },
             onDone = onDone,
             onOpenPrivacy = { readingPrivacy = true },
         )
         else -> WelcomeScreen(
-            onSms = { settingUpSms = true },
+            busy = state.busy,
+            message = state.message,
+            onMessageShown = viewModel::consumeMessage,
+            onSms = { showSmsSetup(true) },
             onWithoutSms = onDone,
+            onRestore = restoreBackup,
             onDemo = {
                 onOpenDemo()
                 onDone()
@@ -83,8 +97,12 @@ fun OnboardingRoute(onDone: () -> Unit, onOpenDemo: () -> Unit) {
 }
 
 @Composable
-private fun SmsSetupRoute(onBack: () -> Unit, onDone: () -> Unit, onOpenPrivacy: () -> Unit) {
-    val viewModel: SettingsViewModel = viewModel()
+private fun SmsSetupRoute(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var lastAnswer by rememberSaveable { mutableStateOf<SmsAccess?>(null) }
     val smsAccess = rememberSmsAccessRequest { answer ->

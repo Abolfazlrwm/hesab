@@ -6,9 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ### Added
 - Start without bank SMS. The first screen asks whether Hesab should read bank messages or you want to enter everything yourself. SMS access is only explained and requested after you choose it, and you can turn it on later.
+- Restore a backup right from the first screen, for example on a new phone.
 
 ### Changed
 - An empty ledger has a button for the first entry. Home no longer warns about missing bank messages if the ledger never had any.
+- When you restore a backup, you pick the file first and then enter its password.
 
 ## [0.6.0] - 2027-01-01
 

@@ -28,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,7 +47,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -69,8 +67,6 @@ import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.widget.SpendingWidget
 import kotlinx.coroutines.launch
 
-private enum class PasswordPurpose { EXPORT, IMPORT }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () -> Unit) {
@@ -84,7 +80,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
     val canAddWidget = remember { SpendingWidget.canBeAdded(context) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var passwordFor by remember { mutableStateOf<PasswordPurpose?>(null) }
+    var choosingPassword by remember { mutableStateOf(false) }
     var pendingPassword by remember { mutableStateOf<CharArray?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var smsBlocked by remember { mutableStateOf(false) }
@@ -101,11 +97,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
         if (uri != null && password != null) viewModel.exportBackup(uri, password)
         pendingPassword = null
     }
-    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val password = pendingPassword
-        if (uri != null && password != null) viewModel.importBackup(uri, password)
-        pendingPassword = null
-    }
+    val restoreBackup = rememberBackupRestore { file, password -> viewModel.importBackup(file, password) }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -140,11 +132,14 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
                 onClick = smsAccess.ask,
             )
             SettingRow(Icons.Outlined.Backup, "تهیه‌ی پشتیبان رمزدار", "AES-256، فقط با رمز شما باز می‌شود") {
-                passwordFor = PasswordPurpose.EXPORT
+                choosingPassword = true
             }
-            SettingRow(Icons.Outlined.Restore, "بازگردانی پشتیبان", "تراکنش‌های موجود حفظ می‌شوند") {
-                passwordFor = PasswordPurpose.IMPORT
-            }
+            SettingRow(
+                Icons.Outlined.Restore,
+                "بازگردانی پشتیبان",
+                "تراکنش‌های موجود حفظ می‌شوند",
+                onClick = restoreBackup,
+            )
             SettingRow(
                 Icons.Outlined.Science,
                 "دیدن داده‌های نمونه",
@@ -192,20 +187,16 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
         }
     }
 
-    passwordFor?.let { purpose ->
+    if (choosingPassword) {
         PasswordDialog(
-            title = if (purpose == PasswordPurpose.EXPORT) "رمز پشتیبان" else "رمز فایل پشتیبان",
-            requireConfirmation = purpose == PasswordPurpose.EXPORT,
-            onDismiss = { passwordFor = null },
+            title = "رمز پشتیبان",
+            requireConfirmation = true,
+            onDismiss = { choosingPassword = false },
             onConfirm = { password ->
                 pendingPassword = password
-                passwordFor = null
-                if (purpose == PasswordPurpose.EXPORT) {
-                    val today = JalaliCalendar.today()
-                    createBackup.launch("hesab-${today.year}-${"%02d".format(today.month)}-${"%02d".format(today.day)}.hesab")
-                } else {
-                    openBackup.launch(arrayOf("*/*"))
-                }
+                choosingPassword = false
+                val today = JalaliCalendar.today()
+                createBackup.launch("hesab-${today.year}-${"%02d".format(today.month)}-${"%02d".format(today.day)}.hesab")
             },
         )
     }
@@ -275,48 +266,5 @@ private fun LockRow(enabled: Boolean, phoneIsSecure: Boolean, onChange: () -> Un
         leadingContent = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         trailingContent = { AppSwitch(on, enabled = phoneIsSecure) },
         modifier = Modifier.toggleable(on, enabled = phoneIsSecure, role = Role.Switch) { onChange() },
-    )
-}
-
-@Composable
-private fun PasswordDialog(
-    title: String,
-    requireConfirmation: Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: (CharArray) -> Unit,
-) {
-    var password by remember { mutableStateOf("") }
-    var repeat by remember { mutableStateOf("") }
-    val valid = password.length >= 8 && (!requireConfirmation || password == repeat)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("رمز (حداقل ۸ نویسه)") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                )
-                if (requireConfirmation) {
-                    OutlinedTextField(
-                        value = repeat,
-                        onValueChange = { repeat = it },
-                        label = { Text("تکرار رمز") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                    )
-                    Text(
-                        "این رمز جایی ذخیره نمی‌شود؛ اگر فراموشش کنید پشتیبان قابل بازگردانی نیست.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(enabled = valid, onClick = { onConfirm(password.toCharArray()) }) { Text("ادامه") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } },
     )
 }

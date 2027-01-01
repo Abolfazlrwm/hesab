@@ -119,24 +119,28 @@ class ScreenshotTest {
         val chosen = mutableListOf<String>()
         shot("1-onboarding") {
             WelcomeScreen(
+                busy = false,
+                message = null,
+                onMessageShown = {},
                 onSms = { chosen += "messages" },
                 onWithoutSms = { chosen += "by hand" },
+                onRestore = { chosen += "backup" },
                 onDemo = { chosen += "demo" },
                 onOpenPrivacy = { chosen += "privacy" },
             )
         }
-        for (label in listOf("ثبت خودکار از پیامک بانک", "بدون پیامک", "دیدن با دادهٔ نمونه", "متن کامل حریم خصوصی")) {
+        for (label in listOf("ثبت خودکار از پیامک بانک", "بدون پیامک", "پشتیبان دارم", "دیدن با دادهٔ نمونه", "حریم خصوصی")) {
             compose.onNodeWithText(label).performClick()
         }
-        compose.runOnIdle { assertEquals(listOf("messages", "by hand", "demo", "privacy"), chosen) }
+        compose.runOnIdle { assertEquals(listOf("messages", "by hand", "backup", "demo", "privacy"), chosen) }
     }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun theChoicesFitOnASmallPhone() {
-        compose.setContent { HesabTheme { WelcomeScreen({}, {}, {}, {}) } }
+        compose.setContent { HesabTheme { WelcomeScreen(busy = false, message = null, {}, {}, {}, {}, {}, {}) } }
         compose.onNodeWithText("بدون پیامک").assertIsDisplayed()
-        compose.onNodeWithText("دیدن با دادهٔ نمونه").assertIsDisplayed()
+        compose.onNodeWithText("پشتیبان دارم").assertIsDisplayed()
     }
 
     @Test
@@ -388,7 +392,7 @@ class ScreenshotTest {
     fun theWholePrivacyPolicyOpensFromTheFirstScreenAndFromSettings() {
         val app = ApplicationProvider.getApplicationContext<HesabApp>()
         compose.setContent { HesabTheme { HesabRoot(app.container) {} } }
-        compose.onNodeWithText("متن کامل حریم خصوصی").performClick()
+        compose.onNodeWithText("حریم خصوصی").performClick()
         compose.onNodeWithText("چه پیامک‌هایی خوانده می‌شوند؟").assertIsDisplayed()
         compose.onNodeWithContentDescription("بازگشت").performClick()
 
