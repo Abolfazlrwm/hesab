@@ -1,10 +1,11 @@
 package io.github.abolfazlrwm.hesab.domain
 
+import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
 
 private const val MONTHS_IN_CHART = 6
 
-/** What was spent in a month, by day. */
+/** What was spent in a month or went through one category, by day. */
 data class MonthTotal(
     val month: JalaliMonth,
     val byDay: Map<Int, Long>,
@@ -15,8 +16,8 @@ data class MonthTotal(
 }
 
 /**
- * The spending of a month next to the month [before] it. While the month isn't over, the other one only counts
- * up to the same day, which is [until].
+ * The total of a month next to the month [before] it. While the month isn't over, the other one only counts up to
+ * the same day, which is [until].
  */
 data class Comparison(val before: JalaliMonth, val until: Int?, val total: Long, val totalBefore: Long)
 
@@ -26,16 +27,21 @@ fun chartMonths(month: JalaliMonth, current: JalaliMonth): List<JalaliMonth> {
     return List(MONTHS_IN_CHART) { last + (it - MONTHS_IN_CHART + 1) }
 }
 
-/** Totals for [months], leaving out those before the ledger [began]. Cash in [recorded] isn't counted twice. */
+/**
+ * All spending, or everything in one [category], for the [months] since the ledger [began]. Cash in [recorded]
+ * isn't counted twice.
+ */
 fun monthTotals(
     rows: List<TransactionEntity>,
     months: List<JalaliMonth>,
     began: JalaliMonth,
     recorded: Map<String, Long> = emptyMap(),
+    category: Category? = null,
 ): List<MonthTotal> {
-    val spending = rows.filter { it.isSpending }.groupBy { it.date.toMonth() }
+    val counted = rows.filter { if (category == null) it.isSpending else it.isTransaction && it.categoryEnum == category }
+        .groupBy { it.date.toMonth() }
     return months.filter { it >= began }.map { month ->
-        val days = spending[month].orEmpty().groupBy { it.jalaliDay }
+        val days = counted[month].orEmpty().groupBy { it.jalaliDay }
         MonthTotal(month, days.mapValues { (_, day) -> day.sumOf { it.withoutRecorded(recorded) } }, isFirst = month == began)
     }
 }

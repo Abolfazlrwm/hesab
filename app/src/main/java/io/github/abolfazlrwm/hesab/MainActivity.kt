@@ -35,7 +35,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
 import io.github.abolfazlrwm.hesab.ui.entry.EditEntryRoute
 import io.github.abolfazlrwm.hesab.ui.entry.NewEntryRoute
@@ -43,6 +45,7 @@ import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
 import io.github.abolfazlrwm.hesab.ui.lock.LockRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
+import io.github.abolfazlrwm.hesab.ui.reports.CategoryRoute
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsRoute
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
@@ -160,7 +163,26 @@ internal fun LedgerNavigation(
             composable(Tab.TRANSACTIONS.route) {
                 TransactionsRoute(repository, onOpenTransaction = { nav.navigate("transaction/$it") }, onAddEntry = addEntry)
             }
-            composable(Tab.REPORTS.route) { ReportsRoute(repository, onOpenBudgets = openBudgets) }
+            composable(Tab.REPORTS.route) {
+                ReportsRoute(
+                    repository = repository,
+                    onOpenCategory = { category, month -> nav.navigate("category/${category.name}/${month.number}") },
+                    onOpenBudgets = openBudgets,
+                )
+            }
+            composable(
+                route = "category/{name}/{month}",
+                arguments = listOf(navArgument("month") { type = NavType.IntType }),
+            ) { entry ->
+                val arguments = requireNotNull(entry.arguments)
+                CategoryRoute(
+                    repository = repository,
+                    category = Category.fromName(arguments.getString("name").orEmpty()),
+                    month = JalaliMonth.ofNumber(arguments.getInt("month")),
+                    onBack = { nav.leave("category/{name}/{month}") },
+                    onOpenTransaction = { nav.navigate("transaction/$it") },
+                )
+            }
             composable("budgets") { BudgetsRoute(repository, onBack = { nav.popBackStack() }) }
             if (settings != null) {
                 composable("settings") { settings({ nav.popBackStack() }, { nav.navigate("privacy") }) }

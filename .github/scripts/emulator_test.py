@@ -190,6 +190,9 @@ def start_without_sms(picture):
     wait_for("۳۴۰٬۰۰۰ تومان")
     assert_absent("خرید با کارت")
     picture("new-user-5-report")
+    tap("خوراک و رستوران")
+    wait_for("بانک صادرات ایران")
+    picture("new-user-6-category")
 
 
 def main():

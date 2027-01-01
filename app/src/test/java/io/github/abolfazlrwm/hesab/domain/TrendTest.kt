@@ -54,6 +54,14 @@ class TrendTest {
     }
 
     @Test
+    fun aCategoryOnlyCountsItsOwnEntries() {
+        val salary = monthTotals(rows, chartMonths(azar, azar), began = mehr, category = Category.SALARY)
+        assertEquals(listOf(0L, 0L, 450_000_000L), salary.map { it.total })
+        val comparison = requireNotNull(compare(salary, azar, today))
+        assertEquals("تا ۱۷ آبان واریزی ثبت نشده بود.", comparedWithFa(comparison, isIncome = true))
+    }
+
+    @Test
     fun aFinishedMonthIsComparedAsAWhole() {
         val sinceShahrivar = monthTotals(rows, chartMonths(azar, azar), began = mehr.previous())
         val comparison = requireNotNull(compare(sinceShahrivar, aban, today))
