@@ -147,6 +147,29 @@ class DatabaseTest {
     }
 
     @Test
+    fun feeRowsMatchTheSummaryForTheRequestedMonth() = runTest {
+        val sms = RawSms("0999 992 0000", "برداشت مبلغ:120,000 ریال", 1_800_000_000_000L)
+        val row = requireNotNull(SmsIngestor.toEntity(sms))
+        val month = JalaliMonth(row.jalaliYear, row.jalaliMonth)
+        val previous = month.previous()
+        val ids = database.transactionDao().insertAll(listOf(
+            row.copy(smsHash = "absent", fee = null),
+            row.copy(smsHash = "free", fee = 0L),
+            row.copy(smsHash = "one-rial", fee = 1L),
+            row.copy(smsHash = "own-transfer", category = Category.OWN_TRANSFER_OUT.name, fee = 5_001L),
+            row.copy(smsHash = "balance", kind = "balance", amount = null, fee = 90L),
+            row.copy(smsHash = "missing-amount", amount = null, fee = 80L),
+            row.copy(smsHash = "last-month", jalaliYear = previous.year, jalaliMonth = previous.month, fee = 70L),
+        ))
+
+        val charges = repository.observeReportedFees(month).first()
+        assertEquals(listOf(ids[3], ids[2], ids[1]), charges.map { it.id })
+        assertEquals(listOf(5_001L, 1L, 0L), charges.map { it.fee })
+        assertEquals(charges.sumOf { it.fee }, repository.observeSummary(month).first().reportedFees)
+        assertEquals(listOf(70L), repository.observeReportedFees(previous).first().map { it.fee })
+    }
+
+    @Test
     fun ingestIsIdempotent() = runTest {
         val messages = DemoData.messages()
         val first = repository.ingest(messages)

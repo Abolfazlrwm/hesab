@@ -36,10 +36,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
 import io.github.abolfazlrwm.hesab.ui.cash.EditCashRoute
 import io.github.abolfazlrwm.hesab.ui.cash.NewCashRoute
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
+import io.github.abolfazlrwm.hesab.ui.home.ReportedFeesRoute
 import io.github.abolfazlrwm.hesab.ui.lock.LockRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
@@ -155,6 +157,17 @@ internal fun LedgerNavigation(
                     onSeeAll = { nav.switchTab(Tab.TRANSACTIONS.route) },
                     onOpenBudgets = openBudgets,
                     onAddCash = addCash,
+                    onOpenFees = { month -> nav.navigate("fees/${month.year}/${month.month}") { launchSingleTop = true } },
+                )
+            }
+            composable(
+                "fees/{year}/{month}",
+                arguments = listOf(navArgument("year") { type = NavType.IntType }, navArgument("month") { type = NavType.IntType }),
+            ) { entry ->
+                val args = requireNotNull(entry.arguments)
+                ReportedFeesRoute(
+                    repository, JalaliMonth(args.getInt("year"), args.getInt("month")),
+                    onBack = { nav.popBackStack() }, onOpenTransaction = { nav.navigate("transaction/$it") },
                 )
             }
             composable(Tab.TRANSACTIONS.route) {
