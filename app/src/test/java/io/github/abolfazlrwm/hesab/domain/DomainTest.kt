@@ -6,12 +6,12 @@ import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
+import io.github.abolfazlrwm.hesab.ui.budgetWarningFa
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -146,23 +146,6 @@ class JalaliCalendarTest {
         assertEquals(listOf(JalaliDate(1405, 9, 30), JalaliDate(1405, 10, 1), JalaliDate(1405, 10, 2)), days)
     }
 
-    @Test
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun currentMonthChangesOnceAtMidnightInTehran() = runTest {
-        // 23:58 in Tehran on 30 Azar, the last day of the month.
-        val start = Instant.parse("2026-12-21T20:28:00Z")
-        val months = mutableListOf<JalaliMonth>()
-        backgroundScope.launch {
-            JalaliCalendar.observeCurrentMonth { start.plusMillis(currentTime) }.toList(months)
-        }
-        advanceTimeBy(Duration.ofMinutes(2).toMillis())
-        assertEquals(listOf(JalaliMonth(1405, 9)), months)
-        advanceTimeBy(1)
-        runCurrent()
-        assertEquals(listOf(JalaliMonth(1405, 9), JalaliMonth(1405, 10)), months)
-        advanceTimeBy(Duration.ofDays(5).toMillis())
-        assertEquals(2, months.size)
-    }
 }
 
 class CategorizerTest {
@@ -300,6 +283,24 @@ class SummaryTest {
         assertEquals(BudgetProgress(Category.PURCHASE, purchases, purchases * 2), purchase)
         assertEquals(0.5f, purchase.share, 0.001f)
         assertEquals(BudgetProgress(Category.FOOD, 0, 50_000_000L), food)
+    }
+
+    @Test
+    fun aBudgetThatWillRunOutComesBeforeOneThatIsNearlyUsedUp() {
+        val summary = MonthSummary.EMPTY.copy(
+            expenseByCategory = listOf(
+                CategoryTotal(Category.BILLS, 9_000_000, 1),
+                CategoryTotal(Category.FOOD, 6_000_000, 12),
+                CategoryTotal(Category.TRANSPORT, 11_000_000, 20),
+            ),
+        )
+        val budgets = listOf(Budget("BILLS", 10_000_000), Budget("FOOD", 10_000_000), Budget("TRANSPORT", 10_000_000))
+        val rest = mapOf(Category.FOOD to 6_500_000L, Category.HEALTH to 1_000_000L)
+        val (transport, food, bills) = budgetProgress(summary, budgets, rest)
+        assertTrue(transport.isOver && !transport.willBeOver)
+        assertTrue(food.willBeOver && !food.isOver)
+        assertEquals("تا آخر ماه احتمالاً ۲۵۰ هزار تومان از سقف رد می‌شود", budgetWarningFa(food))
+        assertEquals(BudgetProgress(Category.BILLS, 9_000_000, 10_000_000), bills)
     }
 
     @Test

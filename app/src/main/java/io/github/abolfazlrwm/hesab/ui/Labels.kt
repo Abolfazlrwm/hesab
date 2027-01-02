@@ -4,6 +4,7 @@ import io.github.abolfazlrwm.banksms.AccountKind
 import io.github.abolfazlrwm.banksms.AccountRef
 import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.Comparison
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 
@@ -42,6 +43,10 @@ fun budgetFa(budget: BudgetProgress): String {
     }
 }
 
+/** What to expect of a budget that will only hold until some day this month. */
+fun budgetWarningFa(budget: BudgetProgress): String =
+    "تا آخر ماه احتمالاً ${formatTomanShort(budget.expected - budget.limit)} از سقف رد می‌شود"
+
 /** «۱٫۴ میلیون تومان کمتر از همین موقع در آبان» */
 fun comparisonFa(comparison: Comparison): String {
     val difference = comparison.total - comparison.totalBefore
@@ -52,6 +57,9 @@ fun comparisonFa(comparison: Comparison): String {
         else -> "به اندازهٔ $before"
     }
 }
+
+/** «تا آخر آذر حدود ۸٫۸ میلیون تومان» */
+fun expectedFa(month: JalaliMonth, expected: Long): String = "تا آخر ${month.name} حدود ${formatTomanShort(expected)}"
 
 /** What the month is compared with: «تا ۱۷ آبان ۸ میلیون تومان خرج شده بود.» */
 fun comparedWithFa(comparison: Comparison, isIncome: Boolean = false): String {

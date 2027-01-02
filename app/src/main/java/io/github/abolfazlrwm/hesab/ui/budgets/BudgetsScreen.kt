@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
-import io.github.abolfazlrwm.hesab.domain.BudgetProgress
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.domain.rialToToman
@@ -110,8 +109,8 @@ private fun CategoryBudget(row: BudgetRow, onClick: () -> Unit) {
         Icon(row.category.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(row.category.fa, style = MaterialTheme.typography.bodyLarge)
-            if (row.limit != null) {
-                BudgetMeter(BudgetProgress(row.category, row.spent, row.limit))
+            if (row.budget != null) {
+                BudgetMeter(row.budget)
             } else {
                 Text(
                     if (row.spent > 0) "بدون سقف · این ماه ${formatTomanShort(row.spent)}" else "بدون سقف",
@@ -125,7 +124,7 @@ private fun CategoryBudget(row: BudgetRow, onClick: () -> Unit) {
 
 @Composable
 private fun BudgetDialog(row: BudgetRow, onDismiss: () -> Unit, onSave: (Long?) -> Unit) {
-    var digits by rememberSaveable { mutableStateOf(row.limit?.rialToToman()?.toString().orEmpty()) }
+    var digits by rememberSaveable { mutableStateOf(row.budget?.limit?.rialToToman()?.toString().orEmpty()) }
     val rial = (digits.toLongOrNull() ?: 0) * 10
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -142,7 +141,7 @@ private fun BudgetDialog(row: BudgetRow, onDismiss: () -> Unit, onSave: (Long?) 
         },
         confirmButton = { TextButton(enabled = rial > 0, onClick = { onSave(rial) }) { Text("ذخیره") } },
         dismissButton = {
-            if (row.limit != null) TextButton(onClick = { onSave(null) }) { Text("برداشتن سقف") }
+            if (row.budget != null) TextButton(onClick = { onSave(null) }) { Text("برداشتن سقف") }
             TextButton(onClick = onDismiss) { Text("انصراف") }
         },
     )

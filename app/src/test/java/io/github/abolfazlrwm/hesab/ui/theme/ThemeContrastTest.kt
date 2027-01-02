@@ -15,7 +15,7 @@ class ThemeContrastTest {
     fun amountsMeetTheContrastMinimumInBothThemes() {
         for ((scheme, money) in listOf(LightColors to LightMoneyColors, DarkColors to DarkMoneyColors)) {
             for (background in listOf(scheme.background, scheme.surfaceContainer)) {
-                for (amount in listOf(money.income, money.expense)) {
+                for (amount in listOf(money.income, money.expense, money.warning)) {
                     val ratio = contrast(amount, background)
                     assertTrue("$amount on $background is $ratio", ratio >= 4.5f)
                 }

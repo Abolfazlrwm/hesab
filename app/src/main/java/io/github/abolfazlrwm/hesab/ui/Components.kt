@@ -49,6 +49,7 @@ import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
+import io.github.abolfazlrwm.hesab.ui.theme.WarningAmber
 import java.time.Instant
 
 @Composable
@@ -204,7 +205,12 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
 @Composable
 fun BudgetMeter(budget: BudgetProgress, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ShareBar(budget.share, if (budget.isOver) ExpenseRed else MaterialTheme.colorScheme.primary)
+        ShareBar(
+            budget.share,
+            color = if (budget.isOver) ExpenseRed else MaterialTheme.colorScheme.primary,
+            // The rest of the month will use up what is left.
+            track = if (budget.willBeOver) WarningAmber.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        )
         BudgetText(budget)
     }
 }
@@ -216,17 +222,20 @@ fun BudgetText(budget: BudgetProgress) {
         style = MaterialTheme.typography.bodySmall,
         color = if (budget.isOver) ExpenseRed else MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (budget.willBeOver) {
+        Text(budgetWarningFa(budget), style = MaterialTheme.typography.bodySmall, color = WarningAmber)
+    }
 }
 
 /** Horizontal share bar used in reports and budgets. */
 @Composable
-fun ShareBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+fun ShareBar(fraction: Float, color: Color, track: Color = MaterialTheme.colorScheme.surfaceContainerHigh) {
     Box(
-        modifier
+        Modifier
             .fillMaxWidth()
             .height(8.dp)
             .clip(RoundedCornerShape(4.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .background(track),
     ) {
         Box(
             Modifier

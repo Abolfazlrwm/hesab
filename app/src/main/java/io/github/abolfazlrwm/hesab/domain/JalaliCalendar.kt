@@ -3,9 +3,7 @@ package io.github.abolfazlrwm.hesab.domain
 import io.github.abolfazlrwm.banksms.Jalali
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -88,7 +86,4 @@ object JalaliCalendar {
             delay(Duration.between(clock(), midnight).toMillis() + 1)
         }
     }
-
-    fun observeCurrentMonth(clock: () -> Instant = Instant::now): Flow<JalaliMonth> =
-        observeToday(clock).map { it.toMonth() }.distinctUntilChanged()
 }

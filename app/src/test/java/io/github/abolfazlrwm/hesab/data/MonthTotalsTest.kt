@@ -3,9 +3,9 @@ package io.github.abolfazlrwm.hesab.data
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.MonthTotal
-import io.github.abolfazlrwm.hesab.domain.chartMonths
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -23,8 +23,8 @@ class MonthTotalsTest {
     private val database = HesabDatabase.inMemory(ApplicationProvider.getApplicationContext())
     private val repository = TransactionRepository(database, "test")
 
-    // 17 Azar 1405.
     private val now = ZonedDateTime.parse("2026-12-08T09:00:00+03:30").toInstant().toEpochMilli()
+    private val today = JalaliDate(1405, 9, 17)
     private val azar = JalaliMonth(1405, 9)
 
     @After
@@ -32,13 +32,24 @@ class MonthTotalsTest {
 
     @Test
     fun theyStartWithTheLedgerAndAgreeWithTheReport() = runTest {
-        val months = chartMonths(azar, azar)
-        assertEquals(emptyList<MonthTotal>(), repository.observeTotals(months).first())
+        assertEquals(emptyList<MonthTotal>(), repository.observeTotals(azar, today).first())
 
         val sinceMehr = now - Duration.ofDays(75).toMillis()
         repository.ingest(DemoData.messages(now).filter { it.timestamp > sinceMehr })
-        val totals = repository.observeTotals(months).first()
+        val totals = repository.observeTotals(azar, today).first()
         assertEquals(listOf(7, 8, 9), totals.map { it.month.month })
         for (total in totals) assertEquals(repository.observeSummary(total.month).first().expense, total.total)
+    }
+
+    @Test
+    fun theRestOfTheMonthIsLearnedFromTheMonthsBefore() = runTest {
+        assertEquals(emptyMap<Category, Long>(), repository.observeRestOfMonth(today).first())
+
+        repository.ingest(DemoData.messages(now))
+        val month = repository.observeTotals(azar, today).first().last()
+        val rest = repository.observeRestOfMonth(today).first()
+        assertEquals(22_200_000L, requireNotNull(month.expected) - month.total)
+        assertEquals(9_200_000L, rest[Category.PURCHASE])
+        assertEquals(0L, rest[Category.BILLS])
     }
 }
