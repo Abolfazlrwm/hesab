@@ -114,7 +114,9 @@ def open_cash_form():
         time.sleep(2)
         shell("input swipe 500 1500 500 300 300")
         time.sleep(2)
-        if any(text == "حساب" for text, _, _ in screen()):
+        visible = [text for text, _, _ in screen()]
+        # Android 15 can also suggest the app at the bottom of the home screen, where "At a glance" is.
+        if "حساب" in visible and "At a glance" not in visible:
             break
     x, y = wait_for("حساب")
     shell(f"input swipe {x} {y} {x} {y} 1500")
