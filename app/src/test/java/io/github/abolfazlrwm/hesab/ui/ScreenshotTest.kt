@@ -45,7 +45,6 @@ import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
-import io.github.abolfazlrwm.hesab.domain.chartMonths
 import io.github.abolfazlrwm.hesab.domain.compare
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.summarize
@@ -92,17 +91,19 @@ class ScreenshotTest {
         repository.ingest(DemoData.messages(now))
         repository.observeAll().first()
     }
-    private val month = JalaliCalendar.fromEpochMillis(now).let { JalaliMonth(it.year, it.month) }
+    private val today = JalaliCalendar.fromEpochMillis(now)
+    private val month = today.toMonth()
     private val monthRows = rows.filter { it.jalaliYear == month.year && it.jalaliMonth == month.month }
     private val budgets = budgetProgress(
         summarize(monthRows),
         listOf(Budget("OTHER_OUT", 30_000_000), Budget("BILLS", 5_000_000), Budget("PURCHASE", 30_000_000)),
+        runBlocking { repository.observeRestOfMonth(today).first() },
     )
-    private val totals = runBlocking { repository.observeTotals(chartMonths(month, month)).first() }
-    private val comparison = compare(totals, month, JalaliCalendar.fromEpochMillis(now))
+    private val totals = runBlocking { repository.observeTotals(month, today).first() }
+    private val comparison = compare(totals, month, today)
     private val budgetRows = Category.forDirection(income = false).filterNot { it.isOwnTransfer }.map { category ->
         val spent = summarize(monthRows).expenseByCategory.find { it.category == category }?.total ?: 0
-        BudgetRow(category, spent, budgets.find { it.category == category }?.limit)
+        BudgetRow(category, spent, budgets.find { it.category == category })
     }
 
     @After
@@ -210,11 +211,16 @@ class ScreenshotTest {
         balances = latestBalances(rows),
         recent = rows.take(8),
         comparison = comparison,
+        expected = totals.last().expected,
         loaded = true,
     )
 
     @Test
-    fun home() = shot("2-home") { HomeScreen(home.copy(budgets = budgets), {}, {}, {}, {}, {}) }
+    fun home() {
+        shot("2-home") { HomeScreen(home.copy(budgets = budgets), {}, {}, {}, {}, {}) }
+        compose.onNodeWithText("تا آخر آذر حدود ۸٫۸ میلیون تومان").assertIsDisplayed()
+        compose.onNodeWithText("تا آخر ماه احتمالاً ۲۲۵ هزار تومان از سقف رد می‌شود").assertIsDisplayed()
+    }
 
     @Test
     fun homeInTheLightTheme() = shot("14-home-light", darkTheme = false) { HomeScreen(home, {}, {}, {}, {}, {}) }
@@ -352,8 +358,10 @@ class ScreenshotTest {
             )
         }
         compose.onNodeWithText("۷٫۵ میلیون تومان کمتر از همین موقع در آبان").assertIsDisplayed()
-        compose.onNodeWithContentDescription("آذر ۱۴۰۵: ۶٬۵۸۳٬۰۰۰ تومان").assertIsSelected()
-        compose.onNodeWithContentDescription("آبان ۱۴۰۵: ۱۴٬۱۳۰٬۰۰۰ تومان").performClick()
+        compose.onNodeWithText("تا آخر آذر حدود ۸٫۸ میلیون تومان").assertIsDisplayed()
+        val thisMonth = "آذر ۱۴۰۵: ۶٬۵۸۳٬۰۰۰ تومان، تا آخر آذر حدود ۸٫۸ میلیون تومان"
+        compose.onNodeWithContentDescription(thisMonth).assertIsSelected()
+        compose.onNodeWithContentDescription("آبان ۱۴۰۵: ۱۶٬۳۱۰٬۰۰۰ تومان").performClick()
         compose.runOnIdle { assertEquals(listOf(JalaliMonth(1405, 8)), picked) }
     }
 
@@ -361,7 +369,6 @@ class ScreenshotTest {
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun aNarrowChartKeepsTheMonthBeforeTheOneItShows() {
         var shown by mutableStateOf(month)
-        val today = JalaliCalendar.fromEpochMillis(now)
         shot("27-narrow-chart", darkTheme = false) {
             Surface { TrendCard(totals, shown, compare(totals, shown, today), onPick = {}) }
         }

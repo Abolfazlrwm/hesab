@@ -48,21 +48,33 @@ fun summarize(rows: List<TransactionEntity>, recorded: Map<String, Long> = empty
     )
 }
 
-data class BudgetProgress(val category: Category, val spent: Long, val limit: Long) {
+data class BudgetProgress(
+    val category: Category,
+    val spent: Long,
+    val limit: Long,
+    /** What the month will probably cost. */
+    val expected: Long = spent,
+) {
     val share: Float get() = spent.toFloat() / limit
     val isOver: Boolean get() = spent > limit
+    val willBeOver: Boolean get() = !isOver && expected > limit
 }
 
-/** Budgets of one month, the one closest to its limit first. */
-fun budgetProgress(summary: MonthSummary, budgets: List<Budget>): List<BudgetProgress> {
+/** Budgets of one month, the ones over their limit first. [rest] is what each category will probably still cost. */
+fun budgetProgress(
+    summary: MonthSummary,
+    budgets: List<Budget>,
+    rest: Map<Category, Long> = emptyMap(),
+): List<BudgetProgress> {
     val spent = summary.expenseByCategory.associate { it.category to it.total }
     return budgets
         .mapNotNull { budget ->
             // A backup from a newer version can have a category that isn't known here.
             val category = Category.entries.find { it.name == budget.category } ?: return@mapNotNull null
-            BudgetProgress(category, spent[category] ?: 0, budget.amount)
+            val soFar = spent[category] ?: 0
+            BudgetProgress(category, soFar, budget.amount, expected = soFar + (rest[category] ?: 0))
         }
-        .sortedByDescending { it.share }
+        .sortedWith(compareByDescending<BudgetProgress> { it.isOver }.thenByDescending { it.expected.toFloat() / it.limit })
 }
 
 /** Latest balance per account, newest first. Rows must be ordered newest first. */

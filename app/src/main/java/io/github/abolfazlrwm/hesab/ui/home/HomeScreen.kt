@@ -52,12 +52,14 @@ import io.github.abolfazlrwm.hesab.ui.AddEntryButton
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.BudgetMeter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
+import io.github.abolfazlrwm.hesab.ui.ExpectedIcon
 import io.github.abolfazlrwm.hesab.ui.HomeState
 import io.github.abolfazlrwm.hesab.ui.HomeViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
 import io.github.abolfazlrwm.hesab.ui.TrendIcon
 import io.github.abolfazlrwm.hesab.ui.comparisonFa
+import io.github.abolfazlrwm.hesab.ui.expectedFa
 import io.github.abolfazlrwm.hesab.ui.maskedNumber
 import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
@@ -200,12 +202,8 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 color = ExpenseRed,
             )
-            state.comparison?.let {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TrendIcon(it, Modifier.size(20.dp))
-                    Text(comparisonFa(it), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            state.comparison?.let { Insight(comparisonFa(it)) { TrendIcon(it, Modifier.size(20.dp)) } }
+            state.expected?.let { Insight(expectedFa(state.month, it)) { ExpectedIcon(Modifier.size(20.dp)) } }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Stat("واریزی", formatTomanShort(summary.income), IncomeGreen)
@@ -216,6 +214,14 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
                 TextButton(onClick = onOpenBudgets, modifier = Modifier.align(Alignment.End)) { Text("تعیین بودجهٔ ماهانه") }
             }
         }
+    }
+}
+
+@Composable
+private fun Insight(text: String, icon: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        icon()
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

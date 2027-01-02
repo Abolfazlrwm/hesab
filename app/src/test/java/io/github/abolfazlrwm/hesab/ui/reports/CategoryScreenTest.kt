@@ -20,7 +20,6 @@ import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
-import io.github.abolfazlrwm.hesab.domain.chartMonths
 import io.github.abolfazlrwm.hesab.domain.compare
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
@@ -56,9 +55,10 @@ class CategoryScreenTest {
     }
 
     private fun stateOf(category: Category) = runBlocking {
-        val totals = repository.observeTotals(chartMonths(azar, azar), category).first()
+        val today = JalaliCalendar.fromEpochMillis(now)
+        val totals = repository.observeTotals(azar, today, category).first()
         val rows = repository.observeMonth(azar).first().filter { it.categoryEnum == category }
-        CategoryState(category, azar, rows, totals, compare(totals, azar, JalaliCalendar.fromEpochMillis(now)), loaded = true)
+        CategoryState(category, azar, rows, totals, compare(totals, azar, today), loaded = true)
     }
 
     @Test
@@ -68,6 +68,7 @@ class CategoryScreenTest {
         compose.setContent { HesabTheme(darkTheme = true) { CategoryScreen(state, {}, {}, {}) } }
         compose.onNodeWithText("۲٬۳۰۵٬۰۰۰ تومان").assertIsDisplayed()
         compose.onNodeWithText("۱۷۵ هزار تومان بیشتر از همین موقع در آبان").assertIsDisplayed()
+        compose.onNodeWithText("تا آخر آذر حدود ۳٫۲ میلیون تومان").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/28-category.png")
     }
 

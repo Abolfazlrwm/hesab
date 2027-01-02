@@ -6,15 +6,18 @@ import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.backup.BackupFile
 import io.github.abolfazlrwm.hesab.domain.Categorizer
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
+import io.github.abolfazlrwm.hesab.domain.JalaliDate
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.MonthSummary
 import io.github.abolfazlrwm.hesab.domain.MonthTotal
 import io.github.abolfazlrwm.hesab.domain.Withdrawal
 import io.github.abolfazlrwm.hesab.domain.boxMove
+import io.github.abolfazlrwm.hesab.domain.chartMonths
 import io.github.abolfazlrwm.hesab.domain.latestBalances
 import io.github.abolfazlrwm.hesab.domain.matchCardPayments
 import io.github.abolfazlrwm.hesab.domain.monthTotals
 import io.github.abolfazlrwm.hesab.domain.ownTransfers
+import io.github.abolfazlrwm.hesab.domain.restOfMonthByCategory
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.withoutRecorded
 import io.github.abolfazlrwm.hesab.export.ledgerSheets
@@ -45,16 +48,32 @@ class TransactionRepository(private val database: HesabDatabase, private val app
     fun observeSummary(month: JalaliMonth): Flow<MonthSummary> = combine(observeMonth(month), recordedCash, ::summarize)
 
     /**
-     * What was spent in each of these successive [months], from the one the ledger began in. With a [category] it is
-     * what went through that one.
+     * What was spent in each month of the chart around [month], from the one the ledger began in. With a [category]
+     * it is what went through that one.
      */
-    fun observeTotals(months: List<JalaliMonth>, category: Category? = null): Flow<List<MonthTotal>> = combine(
+    fun observeTotals(month: JalaliMonth, today: JalaliDate, category: Category? = null): Flow<List<MonthTotal>> {
+        val months = chartMonths(month, current = today.toMonth())
+        return observeHistory(months, empty = emptyList()) { rows, began, recorded ->
+            monthTotals(rows, months, today, began, recorded, category)
+        }
+    }
+
+    /** What the rest of the month will probably cost in each category. */
+    fun observeRestOfMonth(today: JalaliDate): Flow<Map<Category, Long>> =
+        observeHistory(chartMonths(today.toMonth(), current = today.toMonth()), empty = emptyMap()) { rows, began, recorded ->
+            restOfMonthByCategory(rows, today, began, recorded)
+        }
+
+    private fun <T> observeHistory(
+        months: List<JalaliMonth>,
+        empty: T,
+        compute: (rows: List<TransactionEntity>, began: JalaliMonth, recorded: Map<String, Long>) -> T,
+    ): Flow<T> = combine(
         transactions.observeMonths(months.first().number, months.last().number),
         transactions.observeFirstTimestamp(),
         recordedCash,
     ) { rows, first, recorded ->
-        val began = first?.let { JalaliCalendar.fromEpochMillis(it).toMonth() }
-        if (began == null) emptyList<MonthTotal>() else monthTotals(rows, months, began, recorded, category)
+        if (first == null) empty else compute(rows, JalaliCalendar.fromEpochMillis(first).toMonth(), recorded)
     }.flowOn(Dispatchers.Default)
 
     fun observe(id: Long): Flow<TransactionEntity?> = transactions.observeById(id)

@@ -23,10 +23,12 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
-internal class MoneyColors(val income: Color, val expense: Color)
+internal class MoneyColors(val income: Color, val expense: Color, val warning: Color)
 
-internal val DarkMoneyColors = MoneyColors(income = Color(0xFF10B981), expense = Color(0xFFEF4444))
-internal val LightMoneyColors = MoneyColors(income = Color(0xFF047857), expense = Color(0xFFDC2626))
+internal val DarkMoneyColors =
+    MoneyColors(income = Color(0xFF10B981), expense = Color(0xFFEF4444), warning = Color(0xFFF59E0B))
+internal val LightMoneyColors =
+    MoneyColors(income = Color(0xFF047857), expense = Color(0xFFDC2626), warning = Color(0xFFB45309))
 
 private val LocalMoneyColors = staticCompositionLocalOf { DarkMoneyColors }
 
@@ -37,6 +39,10 @@ val IncomeGreen: Color
 val ExpenseRed: Color
     @Composable @ReadOnlyComposable
     get() = LocalMoneyColors.current.expense
+
+val WarningAmber: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalMoneyColors.current.warning
 
 internal val DarkColors = darkColorScheme(
     primary = Color(0xFF2DD4BF),
