@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
@@ -61,7 +62,7 @@ fun ReportsRoute(
     onOpenCategory: (Category, JalaliMonth) -> Unit,
     onOpenBudgets: () -> Unit,
 ) {
-    val viewModel = viewModel { ReportsViewModel(repository) }
+    val viewModel = viewModel { ReportsViewModel(repository, createSavedStateHandle()) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ReportsScreen(
         state = state,

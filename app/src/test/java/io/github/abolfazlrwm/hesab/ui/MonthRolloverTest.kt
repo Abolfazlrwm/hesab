@@ -1,7 +1,15 @@
 package io.github.abolfazlrwm.hesab.ui
 
 import android.app.Application
+import android.os.Bundle
+import android.os.Parcel
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,6 +35,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 import java.time.Duration
 import java.time.Instant
@@ -106,8 +115,50 @@ class MonthRolloverTest {
     }
 
     @Test
+    fun restoredTaskKeepsItsHistoricalMonthButThisMonthUsesTheNewDate() {
+        var time = lastMinuteOfAzar
+        val factory = viewModelFactory {
+            initializer { ReportsViewModel(repository, createSavedStateHandle()) { time } }
+        }
+        fun visit(saved: Bundle?, check: (ReportsViewModel) -> Unit): Bundle {
+            val activity = Robolectric.buildActivity(ComponentActivity::class.java).create(saved).start().resume()
+            val next = Bundle()
+            try {
+                check(ViewModelProvider(activity.get(), factory)[ReportsViewModel::class.java])
+            } finally {
+                activity.pause().saveInstanceState(next).stop().destroy()
+            }
+            // A restored task gets a new owner and a marshalled Bundle, not a retained ViewModelStore.
+            val parcel = Parcel.obtain()
+            return try {
+                parcel.writeBundle(next)
+                parcel.setDataPosition(0)
+                requireNotNull(parcel.readBundle(ComponentActivity::class.java.classLoader))
+            } finally {
+                parcel.recycle()
+            }
+        }
+
+        val esfand = JalaliMonth(1399, 12)
+        val saved = visit(null) { reports ->
+            assertEquals(azar, reports.state.value.month)
+            reports.show(esfand)
+        }
+        time = time.plus(Duration.ofDays(1))
+        val automatic = visit(saved) { reports ->
+            assertEquals(esfand, reports.state.value.month)
+            assertEquals(dey, reports.state.value.currentMonth)
+            reports.show(dey)
+        }
+        time = time.plus(Duration.ofDays(30))
+        val bahman = JalaliMonth(1405, 11)
+        visit(automatic) { assertEquals(bahman, it.state.value.month) }
+        visit(null) { assertEquals(bahman, it.state.value.month) }
+    }
+
+    @Test
     fun choosingThisMonthResumesFollowingTheTehranCalendar() = runBlocking<Unit> {
-        val reports = ReportsViewModel(repository, ::clock)
+        val reports = ReportsViewModel(repository, SavedStateHandle(), ::clock)
         val open = reports.state.launchIn(this)
         suspend fun await(month: JalaliMonth) = withTimeout(10_000) {
             reports.state.first { it.loaded && it.month == month }
@@ -129,7 +180,7 @@ class MonthRolloverTest {
 
     @Test
     fun reportsFollowTheCalendarUntilAnotherMonthIsPicked() = runBlocking<Unit> {
-        val reports = ReportsViewModel(repository, ::clock)
+        val reports = ReportsViewModel(repository, SavedStateHandle(), ::clock)
         val open = reports.state.launchIn(this)
         suspend fun awaitMonth(month: JalaliMonth) = withTimeout(10_000) {
             reports.state.first { it.loaded && it.month == month }
