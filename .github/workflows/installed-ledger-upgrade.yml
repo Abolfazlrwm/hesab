@@ -1,0 +1,78 @@
+name: Installed ledger upgrade
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/installed-ledger-upgrade.yml
+      - .github/scripts/installed_ledger_upgrade.sh
+      - app/src/androidTest/**
+      - .github/fixtures/ledger-upgrade/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installed-ledger-upgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade:
+    name: Replace a populated 0.6.0 install (API 30)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out the previous release sources
+        uses: actions/checkout@v4
+        with:
+          ref: v0.6.0
+          path: previous
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the previous debug APK and its seed probe
+        run: |
+          probe_dir=app/src/androidTest/java/io/github/abolfazlrwm/hesab/upgrade
+          mkdir -p "previous/$probe_dir"
+          cp "$probe_dir/InstalledLedgerProbe.kt" "previous/$probe_dir/"
+          cp .github/fixtures/ledger-upgrade/SeedLedger.kt "previous/$probe_dir/"
+          # The tag used the standard runner; select the seed probe only in its test APK.
+          cd previous
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            -I "$GITHUB_WORKSPACE/.github/fixtures/ledger-upgrade/seed-runner.gradle"
+      - name: Build the candidate and the instrumentation APK
+        run: >-
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+          -PhesabTestRunner=io.github.abolfazlrwm.hesab.upgrade.InstalledLedgerProbe
+
+      - name: Start a disposable emulator
+        timeout-minutes: 15
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          image='system-images;android-30;default;x86_64'
+          sdkmanager emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd --name ledger-upgrade --package "$image" --device pixel
+          emulator -avd ledger-upgrade -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/ledger-emulator.log" 2>&1 &
+          timeout 180 adb -e wait-for-device
+          timeout 420 adb -e shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+
+      - name: Populate, replace and verify the installed ledger
+        run: |
+          bash .github/scripts/installed_ledger_upgrade.sh \
+            previous/app/build/outputs/apk/debug/app-debug.apk \
+            app/build/outputs/apk/debug/app-debug.apk \
+            previous/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

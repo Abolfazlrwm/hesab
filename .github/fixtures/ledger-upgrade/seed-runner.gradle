@@ -1,0 +1,8 @@
+// The release tag has no runner override. Adjust only instrumentation in its disposable checkout.
+allprojects {
+    plugins.withId('com.android.application') {
+        androidComponents.finalizeDsl { android ->
+            android.defaultConfig.testInstrumentationRunner = 'io.github.abolfazlrwm.hesab.upgrade.InstalledLedgerProbe'
+        }
+    }
+}
