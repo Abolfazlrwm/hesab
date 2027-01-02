@@ -11,6 +11,7 @@ Hesab records deposits and withdrawals from Iranian bank SMS and shows what you 
 • One lasting category for transfers with a card or account, such as rent
 • Search by amount, bank, category or note
 • Encrypted backups, saved where you choose
+• An Excel file with every transaction and the totals of each month
 • App lock with your fingerprint, face or screen lock
 • Home screen widget with this month's spending
 • Light and dark themes

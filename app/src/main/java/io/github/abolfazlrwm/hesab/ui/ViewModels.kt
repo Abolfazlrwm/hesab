@@ -288,6 +288,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         "پشتیبان رمزدار ذخیره شد."
     }
 
+    fun exportSpreadsheet(uri: Uri) = launchTask {
+        val output = withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openOutputStream(uri) }
+        val count = (output ?: error("فایل باز نشد")).use { repository.exportSpreadsheet(it) }
+        "${count.toString().toPersianDigits()} تراکنش در فایل اکسل ذخیره شد."
+    }
+
     fun importBackup(uri: Uri, password: CharArray, onDone: () -> Unit = {}) = launchTask {
         val bytes = withContext(Dispatchers.IO) {
             getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }

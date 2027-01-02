@@ -17,14 +17,18 @@ import io.github.abolfazlrwm.hesab.domain.monthTotals
 import io.github.abolfazlrwm.hesab.domain.ownTransfers
 import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.domain.withoutRecorded
+import io.github.abolfazlrwm.hesab.export.ledgerSheets
+import io.github.abolfazlrwm.hesab.export.writeSpreadsheet
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.io.OutputStream
 
 class TransactionRepository(private val database: HesabDatabase, private val appVersion: String) {
     private val transactions = database.transactionDao()
@@ -231,6 +235,13 @@ class TransactionRepository(private val database: HesabDatabase, private val app
             )
         }
         BackupCrypto.encrypt(BackupCodec.encode(file), password)
+    }
+
+    /** Writes an Excel file without the messages themselves. Returns the number of transactions in it. */
+    suspend fun exportSpreadsheet(output: OutputStream): Int = withContext(Dispatchers.IO) {
+        val sheets = ledgerSheets(transactions.getAll(), recordedCash.first())
+        writeSpreadsheet(sheets, output)
+        sheets.first().rows.size
     }
 
     /** Counts new entries and existing entries whose annotations were restored, once per entry. */
