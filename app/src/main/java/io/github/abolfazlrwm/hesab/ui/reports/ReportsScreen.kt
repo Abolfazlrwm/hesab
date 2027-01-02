@@ -55,6 +55,7 @@ import io.github.abolfazlrwm.hesab.ui.TrendCard
 import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun ReportsRoute(
@@ -69,6 +70,7 @@ fun ReportsRoute(
         onPrevious = viewModel::previousMonth,
         onNext = viewModel::nextMonth,
         onPick = viewModel::show,
+        observeMonths = repository::observeTransactionMonths,
         onOpenCategory = { onOpenCategory(it, state.month) },
         onOpenBudgets = onOpenBudgets,
     )
@@ -81,6 +83,7 @@ fun ReportsScreen(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onPick: (JalaliMonth) -> Unit,
+    observeMonths: (Int) -> Flow<List<Int>>,
     onOpenCategory: (Category) -> Unit,
     onOpenBudgets: () -> Unit,
 ) {
@@ -90,6 +93,7 @@ fun ReportsScreen(
         ReportMonthPicker(
             selected = state.month,
             current = state.currentMonth,
+            observeMonths = observeMonths,
             onPick = { month ->
                 choosingMonth = false
                 onPick(month)

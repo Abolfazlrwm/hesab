@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 ### Added
 - Tap the report month to enter a Persian year and choose a month directly. Android restores a
   historical selection with the task; “this month” continues to follow the calendar in Tehran.
+  A dot marks months with transactions in the entered year. Empty months can still be selected.
 - Start without bank SMS. The first screen asks whether Hesab should read bank messages or you want to enter everything yourself. SMS access is only explained and requested after you choose it, and you can turn it on later.
 - Restore a backup right from the first screen, for example on a new phone.
 - Say whether an entry you add yourself was paid in cash or by card. Without bank messages, the form starts with the card and then with what you chose last.
