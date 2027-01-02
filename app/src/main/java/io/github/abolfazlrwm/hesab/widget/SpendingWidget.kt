@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import io.github.abolfazlrwm.hesab.AppContainer
@@ -14,11 +15,15 @@ import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatToman
+import io.github.abolfazlrwm.hesab.entryIntent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+// Three cells on most phones. In a narrower widget the button would leave too little room for the amount.
+private const val WIDTH_WITH_BUTTON = 180
 
 /** What the user has spent this Jalali month, on the home screen. */
 class SpendingWidget : AppWidgetProvider() {
@@ -27,12 +32,18 @@ class SpendingWidget : AppWidgetProvider() {
         val container = (context.applicationContext as HesabApp).container
         scope.launch {
             try {
-                manager.updateAppWidget(ids, spendingViews(context, container))
+                for (id in ids) {
+                    val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                    manager.updateAppWidget(id, spendingViews(context, container, withButton = width >= WIDTH_WITH_BUTTON))
+                }
             } finally {
                 pending.finish()
             }
         }
     }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        onUpdate(context, manager, intArrayOf(id))
 
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -63,10 +74,11 @@ class SpendingWidget : AppWidgetProvider() {
 internal suspend fun spendingViews(
     context: Context,
     container: AppContainer,
+    withButton: Boolean,
     month: JalaliMonth = JalaliCalendar.currentMonth(),
 ): RemoteViews {
     val message = when {
-        container.settings.isLockEnabled.value -> "«حساب» قفل است"
+        container.settings.isLockEnabled.value -> "قفل است"
         container.repository.count() == 0 -> "هنوز تراکنشی نیست"
         else -> null
     }
@@ -78,9 +90,9 @@ internal suspend fun spendingViews(
         setTextViewText(R.id.message, message)
         setViewVisibility(R.id.amount, if (message == null) View.VISIBLE else View.GONE)
         setViewVisibility(R.id.message, if (message == null) View.GONE else View.VISIBLE)
-        setOnClickPendingIntent(
-            android.R.id.background,
-            PendingIntent.getActivity(context, 0, app, PendingIntent.FLAG_IMMUTABLE),
-        )
+        setViewVisibility(R.id.add, if (withButton) View.VISIBLE else View.GONE)
+        setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 0, app, PendingIntent.FLAG_IMMUTABLE))
+        val addEntry = PendingIntent.getActivity(context, 0, entryIntent(context), PendingIntent.FLAG_IMMUTABLE)
+        setOnClickPendingIntent(R.id.add, addEntry)
     }
 }

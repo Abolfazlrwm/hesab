@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 
 ### Added
 - Export every transaction and the totals of each month to an Excel file, from Settings. The file reads from right to left, has filters and leaves the messages out. It isn't encrypted, and the app says so before saving it.
+- Add an entry from the widget. A widget that is at least three cells wide has a button for it, and a narrower one only shows the amount, as before.
 
 ## [0.7.0] - 2027-01-02
 

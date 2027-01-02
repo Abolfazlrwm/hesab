@@ -24,7 +24,7 @@ INBOX = [
 ]
 WITHDRAWAL = ("+9820004861", "بانک خاورمیانه\\nبرداشت وجه از خودپرداز\\n-1,000,000\\nمانده 12,700,410")
 
-LOCKED = "«حساب» قفل است"
+LOCKED = "قفل است"
 
 
 def adb(*arguments):
@@ -254,6 +254,11 @@ def main():
         send_sms(*WITHDRAWAL)
         wait_for("۴۴۰٬۰۰۰ تومان")
         picture("6-widget-after-a-new-message")
+        # The notification of the message covers the widget for a while.
+        time.sleep(10)
+        tap("ثبت خرج")
+        wait_for("دریافت")
+        picture("6-form-from-the-widget")
 
         open_cash_form()
         wait_for("مبلغ")

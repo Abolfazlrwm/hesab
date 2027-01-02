@@ -31,7 +31,7 @@ The screenshots use fictional messages. A purchase for **3,400,000 rials** appea
 - [Monthly report][report] — See totals by category, a chart of the last six months and whether you have spent more or less than the month before. Until a month is over, only the same days of the last one count. Tap a month in the chart to open it, or a [category][category] for its own chart and every entry in it. [Home][home] shows income, spending, net, fees and the last reported balances, and how the month compares so far. Tap a balance for the exact amount.
 - [Budgets][budgets] — Set the most you want to spend on a category in a Jalali month. Home and the report show how much is left.
 - [App lock][lock] — Turn it on in Settings, and Hesab asks for your fingerprint, face or screen lock when it opens and after a minute away. You can't take screenshots of the app while it is on.
-- [Widget][widget] — See this month's spending on the home screen. Add it from Settings or from the phone's own list of widgets. It changes with every new bank message and hides the amount while the lock is on.
+- [Widget][widget] — See this month's spending on the home screen. Add it from Settings or from the phone's own list of widgets. It changes with every new bank message and hides the amount while the lock is on. If it is at least three cells wide, it also has a button that opens the form for a new entry.
 
 ### Which messages does Hesab keep?
 
@@ -70,7 +70,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 - [گزارش ماهانه][report] — جمع هر دسته، نمودار شش ماه اخیر و کمتر یا بیشتر شدن خرج نسبت به ماه قبل را ببینید. تا ماه تمام نشده، فقط همان روزهای ماه قبل مقایسه می‌شوند. برای باز کردن هر ماه، ستونش را در نمودار لمس کنید و برای دیدن روند و تراکنش‌های [یک دسته][category]، روی آن بزنید. [خانه][home] واریز، هزینه، خالص، کارمزد، آخرین مانده‌های اعلام‌شده و مقایسهٔ خرج تا امروز را نشان می‌دهد. برای دیدن مبلغ دقیق، مانده را لمس کنید.
 - [بودجهٔ ماهانه][budgets] — سقف خرج یک ماه شمسی را برای هر دسته مشخص کنید. خانه و گزارش نشان می‌دهند چقدر مانده است.
 - [قفل برنامه][lock] — از تنظیمات روشنش کنید تا «حساب» هنگام باز شدن و بعد از یک دقیقه بیرون بودن، اثر انگشت، چهره یا رمز گوشی را بخواهد. تا وقتی روشن است، نمی‌شود از برنامه اسکرین‌شات گرفت.
-- [ویجت][widget] — خرج این ماه را روی صفحهٔ اصلی گوشی ببینید. از تنظیمات یا فهرست ویجت‌های گوشی اضافه‌اش کنید. با هر پیامک بانکی جدید به‌روز می‌شود و تا وقتی قفل روشن است، مبلغ را نشان نمی‌دهد.
+- [ویجت][widget] — خرج این ماه را روی صفحهٔ اصلی گوشی ببینید. از تنظیمات یا فهرست ویجت‌های گوشی اضافه‌اش کنید. با هر پیامک بانکی جدید به‌روز می‌شود و تا وقتی قفل روشن است، مبلغ را نشان نمی‌دهد. اگر دست‌کم سه خانه پهن باشد، دکمه‌ای هم دارد که فرم ثبت خرج را باز می‌کند.
 
 ### کدام پیامک‌ها ذخیره می‌شوند؟
 
