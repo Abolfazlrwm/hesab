@@ -34,6 +34,7 @@ import io.github.abolfazlrwm.hesab.ui.EmptyState
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
 import io.github.abolfazlrwm.hesab.ui.TrendCard
+import io.github.abolfazlrwm.hesab.ui.hideable
 import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
@@ -82,7 +83,7 @@ fun CategoryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            formatToman(state.total),
+                            hideable(formatToman(state.total)),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (isIncome) IncomeGreen else ExpenseRed,

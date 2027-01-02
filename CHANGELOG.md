@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Ve
 ### Added
 - See what the month will probably come to. Home and the report add what you usually spend between this day and the end of a month to what you have spent so far. They need at least two whole months for that, and a payment you make once a month isn't counted again if it was early this time.
 - Get a warning when a budget will probably run out before the month does.
+- Hide every amount with one tap on the eye above Home, the transactions or the report, for example on a bus. The widget hides them too, and the app remembers the choice.
 - Export every transaction and the totals of each month to an Excel file, from Settings. The file reads from right to left, has filters and leaves the messages out. It isn't encrypted, and the app says so before saving it.
 - Add an entry from the widget. A widget that is at least three cells wide has a button for it, and a narrower one only shows the amount, as before.
 

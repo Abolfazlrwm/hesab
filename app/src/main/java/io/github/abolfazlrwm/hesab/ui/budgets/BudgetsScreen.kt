@@ -46,6 +46,7 @@ import io.github.abolfazlrwm.hesab.domain.tomanDigits
 import io.github.abolfazlrwm.hesab.ui.BudgetMeter
 import io.github.abolfazlrwm.hesab.ui.BudgetRow
 import io.github.abolfazlrwm.hesab.ui.BudgetsViewModel
+import io.github.abolfazlrwm.hesab.ui.hideable
 import io.github.abolfazlrwm.hesab.ui.icon
 
 @Composable
@@ -113,7 +114,7 @@ private fun CategoryBudget(row: BudgetRow, onClick: () -> Unit) {
                 BudgetMeter(row.budget)
             } else {
                 Text(
-                    if (row.spent > 0) "بدون سقف · این ماه ${formatTomanShort(row.spent)}" else "بدون سقف",
+                    if (row.spent > 0) hideable("بدون سقف · این ماه ${formatTomanShort(row.spent)}") else "بدون سقف",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

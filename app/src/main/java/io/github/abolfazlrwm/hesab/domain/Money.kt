@@ -79,6 +79,18 @@ private fun formatTenths(value: Long): String {
     return "$sign$whole$fraction"
 }
 
+/** Stands for an amount that the user doesn't want others to see. */
+const val HIDDEN_AMOUNT = "••••"
+
+private val AMOUNT = Regex("\u200E?[+−]?[۰-۹][۰-۹٬٫]*( هزار| میلیون| میلیارد)? تومان")
+private val NUMBER = Regex("\\p{Nd}[\\p{Nd},٬٫./]*")
+
+/** «۱٫۴ میلیون تومان کمتر از مهر» → «•••• تومان کمتر از مهر» */
+fun hideAmounts(text: String): String = AMOUNT.replace(text, "$HIDDEN_AMOUNT تومان")
+
+/** For the text of a message. It has amounts in every form, so all of its numbers go. */
+fun hideNumbers(text: String): String = NUMBER.replace(text, HIDDEN_AMOUNT)
+
 /** One unit for all amounts in a chart, so that each of them only needs a number. */
 enum class ChartUnit(private val rial: Long, val fa: String) {
     THOUSAND(10_000, "هزار تومان"),

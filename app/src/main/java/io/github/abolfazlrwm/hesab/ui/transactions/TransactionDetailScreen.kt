@@ -54,13 +54,16 @@ import io.github.abolfazlrwm.hesab.data.TransactionEntity
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.formatSignedToman
 import io.github.abolfazlrwm.hesab.domain.formatToman
+import io.github.abolfazlrwm.hesab.domain.hideNumbers
 import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
+import io.github.abolfazlrwm.hesab.ui.LocalAmountPrivacy
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
 import io.github.abolfazlrwm.hesab.ui.accountFa
 import io.github.abolfazlrwm.hesab.ui.channelFa
 import io.github.abolfazlrwm.hesab.ui.clockOf
+import io.github.abolfazlrwm.hesab.ui.hideable
 import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.leftToRight
 import io.github.abolfazlrwm.hesab.ui.maskedNumber
@@ -136,8 +139,8 @@ fun TransactionDetailScreen(
                     Text(
                         text = when {
                             amount == null -> "—"
-                            !row.isTransaction -> formatToman(amount)
-                            else -> formatSignedToman(amount, row.isIncome)
+                            !row.isTransaction -> hideable(formatToman(amount))
+                            else -> hideable(formatSignedToman(amount, row.isIncome))
                         },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
@@ -185,8 +188,8 @@ fun TransactionDetailScreen(
                     }
                     counterparty?.let { InfoRow("طرف مقابل", accountFa(it.account)) }
                     InfoRow("نوع", row.paymentMethod?.fa ?: if (row.isTransaction) channelFa(row.channel) else "اعلام موجودی")
-                    row.fee?.let { InfoRow("کارمزد", formatToman(it)) }
-                    row.balance?.let { InfoRow("مانده پس از تراکنش", formatToman(it)) }
+                    row.fee?.let { InfoRow("کارمزد", hideable(formatToman(it))) }
+                    row.balance?.let { InfoRow("مانده پس از تراکنش", hideable(formatToman(it))) }
                     InfoRow("زمان", row.date.format() + if (row.isManual) "" else " · " + clockOf(row.timestamp))
                     withdrawal?.let { InfoRow("از پول", "خودپرداز، ${it.date.format(withYear = false)}") }
                 }
@@ -197,7 +200,10 @@ fun TransactionDetailScreen(
                     Column {
                         Text("پیامک اصلی", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(6.dp))
-                        Text(row.body, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            if (LocalAmountPrivacy.current.isOn) hideNumbers(row.body) else row.body,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                         Spacer(Modifier.height(6.dp))
                         Text(leftToRight(row.sender), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -247,7 +253,9 @@ private fun WithdrawnCash(amount: Long, recorded: Long, onAddEntry: () -> Unit) 
     Text(
         when {
             recorded == 0L -> "خرج‌هایی را که با این پول کرده‌اید ثبت کنید تا به‌جای «برداشت نقدی» در دستهٔ خودشان بیایند."
-            left > 0 -> "خرج ${formatToman(recorded)} از این پول ثبت شده. ${formatToman(left)} بقیه هنوز «برداشت نقدی» حساب می‌شود."
+            left > 0 -> hideable(
+                "خرج ${formatToman(recorded)} از این پول ثبت شده. ${formatToman(left)} بقیه هنوز «برداشت نقدی» حساب می‌شود.",
+            )
             else -> "خرج همهٔ این پول ثبت شده و خود برداشت دیگر در جمع خرج‌ها نمی‌آید."
         },
         style = MaterialTheme.typography.bodyMedium,

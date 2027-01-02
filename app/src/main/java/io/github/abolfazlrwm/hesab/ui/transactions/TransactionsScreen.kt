@@ -35,6 +35,7 @@ import io.github.abolfazlrwm.hesab.ui.ADD_BUTTON_SPACE
 import io.github.abolfazlrwm.hesab.ui.AddEntryButton
 import io.github.abolfazlrwm.hesab.ui.DirectionFilter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
+import io.github.abolfazlrwm.hesab.ui.HideAmountsButton
 import io.github.abolfazlrwm.hesab.ui.TransactionRow
 import io.github.abolfazlrwm.hesab.ui.TransactionsState
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
@@ -57,7 +58,12 @@ fun TransactionsScreen(
 ) {
     val list = rememberLazyListState()
     Scaffold(
-        topBar = { TopAppBar(title = { Text("تراکنش‌ها", fontWeight = FontWeight.Bold) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("تراکنش‌ها", fontWeight = FontWeight.Bold) },
+                actions = { HideAmountsButton() },
+            )
+        },
         floatingActionButton = { AddEntryButton(list, onAddEntry) },
     ) { padding ->
         LazyColumn(

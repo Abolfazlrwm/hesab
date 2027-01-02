@@ -19,7 +19,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +36,8 @@ import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.sms.DemoData
+import io.github.abolfazlrwm.hesab.ui.AmountPrivacy
+import io.github.abolfazlrwm.hesab.ui.LocalAmountPrivacy
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,14 +80,17 @@ internal class DemoViewModel(application: Application) : AndroidViewModel(applic
 internal fun DemoRoute(onExit: () -> Unit) {
     val demo: DemoViewModel = viewModel()
     val status by demo.status.collectAsStateWithLifecycle()
-    DemoFrame(onExit) {
-        when (status) {
-            DemoStatus.LOADING -> CircularProgressIndicator()
-            DemoStatus.READY -> LedgerNavigation(demo.repository)
-            DemoStatus.FAILED -> Text(
-                "نمونه آماده نشد. از نمونه خارج شوید و دوباره تلاش کنید.",
-                modifier = Modifier.padding(24.dp),
-            )
+    var amountsHidden by rememberSaveable { mutableStateOf(false) }
+    CompositionLocalProvider(LocalAmountPrivacy provides AmountPrivacy(amountsHidden) { amountsHidden = !amountsHidden }) {
+        DemoFrame(onExit) {
+            when (status) {
+                DemoStatus.LOADING -> CircularProgressIndicator()
+                DemoStatus.READY -> LedgerNavigation(demo.repository)
+                DemoStatus.FAILED -> Text(
+                    "نمونه آماده نشد. از نمونه خارج شوید و دوباره تلاش کنید.",
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
         }
     }
 }

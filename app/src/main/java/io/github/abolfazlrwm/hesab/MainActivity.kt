@@ -19,6 +19,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
@@ -38,6 +39,8 @@ import androidx.navigation.navDeepLink
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.ui.AmountPrivacy
+import io.github.abolfazlrwm.hesab.ui.LocalAmountPrivacy
 import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
 import io.github.abolfazlrwm.hesab.ui.entry.EditEntryRoute
 import io.github.abolfazlrwm.hesab.ui.entry.NewEntryRoute
@@ -98,19 +101,23 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 fun HesabRoot(container: AppContainer, onOpenDemo: () -> Unit) {
     val locked by container.lock.isLocked.collectAsStateWithLifecycle()
     val onboarded by container.settings.isOnboarded.collectAsStateWithLifecycle()
+    val amountsHidden by container.settings.areAmountsHidden.collectAsStateWithLifecycle()
     val screens = rememberSaveableStateHolder()
     if (locked) {
         // Nothing of the ledger stays composed, open dialogs included.
         LockRoute(onUnlock = container.lock::unlock)
         return
     }
-    screens.SaveableStateProvider("ledger") {
-        if (onboarded) {
-            LedgerNavigation(container.repository) { onBack, onOpenPrivacy ->
-                SettingsRoute(onBack = onBack, onOpenDemo = onOpenDemo, onOpenPrivacy = onOpenPrivacy)
+    val privacy = AmountPrivacy(amountsHidden) { container.settings.setAmountsHidden(!amountsHidden) }
+    CompositionLocalProvider(LocalAmountPrivacy provides privacy) {
+        screens.SaveableStateProvider("ledger") {
+            if (onboarded) {
+                LedgerNavigation(container.repository) { onBack, onOpenPrivacy ->
+                    SettingsRoute(onBack = onBack, onOpenDemo = onOpenDemo, onOpenPrivacy = onOpenPrivacy)
+                }
+            } else {
+                OnboardingRoute(onDone = { container.settings.setOnboarded(true) }, onOpenDemo = onOpenDemo)
             }
-        } else {
-            OnboardingRoute(onDone = { container.settings.setOnboarded(true) }, onOpenDemo = onOpenDemo)
         }
     }
 }

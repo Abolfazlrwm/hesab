@@ -98,6 +98,20 @@ class MoneyTest {
     }
 
     @Test
+    fun onlyAmountsAreHidden() {
+        assertEquals("•••• تومان", hideAmounts(formatSignedToman(3_400_000L, income = false)))
+        assertEquals("•••• تومان", hideAmounts(formatTomanShort(-15_000L)))
+        assertEquals("•••• تومان کمتر از همین موقع در ۱۷ آبان", hideAmounts("${formatTomanShort(75_000_000L)} کمتر از همین موقع در ۱۷ آبان"))
+        assertEquals("•••• تومان از سقف •••• تومان مانده", hideAmounts("۱٫۲ میلیون تومان از سقف ۵ میلیون تومان مانده"))
+    }
+
+    @Test
+    fun aMessageLosesAllItsNumbers() {
+        assertEquals("کارت:••••\nخرید شتابي:••••\nمانده:-••••", hideNumbers("کارت:7731\nخرید شتابي:3,400,000\nمانده:-1,750,000"))
+        assertEquals("مبلغ •••• تومان در ••••", hideNumbers("مبلغ ۳۴۰٬۰۰۰٫۵ تومان در ١٤٠٥/٠٩/١٧"))
+    }
+
+    @Test
     fun shortForms() {
         assertEquals("۴۵ میلیون تومان", formatTomanShort(450_000_000L))
         assertEquals("۱٫۲ میلیون تومان", formatTomanShort(12_000_000L))

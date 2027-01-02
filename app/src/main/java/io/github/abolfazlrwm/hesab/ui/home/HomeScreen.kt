@@ -53,6 +53,7 @@ import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.BudgetMeter
 import io.github.abolfazlrwm.hesab.ui.EmptyState
 import io.github.abolfazlrwm.hesab.ui.ExpectedIcon
+import io.github.abolfazlrwm.hesab.ui.HideAmountsButton
 import io.github.abolfazlrwm.hesab.ui.HomeState
 import io.github.abolfazlrwm.hesab.ui.HomeViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
@@ -60,6 +61,7 @@ import io.github.abolfazlrwm.hesab.ui.TransactionRow
 import io.github.abolfazlrwm.hesab.ui.TrendIcon
 import io.github.abolfazlrwm.hesab.ui.comparisonFa
 import io.github.abolfazlrwm.hesab.ui.expectedFa
+import io.github.abolfazlrwm.hesab.ui.hideable
 import io.github.abolfazlrwm.hesab.ui.maskedNumber
 import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
@@ -97,6 +99,7 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text("حساب", fontWeight = FontWeight.Bold) },
                 actions = {
+                    HideAmountsButton()
                     if (onOpenSettings != null) {
                         IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = "تنظیمات") }
                     }
@@ -197,7 +200,7 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = formatToman(summary.expense),
+                text = hideable(formatToman(summary.expense)),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = ExpenseRed,
@@ -206,9 +209,9 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
             state.expected?.let { Insight(expectedFa(state.month, it)) { ExpectedIcon(Modifier.size(20.dp)) } }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Stat("واریزی", formatTomanShort(summary.income), IncomeGreen)
-                Stat("خالص", formatTomanShort(summary.net), MaterialTheme.colorScheme.onSurface)
-                Stat("کارمزد", formatTomanShort(summary.fees), MaterialTheme.colorScheme.onSurfaceVariant)
+                Stat("واریزی", summary.income, IncomeGreen)
+                Stat("خالص", summary.net, MaterialTheme.colorScheme.onSurface)
+                Stat("کارمزد", summary.fees, MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (state.budgets.isEmpty() && summary.transactionCount > 0) {
                 TextButton(onClick = onOpenBudgets, modifier = Modifier.align(Alignment.End)) { Text("تعیین بودجهٔ ماهانه") }
@@ -221,15 +224,20 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
 private fun Insight(text: String, icon: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         icon()
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(hideable(text), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
-private fun Stat(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
+private fun Stat(label: String, value: Long, color: androidx.compose.ui.graphics.Color) {
     Column {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = color)
+        Text(
+            hideable(formatTomanShort(value)),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = color,
+        )
     }
 }
 
@@ -239,8 +247,8 @@ private fun BalancesRow(balances: List<AccountBalance>) {
         // Without keys the row stays at its start when another account reports and moves to the front.
         items(balances) { account ->
             var exact by rememberSaveable(account.accountKey) { mutableStateOf(false) }
-            val fullAmount = formatToman(account.balance)
-            val compact = formatTomanShort(account.balance)
+            val fullAmount = hideable(formatToman(account.balance))
+            val compact = hideable(formatTomanShort(account.balance))
             Column(
                 Modifier
                     .width(180.dp)

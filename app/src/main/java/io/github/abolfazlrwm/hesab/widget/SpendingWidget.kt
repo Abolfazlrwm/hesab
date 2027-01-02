@@ -15,6 +15,7 @@ import io.github.abolfazlrwm.hesab.R
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatToman
+import io.github.abolfazlrwm.hesab.domain.hideAmounts
 import io.github.abolfazlrwm.hesab.entryIntent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +87,7 @@ internal suspend fun spendingViews(
     val app = context.packageManager.getLaunchIntentForPackage(context.packageName)
     return RemoteViews(context.packageName, R.layout.spending_widget).apply {
         setTextViewText(R.id.month, "خرج ${month.format()}")
-        setTextViewText(R.id.amount, amount)
+        setTextViewText(R.id.amount, if (container.settings.areAmountsHidden.value) hideAmounts(amount) else amount)
         setTextViewText(R.id.message, message)
         setViewVisibility(R.id.amount, if (message == null) View.VISIBLE else View.GONE)
         setViewVisibility(R.id.message, if (message == null) View.GONE else View.VISIBLE)

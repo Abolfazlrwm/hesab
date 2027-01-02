@@ -30,6 +30,7 @@ The screenshots use fictional messages. A purchase for **3,400,000 rials** appea
 - [Own transfers][own] — When the same amount leaves one of your accounts and reaches another within 10 minutes, neither entry counts as spending or income. If they have nothing to do with each other, change the category of one and both count again. Money you move into or out of a Blu box is left out as well. For slower transfers such as Paya, choose **بین حساب‌های خودم** for both entries yourself.
 - [Monthly report][report] — See totals by category, a chart of the last six months and whether you have spent more or less than the month before. Until a month is over, only the same days of the last one count. Once you have two whole months, the report also estimates what the current one will come to, going by what you usually spend after this day. Tap a month in the chart to open it, or a [category][category] for its own chart and every entry in it. [Home][home] shows income, spending, net, fees and the last reported balances, and how the month compares so far. Tap a balance for the exact amount.
 - [Budgets][budgets] — Set the most you want to spend on a category in a Jalali month. Home and the report show how much is left, and warn you when the rest of the month will probably cost more than that.
+- [Hidden amounts][hidden] — Tap the eye above Home, the transactions or the report to hide the amounts on every screen and in the widget, and tap it again to bring them back. What you type into a form stays visible.
 - [App lock][lock] — Turn it on in Settings, and Hesab asks for your fingerprint, face or screen lock when it opens and after a minute away. You can't take screenshots of the app while it is on.
 - [Widget][widget] — See this month's spending on the home screen. Add it from Settings or from the phone's own list of widgets. It changes with every new bank message and hides the amount while the lock is on. If it is at least three cells wide, it also has a button that opens the form for a new entry.
 
@@ -69,6 +70,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 - [انتقال بین حساب‌های خودتان][own] — وقتی مبلغی از یک حساب شما برداشت شود و همان مبلغ تا ۱۰ دقیقه بعد به حساب دیگرتان برسد، هیچ‌کدام در جمع خرج و واریز نمی‌آید. اگر این دو به هم ربطی ندارند، دستهٔ یکی را عوض کنید تا هر دو دوباره حساب شوند. پولی که در بلوبانک به باکس می‌برید یا از آن برمی‌دارید هم در این جمع نیست. برای انتقال‌های کندتر مثل پایا، خودتان برای هر دو تراکنش «بین حساب‌های خودم» را انتخاب کنید.
 - [گزارش ماهانه][report] — جمع هر دسته، نمودار شش ماه اخیر و کمتر یا بیشتر شدن خرج نسبت به ماه قبل را ببینید. تا ماه تمام نشده، فقط همان روزهای ماه قبل مقایسه می‌شوند. وقتی دو ماه کامل از خرج‌هایتان ثبت شده باشد، گزارش تخمین می‌زند این ماه در آخر به چقدر می‌رسد. ملاکش خرجی است که معمولاً از این روز تا آخر ماه دارید. برای باز کردن هر ماه، ستونش را در نمودار لمس کنید و برای دیدن روند و تراکنش‌های [یک دسته][category]، روی آن بزنید. [خانه][home] واریز، هزینه، خالص، کارمزد، آخرین مانده‌های اعلام‌شده و مقایسهٔ خرج تا امروز را نشان می‌دهد. برای دیدن مبلغ دقیق، مانده را لمس کنید.
 - [بودجهٔ ماهانه][budgets] — سقف خرج یک ماه شمسی را برای هر دسته مشخص کنید. خانه و گزارش نشان می‌دهند چقدر مانده است و اگر خرج بقیهٔ ماه احتمالاً از آن بیشتر شود، از قبل خبر می‌دهند.
+- [پنهان کردن مبلغ‌ها][hidden] — چشم بالای خانه، تراکنش‌ها یا گزارش را بزنید تا مبلغ‌ها در همهٔ صفحه‌ها و ویجت پنهان شوند. با یک لمس دیگر برمی‌گردند. مبلغی که خودتان در فرم می‌نویسید دیده می‌شود.
 - [قفل برنامه][lock] — از تنظیمات روشنش کنید تا «حساب» هنگام باز شدن و بعد از یک دقیقه بیرون بودن، اثر انگشت، چهره یا رمز گوشی را بخواهد. تا وقتی روشن است، نمی‌شود از برنامه اسکرین‌شات گرفت.
 - [ویجت][widget] — خرج این ماه را روی صفحهٔ اصلی گوشی ببینید. از تنظیمات یا فهرست ویجت‌های گوشی اضافه‌اش کنید. با هر پیامک بانکی جدید به‌روز می‌شود و تا وقتی قفل روشن است، مبلغ را نشان نمی‌دهد. اگر دست‌کم سه خانه پهن باشد، دکمه‌ای هم دارد که فرم ثبت خرج را باز می‌کند.
 
@@ -124,6 +126,7 @@ Kotlin · Jetpack Compose · Material 3 · Room · [bank-sms-ir](https://github.
 [report]: docs/screenshots/5-reports.png
 [category]: docs/screenshots/28-category.png
 [budgets]: docs/screenshots/17-budgets.png
+[hidden]: docs/screenshots/29-hidden-amounts.png
 [lock]: docs/screenshots/20-lock.png
 [widget]: docs/screenshots/21-widget.png
 [settings]: docs/screenshots/6-settings.png

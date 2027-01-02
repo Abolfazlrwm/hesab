@@ -187,8 +187,8 @@ fun TransactionRow(row: TransactionEntity, onClick: () -> Unit) {
         Text(
             text = when {
                 amount == null -> "—"
-                isBalance -> formatToman(amount)
-                else -> formatSignedToman(amount, row.isIncome)
+                isBalance -> hideable(formatToman(amount))
+                else -> hideable(formatSignedToman(amount, row.isIncome))
             },
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
@@ -218,12 +218,12 @@ fun BudgetMeter(budget: BudgetProgress, modifier: Modifier = Modifier) {
 @Composable
 fun BudgetText(budget: BudgetProgress) {
     Text(
-        budgetFa(budget),
+        hideable(budgetFa(budget)),
         style = MaterialTheme.typography.bodySmall,
         color = if (budget.isOver) ExpenseRed else MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (budget.willBeOver) {
-        Text(budgetWarningFa(budget), style = MaterialTheme.typography.bodySmall, color = WarningAmber)
+        Text(hideable(budgetWarningFa(budget)), style = MaterialTheme.typography.bodySmall, color = WarningAmber)
     }
 }
 

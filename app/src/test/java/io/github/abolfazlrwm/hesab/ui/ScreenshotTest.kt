@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.view.View
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -220,6 +221,13 @@ class ScreenshotTest {
         shot("2-home") { HomeScreen(home.copy(budgets = budgets), {}, {}, {}, {}, {}) }
         compose.onNodeWithText("تا آخر آذر حدود ۸٫۸ میلیون تومان").assertIsDisplayed()
         compose.onNodeWithText("تا آخر ماه احتمالاً ۲۲۵ هزار تومان از سقف رد می‌شود").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeWithHiddenAmounts() = shot("29-hidden-amounts") {
+        CompositionLocalProvider(LocalAmountPrivacy provides AmountPrivacy(isOn = true) {}) {
+            HomeScreen(home.copy(budgets = budgets), {}, {}, {}, {}, {})
+        }
     }
 
     @Test

@@ -42,12 +42,14 @@ import io.github.abolfazlrwm.hesab.domain.toPersianDigits
 import io.github.abolfazlrwm.hesab.ui.AppCard
 import io.github.abolfazlrwm.hesab.ui.BudgetText
 import io.github.abolfazlrwm.hesab.ui.EmptyState
+import io.github.abolfazlrwm.hesab.ui.HideAmountsButton
 import io.github.abolfazlrwm.hesab.ui.MonthSwitcher
 import io.github.abolfazlrwm.hesab.ui.ReportsState
 import io.github.abolfazlrwm.hesab.ui.ReportsViewModel
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.ShareBar
 import io.github.abolfazlrwm.hesab.ui.TrendCard
+import io.github.abolfazlrwm.hesab.ui.hideable
 import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
@@ -81,7 +83,14 @@ fun ReportsScreen(
     onOpenBudgets: () -> Unit,
 ) {
     val summary = state.summary
-    Scaffold(topBar = { TopAppBar(title = { Text("گزارش ماهانه", fontWeight = FontWeight.Bold) }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("گزارش ماهانه", fontWeight = FontWeight.Bold) },
+                actions = { HideAmountsButton() },
+            )
+        },
+    ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item { MonthSwitcher(state.month, onPrevious, onNext) }
             item {
@@ -132,7 +141,12 @@ fun ReportsScreen(
 private fun Total(label: String, value: Long, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(formatTomanShort(value), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
+        Text(
+            hideable(formatTomanShort(value)),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = color,
+        )
     }
 }
 
@@ -159,7 +173,7 @@ private fun CategoryLine(
             )
             Text("${item.category.fa} (${item.count.toString().toPersianDigits()})", Modifier.weight(1f))
             Text(
-                "${formatToman(item.total)} · ${Math.round(share * 100).toString().toPersianDigits()}٪",
+                hideable("${formatToman(item.total)} · ${Math.round(share * 100).toString().toPersianDigits()}٪"),
                 fontWeight = FontWeight.Bold,
             )
         }

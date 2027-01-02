@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.abolfazlrwm.hesab.domain.ChartUnit
 import io.github.abolfazlrwm.hesab.domain.Comparison
+import io.github.abolfazlrwm.hesab.domain.HIDDEN_AMOUNT
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.MonthTotal
 import io.github.abolfazlrwm.hesab.domain.formatToman
@@ -94,9 +95,9 @@ private fun Insight(text: String, explanation: String, icon: @Composable () -> U
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         icon()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(hideable(text), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                explanation,
+                hideable(explanation),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -113,9 +114,10 @@ private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, isIncome: B
         val visible = totals.drop(minOf(totals.size - room, compared).coerceAtLeast(0)).take(room)
         val highest = visible.maxOf { it.expected ?: it.total }
         val unit = ChartUnit.of(highest)
+        val isHidden = LocalAmountPrivacy.current.isOn
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "${if (isIncome) "واریز" else "خرج"} هر ماه به ${unit.fa}",
+                (if (isIncome) "واریز هر ماه" else "خرج هر ماه") + if (isHidden) "" else " به ${unit.fa}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -123,9 +125,10 @@ private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, isIncome: B
                 for (item in visible) {
                     fun shareOf(amount: Long) = if (highest > 0) amount.toFloat() / highest else 0f
                     val expected = item.expected?.let { "، ${expectedFa(item.month, it)}" }.orEmpty()
+                    val description = hideable("${item.month.format()}: ${formatToman(item.total)}$expected")
                     MonthBar(
                         month = item.month.name,
-                        amount = unit.format(item.total),
+                        amount = if (isHidden) HIDDEN_AMOUNT else unit.format(item.total),
                         share = shareOf(item.total),
                         expectedShare = shareOf(item.expected ?: 0),
                         selected = item.month == month,
@@ -134,9 +137,7 @@ private fun MonthChart(totals: List<MonthTotal>, month: JalaliMonth, isIncome: B
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .selectable(item.month == month, role = Role.Tab) { onPick(item.month) }
-                            .clearAndSetSemantics {
-                                contentDescription = "${item.month.format()}: ${formatToman(item.total)}$expected"
-                            },
+                            .clearAndSetSemantics { contentDescription = description },
                     )
                 }
             }

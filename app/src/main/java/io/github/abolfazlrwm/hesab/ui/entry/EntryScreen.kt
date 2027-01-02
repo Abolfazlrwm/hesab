@@ -82,6 +82,7 @@ import io.github.abolfazlrwm.hesab.ui.AppSwitch
 import io.github.abolfazlrwm.hesab.ui.EntrySuggestions
 import io.github.abolfazlrwm.hesab.ui.SectionTitle
 import io.github.abolfazlrwm.hesab.ui.TransactionsViewModel
+import io.github.abolfazlrwm.hesab.ui.hideable
 import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.rememberReceivesSms
 import java.time.LocalDate
@@ -287,7 +288,7 @@ private fun UsualEntries(rows: List<TransactionEntity>, onPick: (TransactionEnti
         for (row in rows) {
             SuggestionChip(
                 onClick = { onPick(row) },
-                label = { Text("${row.note.ifEmpty { row.categoryEnum.fa }} · ${formatToman(row.amount ?: 0)}") },
+                label = { Text(hideable("${row.note.ifEmpty { row.categoryEnum.fa }} · ${formatToman(row.amount ?: 0)}")) },
                 icon = { ChipIcon(row.categoryEnum.icon) },
             )
         }
@@ -374,7 +375,7 @@ private fun WithdrawalSwitch(withdrawal: Withdrawal, checked: Boolean, onChange:
     ListItem(
         headlineContent = { Text("از پول خودپرداز") },
         supportingContent = {
-            Text("${formatToman(withdrawal.left)} از برداشت $day مانده. این خرج از آن کم می‌شود تا دو بار حساب نشود.")
+            Text(hideable("${formatToman(withdrawal.left)} از برداشت $day مانده. این خرج از آن کم می‌شود تا دو بار حساب نشود."))
         },
         trailingContent = { AppSwitch(checked) },
         modifier = Modifier.padding(top = 8.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),

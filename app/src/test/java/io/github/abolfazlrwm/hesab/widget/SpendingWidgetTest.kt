@@ -125,6 +125,13 @@ class SpendingWidgetTest {
     }
 
     @Test
+    fun amountsThatAreHiddenInTheAppAreHiddenHereToo() {
+        buyTwice()
+        app.container.settings.setAmountsHidden(true)
+        assertEquals("•••• تومان", widget().shownText(R.id.amount))
+    }
+
+    @Test
     fun leavingTheAppRedrawsIt() {
         addToHomeScreen(width = 130)
         buyTwice(System.currentTimeMillis())

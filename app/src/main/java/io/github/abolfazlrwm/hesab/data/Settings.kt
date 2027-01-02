@@ -10,9 +10,11 @@ class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("hesab", Context.MODE_PRIVATE)
     private val onboarded = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDED, false))
     private val lockEnabled = MutableStateFlow(prefs.getBoolean(KEY_LOCK_ENABLED, false))
+    private val amountsHidden = MutableStateFlow(prefs.getBoolean(KEY_AMOUNTS_HIDDEN, false))
 
     val isOnboarded: StateFlow<Boolean> = onboarded.asStateFlow()
     val isLockEnabled: StateFlow<Boolean> = lockEnabled.asStateFlow()
+    val areAmountsHidden: StateFlow<Boolean> = amountsHidden.asStateFlow()
 
     fun setOnboarded(value: Boolean) {
         prefs.edit().putBoolean(KEY_ONBOARDED, value).apply()
@@ -22,6 +24,11 @@ class Settings(context: Context) {
     fun setLockEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_LOCK_ENABLED, value).apply()
         lockEnabled.value = value
+    }
+
+    fun setAmountsHidden(value: Boolean) {
+        prefs.edit().putBoolean(KEY_AMOUNTS_HIDDEN, value).apply()
+        amountsHidden.value = value
     }
 
     internal var checkedOverdrafts: Boolean
@@ -35,6 +42,7 @@ class Settings(context: Context) {
     private companion object {
         const val KEY_ONBOARDED = "onboarded"
         const val KEY_LOCK_ENABLED = "lock_enabled"
+        const val KEY_AMOUNTS_HIDDEN = "amounts_hidden"
         const val KEY_OVERDRAFTS_CHECKED = "overdrafts_checked"
         const val KEY_OWN_TRANSFERS_MATCHED = "own_transfers_matched"
     }
