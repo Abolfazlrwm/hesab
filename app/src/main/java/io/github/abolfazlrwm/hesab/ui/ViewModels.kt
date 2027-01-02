@@ -3,6 +3,7 @@ package io.github.abolfazlrwm.hesab.ui
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.abolfazlrwm.hesab.HesabApp
@@ -165,13 +166,21 @@ data class ReportsState(
     val currentMonth: JalaliMonth = month,
 )
 
+private const val REPORT_MONTH = "reportMonth"
+
 @OptIn(ExperimentalCoroutinesApi::class)
-class ReportsViewModel(repository: TransactionRepository, private val clock: () -> Instant = Instant::now) : ViewModel() {
-    // Null follows the current month. A month the user picked stays put when the calendar moves on.
-    private val picked = MutableStateFlow<JalaliMonth?>(null)
+class ReportsViewModel(
+    repository: TransactionRepository,
+    private val savedState: SavedStateHandle,
+    private val clock: () -> Instant = Instant::now,
+) : ViewModel() {
+    // A null selection follows Tehran time; only a historical choice has a stored month number.
+    private val picked = savedState.getStateFlow<Int?>(REPORT_MONTH, null)
+
+    private fun displayedMonth(number: Int?, current: JalaliMonth) = number?.let { JalaliMonth.ofNumber(it) } ?: current
 
     val state: StateFlow<ReportsState> =
-        combine(picked, JalaliCalendar.observeToday(clock)) { month, today -> (month ?: today.toMonth()) to today }
+        combine(picked, JalaliCalendar.observeToday(clock)) { number, today -> displayedMonth(number, today.toMonth()) to today }
             .flatMapLatest { (month, today) ->
                 combine(
                     repository.observeSummary(month),
@@ -182,13 +191,20 @@ class ReportsViewModel(repository: TransactionRepository, private val clock: () 
                     ReportsState(month, summary, budgetProgress(summary, budgets), totals, comparison, loaded = true, currentMonth = today.toMonth())
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ReportsState(currentMonth()))
+            .stateIn(
+                viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT),
+                currentMonth().let { ReportsState(displayedMonth(picked.value, it), currentMonth = it) },
+            )
 
-    fun show(month: JalaliMonth) = picked.update { month.takeIf { it != currentMonth() } }
+    fun show(month: JalaliMonth) {
+        savedState[REPORT_MONTH] = month.number.takeUnless { month == currentMonth() }
+    }
 
-    fun previousMonth() = picked.update { (it ?: currentMonth()).previous() }
+    fun previousMonth() = show(displayedMonth(picked.value, currentMonth()).previous())
 
-    fun nextMonth() = picked.update { month -> month?.next()?.takeIf { it != currentMonth() } }
+    fun nextMonth() {
+        picked.value?.let { show(JalaliMonth.ofNumber(it).next()) }
+    }
 
     private fun currentMonth() = JalaliCalendar.currentMonth(clock())
 }

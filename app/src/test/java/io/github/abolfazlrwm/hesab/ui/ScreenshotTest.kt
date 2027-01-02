@@ -12,11 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -78,6 +81,9 @@ import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
 import io.github.abolfazlrwm.hesab.widget.SpendingWidget
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -454,7 +460,15 @@ class ScreenshotTest {
         val esfand = JalaliMonth(1403, 12)
         var report by mutableStateOf(ReportsState(esfand, MonthSummary.EMPTY.copy(transactionCount = 1), loaded = true))
         var opened: JalaliMonth? = null
-        compose.setContent { HesabTheme { ReportsScreen(report, {}, {}, onPick = {}, onOpenCategory = {}, onOpenBudgets = {}, onOpenFees = { opened = it }) } }
+        compose.setContent {
+            HesabTheme {
+                ReportsScreen(
+                    state = report, onPrevious = {}, onNext = {}, onPick = {},
+                    observeMonths = repository::observeTransactionMonths,
+                    onOpenCategory = {}, onOpenBudgets = {}, onOpenFees = { opened = it },
+                )
+            }
+        }
         val missing = compose.onNodeWithText("کارمزد جداگانه‌ای گزارش نشده است.")
         missing.assertIsDisplayed()
         assertTrue(SemanticsActions.OnClick !in missing.fetchSemanticsNode().config)
@@ -496,7 +510,9 @@ class ScreenshotTest {
         val current = JalaliMonth(1405, 1)
         var picked: JalaliMonth? = null
         compose.setContent {
-            HesabTheme { ReportMonthPicker(selected = current, current = current, onPick = { picked = it }, onDismiss = {}) }
+            HesabTheme {
+                ReportMonthPicker(current, current, repository::observeTransactionMonths, onPick = { picked = it }, onDismiss = {})
+            }
         }
         val year = compose.onNode(hasSetTextAction())
         val esfand = compose.onNodeWithText("اسفند")
@@ -515,6 +531,58 @@ class ScreenshotTest {
         captureScreenRoboImage("build/outputs/roborazzi/report-month-picker.png")
     }
 
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun monthMarkersChangeWithTheYearAndDoNotDisableEmptyMonths() {
+        val current = JalaliMonth(1405, 2)
+        val selected = JalaliMonth(1404, 12)
+        val previousYear = MutableStateFlow(listOf(12))
+        val thisYear = MutableSharedFlow<List<Int>>(replay = 1)
+        val requested = mutableListOf<Int>()
+        val observe: (Int) -> Flow<List<Int>> = { year ->
+            requested += year
+            when (year) {
+                1404 -> previousYear
+                1405 -> thisYear
+                else -> error("Unexpected year: $year")
+            }
+        }
+        var open by mutableStateOf(true)
+        var picked: JalaliMonth? = null
+        compose.setContent {
+            HesabTheme {
+                if (open) ReportMonthPicker(selected, current, observe, onPick = { picked = it; open = false }, onDismiss = { open = false })
+            }
+        }
+        fun waitForStatus(month: String, status: String) {
+            val node = hasText(month) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, status)
+            compose.waitUntil(10_000) { compose.onAllNodes(node).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(node).performScrollTo().assertIsDisplayed()
+        }
+        waitForStatus("اسفند", "دارای تراکنش")
+        compose.onNodeWithText("اسفند").assertIsSelected()
+        waitForStatus("مهر", "بدون تراکنش")
+        previousYear.value = listOf(7, 12)
+        waitForStatus("مهر", "دارای تراکنش")
+        captureScreenRoboImage("build/outputs/roborazzi/report-month-activity.png")
+
+        val year = compose.onNode(hasSetTextAction())
+        year.performScrollTo().performTextReplacement("")
+        compose.waitUntil(10_000) { previousYear.subscriptionCount.value == 0 }
+        year.performTextReplacement("۱۴۰۵")
+        compose.waitUntil(10_000) { thisYear.subscriptionCount.value == 1 }
+        compose.onNodeWithText("در حال بررسی ماه‌ها…").assertIsDisplayed()
+        compose.onNodeWithText("اسفند").performScrollTo().assertIsNotEnabled()
+        check(thisYear.tryEmit(emptyList()))
+        waitForStatus("فروردین", "بدون تراکنش")
+        compose.onNodeWithText("فروردین").performClick()
+        compose.runOnIdle {
+            assertEquals(JalaliMonth(1405, 1), picked)
+            assertEquals(listOf(1404, 1405), requested)
+        }
+        compose.waitUntil(10_000) { thisYear.subscriptionCount.value == 0 }
+    }
+
     @Test
     fun reports() {
         val picked = mutableListOf<JalaliMonth>()
@@ -524,6 +592,7 @@ class ScreenshotTest {
                 onPrevious = {},
                 onNext = {},
                 onPick = { picked += it },
+                observeMonths = repository::observeTransactionMonths,
                 onOpenCategory = {},
                 onOpenBudgets = {},
                 onOpenFees = {},

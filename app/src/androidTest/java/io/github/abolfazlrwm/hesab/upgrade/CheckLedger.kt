@@ -36,6 +36,10 @@ internal suspend fun checkLedger(repo: TransactionRepository, snapshot: File) {
     check(SmsIngestor.toEntity(malformed) == null)
     suspend fun reported(row: TransactionEntity) = repo.observeSummary(JalaliMonth(row.jalaliYear, row.jalaliMonth)).first().reportedFees
     check(reported(withdrawal) == null && reported(debit) == 0L && reported(paid) == 2_000L)
+    for ((year, entries) in previous.groupBy { it.jalaliYear }) {
+        val months = entries.filter { it.isTransaction && it.amount != null }.map { it.jalaliMonth }.distinct().sorted()
+        check(repo.observeTransactionMonths(year).first() == months) { "marked months do not match the saved ledger" }
+    }
 
     val expected = ParserPreview(examined = 5, different = 3, rejected = 1, kindOrDirectionChanges = 1, amountChanges = 1, feeChanges = 1)
     check(repo.previewParserChanges() == expected) { "expected one fee-only difference alongside the rejected and reclassified messages" }

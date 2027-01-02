@@ -22,7 +22,10 @@ import io.github.abolfazlrwm.hesab.sms.SmsIngestor
 import io.github.abolfazlrwm.hesab.sms.SmsReader
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -318,6 +321,33 @@ class DatabaseTest {
             assertTrue(reopened.observeAll().first().all { it.note.isEmpty() })
         } finally {
             store.clear()
+        }
+    }
+
+    @Test
+    fun monthMarkersFollowTransactionsInTheObservedYear() = runBlocking<Unit> {
+        val row = requireNotNull(SmsIngestor.toEntity(RawSms("0999 992 0000", "برداشت مبلغ:120,000 ریال", 1_000L)))
+        val cash = row.copy(smsHash = "cash", sender = "", body = "", channel = "cash", jalaliYear = 1403, jalaliMonth = 5)
+        val dao = database.transactionDao()
+        val months = repository.observeTransactionMonths(1403).produceIn(this)
+        suspend fun nextMonths() = withTimeout(10_000) { months.receive() }
+        try {
+            assertEquals(emptyList<Int>(), nextMonths())
+            val ids = dao.insertAll(listOf(
+                cash,
+                row.copy(smsHash = "zero", jalaliYear = 1403, jalaliMonth = 12, amount = 0L),
+                row.copy(smsHash = "repeat", jalaliYear = 1403, jalaliMonth = 12),
+                row.copy(smsHash = "notice", kind = "balance", amount = null, jalaliYear = 1403, jalaliMonth = 2),
+                row.copy(smsHash = "missing-amount", amount = null, jalaliYear = 1403, jalaliMonth = 8),
+                row.copy(smsHash = "new-year", jalaliYear = 1404, jalaliMonth = 1),
+            ))
+            assertEquals(listOf(5, 12), nextMonths())
+            dao.updateAll(listOf(cash.copy(id = ids.first(), jalaliYear = 1404, jalaliMonth = 2)))
+            assertEquals(listOf(12), nextMonths())
+            assertEquals(listOf(1, 2), repository.observeTransactionMonths(1404).first())
+            assertTrue(repository.observeTransactionMonths(1405).first().isEmpty())
+        } finally {
+            months.cancel()
         }
     }
 

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
@@ -54,6 +55,7 @@ import io.github.abolfazlrwm.hesab.ui.TrendCard
 import io.github.abolfazlrwm.hesab.ui.icon
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.ui.theme.IncomeGreen
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun ReportsRoute(
@@ -62,13 +64,14 @@ fun ReportsRoute(
     onOpenBudgets: () -> Unit,
     onOpenFees: (JalaliMonth) -> Unit,
 ) {
-    val viewModel = viewModel { ReportsViewModel(repository) }
+    val viewModel = viewModel { ReportsViewModel(repository, createSavedStateHandle()) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ReportsScreen(
         state = state,
         onPrevious = viewModel::previousMonth,
         onNext = viewModel::nextMonth,
         onPick = viewModel::show,
+        observeMonths = repository::observeTransactionMonths,
         onOpenCategory = { onOpenCategory(it, state.month) },
         onOpenBudgets = onOpenBudgets,
         onOpenFees = onOpenFees,
@@ -82,6 +85,7 @@ fun ReportsScreen(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onPick: (JalaliMonth) -> Unit,
+    observeMonths: (Int) -> Flow<List<Int>>,
     onOpenCategory: (Category) -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenFees: (JalaliMonth) -> Unit,
@@ -92,6 +96,7 @@ fun ReportsScreen(
         ReportMonthPicker(
             selected = state.month,
             current = state.currentMonth,
+            observeMonths = observeMonths,
             onPick = { month ->
                 choosingMonth = false
                 onPick(month)
