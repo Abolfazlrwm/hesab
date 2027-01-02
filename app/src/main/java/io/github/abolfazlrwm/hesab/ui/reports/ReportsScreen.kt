@@ -60,6 +60,7 @@ fun ReportsRoute(
     repository: TransactionRepository,
     onOpenCategory: (Category, JalaliMonth) -> Unit,
     onOpenBudgets: () -> Unit,
+    onOpenFees: (JalaliMonth) -> Unit,
 ) {
     val viewModel = viewModel { ReportsViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -70,6 +71,7 @@ fun ReportsRoute(
         onPick = viewModel::show,
         onOpenCategory = { onOpenCategory(it, state.month) },
         onOpenBudgets = onOpenBudgets,
+        onOpenFees = onOpenFees,
     )
 }
 
@@ -82,6 +84,7 @@ fun ReportsScreen(
     onPick: (JalaliMonth) -> Unit,
     onOpenCategory: (Category) -> Unit,
     onOpenBudgets: () -> Unit,
+    onOpenFees: (JalaliMonth) -> Unit,
 ) {
     val summary = state.summary
     var choosingMonth by rememberSaveable { mutableStateOf(false) }
@@ -112,6 +115,18 @@ fun ReportsScreen(
                             Total("واریزی", summary.income, IncomeGreen)
                             Total("هزینه", summary.expense, ExpenseRed)
                             Total("خالص", summary.net, MaterialTheme.colorScheme.onSurface)
+                        }
+                        val reportedFees = summary.reportedFees
+                        if (reportedFees != null) {
+                            TextButton(onClick = { onOpenFees(state.month) }) {
+                                Text("ریز کارمزدهای گزارش‌شده: ${formatToman(reportedFees)}")
+                            }
+                        } else if (state.loaded && summary.transactionCount > 0) {
+                            Text(
+                                "کارمزد جداگانه‌ای گزارش نشده است.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         if (summary.ownTransferCount > 0) {
                             Text(

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.graphics.Insets
@@ -43,10 +45,13 @@ import io.github.abolfazlrwm.hesab.data.Budget
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.Counterparty
 import io.github.abolfazlrwm.hesab.data.HesabDatabase
+import io.github.abolfazlrwm.hesab.data.ParserPreview
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.domain.MonthSummary
+import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.budgetProgress
 import io.github.abolfazlrwm.hesab.domain.chartMonths
 import io.github.abolfazlrwm.hesab.domain.compare
@@ -65,11 +70,14 @@ import io.github.abolfazlrwm.hesab.ui.onboarding.WelcomeScreen
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
 import io.github.abolfazlrwm.hesab.ui.reports.ReportMonthPicker
 import io.github.abolfazlrwm.hesab.ui.reports.ReportsScreen
+import io.github.abolfazlrwm.hesab.ui.settings.ParserPreviewDialog
+import io.github.abolfazlrwm.hesab.ui.settings.ParserPreviewSetting
 import io.github.abolfazlrwm.hesab.ui.settings.SettingsRoute
 import io.github.abolfazlrwm.hesab.ui.theme.HesabTheme
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionDetailScreen
 import io.github.abolfazlrwm.hesab.ui.transactions.TransactionsScreen
 import io.github.abolfazlrwm.hesab.widget.SpendingWidget
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -82,6 +90,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZonedDateTime
+import java.util.concurrent.ConcurrentLinkedQueue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -242,6 +251,62 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "fa-w320dp-h640dp-xhdpi")
+    fun homeDoesNotDisplayAnUnreportedFeeAsZero() {
+        var summary by mutableStateOf(MonthSummary.EMPTY.copy(income = 50_000, expense = 10_000))
+        var selected: JalaliMonth? = null
+        compose.setContent {
+            HesabTheme { HomeScreen(HomeState(month, summary, loaded = true), {}, {}, {}, {}, {}, onOpenFees = { selected = it }) }
+        }
+        val stat = compose.onNodeWithText("کارمزدهای گزارش‌شده")
+        stat.assertIsDisplayed()
+        assertTrue(SemanticsActions.OnClick !in stat.fetchSemanticsNode().config)
+        compose.onNodeWithText("گزارش نشده").assertIsDisplayed()
+        compose.onNodeWithText("۰ تومان").assertDoesNotExist()
+
+        compose.runOnIdle { summary = summary.copy(reportedFees = 0) }
+        compose.onNodeWithText("گزارش نشده").assertDoesNotExist()
+        compose.onNodeWithText("۰ تومان").assertIsDisplayed()
+        stat.performClick()
+        compose.runOnIdle { assertEquals(month, selected) }
+    }
+
+    @Test
+    fun monthlyFeeOpensTheContributingTransactionAndReturnsToTheList() {
+        val stamp = System.currentTimeMillis()
+        val date = JalaliCalendar.fromEpochMillis(stamp)
+        val sample = rows.first { it.isTransaction }.copy(
+            id = 0, timestamp = stamp, jalaliYear = date.year, jalaliMonth = date.month, jalaliDay = date.day,
+            bankName = "بانک نمونه", smsHash = "fee-detail", amount = 120_000L, fee = 2_001L,
+            note = "یادداشت کارمزد", noteEdited = true,
+        )
+        runBlocking {
+            database.transactionDao().insertAll(listOf(
+                sample,
+                sample.copy(bankName = "بانک بی‌کارمزد", smsHash = "no-separate-fee", fee = null),
+                sample.copy(bankName = "بانک با کارمزد صفر", smsHash = "zero-fee", fee = 0L),
+            ))
+        }
+        compose.setContent { HesabTheme { LedgerNavigation(repository) } }
+        val label = "کارمزدهای گزارش‌شده"
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(label).fetchSemanticsNodes().any { SemanticsActions.OnClick in it.config }
+        }
+        compose.onNodeWithText(label).performClick()
+        compose.onNodeWithText("ریز کارمزدها").assertIsDisplayed()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("بانک نمونه").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("بانک بی‌کارمزد").assertDoesNotExist()
+        compose.onNodeWithText("بانک با کارمزد صفر").assertIsDisplayed()
+        compose.onNodeWithText(formatToman(2_001)).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/monthly-fees.png")
+        compose.onNodeWithText("بانک نمونه").performClick()
+        compose.onNodeWithText("جزئیات تراکنش").assertIsDisplayed()
+        compose.onNodeWithText("یادداشت کارمزد").assertIsDisplayed()
+        compose.onNodeWithContentDescription("بازگشت").performClick()
+        compose.onNodeWithText("ریز کارمزدها").assertIsDisplayed()
+    }
+
+    @Test
     fun anAccountThatReportsComesIntoView() {
         val balances = latestBalances(rows)
         var state by mutableStateOf(HomeState(month, balances = balances.drop(1), loaded = true))
@@ -344,6 +409,63 @@ class ScreenshotTest {
     }
 
     @Test
+    fun reportsOpenOnlyTheSelectedMonthsFeesAndReturnToThatMonth() {
+        val current = JalaliCalendar.currentMonth()
+        val previous = current.previous()
+        fun entry(period: JalaliMonth, bank: String, fee: Long) = rows.first { it.isTransaction }.copy(
+            id = 0, smsHash = bank, bankName = bank, kind = "transaction", direction = "out",
+            timestamp = period.days().first().atTime(12, 0).atZone(JalaliCalendar.TEHRAN).toInstant().toEpochMilli(),
+            jalaliYear = period.year, jalaliMonth = period.month, jalaliDay = 1, amount = 120_000L, fee = fee,
+        )
+        runBlocking {
+            val dao = database.transactionDao()
+            dao.deleteAll()
+            dao.insertAll(listOf(entry(current, "بانک ماه جاری", 6_000), entry(previous, "بانک ماه قبل", 2_001)))
+        }
+        fun waitForText(text: String) {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(text).assertIsDisplayed()
+        }
+
+        val currentFees = "ریز کارمزدهای گزارش‌شده: ${formatToman(6_000)}"
+        val previousFees = "ریز کارمزدهای گزارش‌شده: ${formatToman(2_001)}"
+        compose.setContent { HesabTheme { LedgerNavigation(repository) } }
+        compose.onNodeWithText("گزارش").performClick()
+        waitForText(currentFees)
+        compose.onNodeWithContentDescription("ماه قبل").performClick()
+        waitForText(previousFees)
+        compose.onNodeWithText(previous.format()).assertIsDisplayed()
+        compose.onNodeWithText(currentFees).assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/report-fee-link.png")
+
+        compose.onNodeWithText(previousFees).performClick()
+        waitForText("بانک ماه قبل")
+        compose.onNodeWithText("ریز کارمزدها").assertIsDisplayed()
+        compose.onNodeWithText(previous.format()).assertIsDisplayed()
+        compose.onNodeWithText("بانک ماه جاری").assertDoesNotExist()
+        compose.onNodeWithContentDescription("بازگشت").performClick()
+        waitForText(previousFees)
+        compose.onNodeWithText("گزارش ماهانه").assertIsDisplayed()
+        compose.onNodeWithText(previous.format()).assertIsDisplayed()
+    }
+
+    @Test
+    fun anUnreportedFeeIsNotAnActionButAReportedZeroOpensTheHistoricalMonth() {
+        val esfand = JalaliMonth(1403, 12)
+        var report by mutableStateOf(ReportsState(esfand, MonthSummary.EMPTY.copy(transactionCount = 1), loaded = true))
+        var opened: JalaliMonth? = null
+        compose.setContent { HesabTheme { ReportsScreen(report, {}, {}, onPick = {}, onOpenCategory = {}, onOpenBudgets = {}, onOpenFees = { opened = it }) } }
+        val missing = compose.onNodeWithText("کارمزد جداگانه‌ای گزارش نشده است.")
+        missing.assertIsDisplayed()
+        assertTrue(SemanticsActions.OnClick !in missing.fetchSemanticsNode().config)
+        compose.onNodeWithText("ریز کارمزدهای گزارش‌شده:", substring = true).assertDoesNotExist()
+
+        compose.runOnIdle { report = report.copy(summary = report.summary.copy(reportedFees = 0L)) }
+        compose.onNodeWithText("ریز کارمزدهای گزارش‌شده: ${formatToman(0)}").performClick()
+        compose.runOnIdle { assertEquals(esfand, opened) }
+    }
+
+    @Test
     fun reportTitleJumpsAcrossYearsAndCanReturnToThisMonth() {
         val current = JalaliCalendar.currentMonth()
         val historical = JalaliMonth(current.year - 2, 12)
@@ -404,6 +526,7 @@ class ScreenshotTest {
                 onPick = { picked += it },
                 onOpenCategory = {},
                 onOpenBudgets = {},
+                onOpenFees = {},
             )
         }
         compose.onNodeWithText("۷٫۵ میلیون تومان کمتر از همین موقع در آبان").assertIsDisplayed()
@@ -455,6 +578,95 @@ class ScreenshotTest {
 
     @Test
     @Config(application = HesabApp::class)
+    fun settingsOpensTheEmptyLedgerPreviewOnlyWhenRequested() {
+        compose.setContent { HesabTheme { SettingsRoute(onBack = {}, onOpenDemo = {}, onOpenPrivacy = {}) } }
+        compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
+        compose.onNodeWithText("مقایسهٔ پیامک‌های ذخیره‌شده").performScrollTo().performClick()
+        val empty = "هیچ پیامک بانکی ذخیره‌شده‌ای برای بررسی نیست."
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(empty).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(empty).assertIsDisplayed()
+        compose.onNodeWithText("بستن").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
+    }
+
+    @Test
+    fun reopeningThePreviewReadsTheCurrentLedgerWithoutChangingIt() {
+        val reports = ConcurrentLinkedQueue<ParserPreview>()
+        compose.setContent {
+            HesabTheme {
+                ParserPreviewSetting(enabled = true) {
+                    repository.previewParserChanges().also { reports.add(it) }
+                }
+            }
+        }
+        fun openAndCheck(reads: Int, messages: Int) {
+            compose.onNodeWithText("مقایسهٔ پیامک‌های ذخیره‌شده").performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertIsDisplayed()
+            compose.waitUntil(10_000) { reports.size == reads }
+            compose.waitForIdle()
+            assertEquals(messages, reports.last().examined)
+            compose.onNodeWithText("پیامک‌های بررسی‌شده: ${messages.toString().toPersianDigits()}").assertIsDisplayed()
+        }
+        assertTrue(reports.isEmpty())
+        openAndCheck(1, rows.size)
+        compose.onNodeWithText("بستن").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("مقایسه با تحلیل‌گر فعلی").assertDoesNotExist()
+
+        val sample = RawSms("0999 992 0000", "واریز مبلغ:120,000 ریال", now + 1)
+        runBlocking { assertEquals(1, repository.ingest(listOf(sample))) }
+        val before = runBlocking { repository.observeAll().first() }
+        openAndCheck(2, rows.size + 1)
+        compose.onNodeWithText(sample.body).assertDoesNotExist()
+        compose.onNodeWithText(sample.sender).assertDoesNotExist()
+        compose.onNodeWithText("بستن").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(before, runBlocking { repository.observeAll().first() })
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun previewShowsDistinctMessagesAndOverlappingReasons() {
+        val report = ParserPreview(examined = 4, different = 2, rejected = 1, feeChanges = 1, balanceChanges = 1)
+        compose.setContent { HesabTheme { ParserPreviewDialog(load = { report }, onDismiss = {}) } }
+        val reasons = listOf(
+            "پیامک‌های متفاوت: ۲", "دیگر پذیرفته نمی‌شود: ۱", "کارمزد متفاوت: ۱", "ماندهٔ متفاوت: ۱",
+        )
+        for (line in reasons) compose.onNodeWithText(line).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("مبلغ متفاوت:", substring = true).assertDoesNotExist()
+        captureScreenRoboImage("build/outputs/roborazzi/parser-preview.png")
+    }
+
+    @Test
+    fun dismissingThePreviewCancelsTheRead() {
+        var open by mutableStateOf(true)
+        var cancelled = false
+        compose.setContent {
+            HesabTheme {
+                if (open) ParserPreviewDialog(
+                    load = {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            cancelled = true
+                        }
+                    },
+                    onDismiss = { open = false },
+                )
+            }
+        }
+        compose.onNodeWithText("در حال بررسی پیامک‌های ذخیره‌شده…").assertIsDisplayed()
+        compose.onNodeWithText("بستن").performClick()
+        compose.runOnIdle { assertTrue(cancelled) }
+    }
+
+    @Test
+    fun previewFailureDoesNotExposeTheExceptionText() {
+        compose.setContent { HesabTheme { ParserPreviewDialog(load = { error("private fixture") }, onDismiss = {}) } }
+        compose.onNodeWithText("بررسی کامل نشد. می‌توانید دوباره امتحان کنید.").assertIsDisplayed()
+        compose.onNodeWithText("private fixture", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(application = HesabApp::class)
     fun settings() {
         val app = ApplicationProvider.getApplicationContext<HesabApp>()
         val widgets = AppWidgetManager.getInstance(app)
@@ -462,8 +674,8 @@ class ScreenshotTest {
         shadowOf(widgets).setRequestPinAppWidgetSupported(true)
         var opened = false
         shot("6-settings") { SettingsRoute(onBack = {}, onOpenDemo = { opened = true }, onOpenPrivacy = {}) }
-        compose.onNodeWithText("دیدن داده‌های نمونه").performClick()
-        compose.onNodeWithText("ویجت خرج این ماه").performClick()
+        compose.onNodeWithText("دیدن داده‌های نمونه").performScrollTo().performClick()
+        compose.onNodeWithText("ویجت خرج این ماه").performScrollTo().performClick()
         compose.runOnIdle {
             assertTrue(opened)
             assertEquals(1, widgets.getAppWidgetIds(ComponentName(app, SpendingWidget::class.java)).size)
@@ -493,7 +705,7 @@ class ScreenshotTest {
 
         compose.onNodeWithText("دیدن با دادهٔ نمونه").performClick()
         compose.onNodeWithContentDescription("تنظیمات").performClick()
-        compose.onNodeWithText("حریم خصوصی").performClick()
+        compose.onNodeWithText("حریم خصوصی").performScrollTo().performClick()
         compose.onNodeWithText("چه پیامک‌هایی خوانده می‌شوند؟").assertIsDisplayed()
         compose.onNodeWithContentDescription("بازگشت").performClick()
         compose.onNodeWithText("بازگردانی پشتیبان").assertIsDisplayed()

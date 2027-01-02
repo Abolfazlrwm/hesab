@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,12 +42,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.abolfazlrwm.hesab.data.AccountBalance
 import io.github.abolfazlrwm.hesab.data.TransactionRepository
+import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.domain.formatToman
 import io.github.abolfazlrwm.hesab.domain.formatTomanShort
 import io.github.abolfazlrwm.hesab.ui.ADD_BUTTON_SPACE
@@ -71,11 +76,12 @@ fun HomeRoute(
     onSeeAll: () -> Unit,
     onOpenBudgets: () -> Unit,
     onAddEntry: () -> Unit,
+    onOpenFees: (JalaliMonth) -> Unit,
 ) {
     val viewModel = viewModel { HomeViewModel(repository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val receivesSms = rememberReceivesSms()
-    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, onOpenBudgets, onAddEntry, smsOff = !receivesSms)
+    HomeScreen(state, onOpenTransaction, onOpenSettings, onSeeAll, onOpenBudgets, onAddEntry, smsOff = !receivesSms, onOpenFees = onOpenFees)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,6 +94,7 @@ fun HomeScreen(
     onOpenBudgets: () -> Unit,
     onAddEntry: () -> Unit,
     smsOff: Boolean = false,
+    onOpenFees: ((JalaliMonth) -> Unit)? = null,
 ) {
     val list = rememberLazyListState()
     Scaffold(
@@ -113,7 +120,7 @@ fun HomeScreen(
             if (smsOff && onOpenSettings != null && state.hasMessages) {
                 item { SmsOffNotice(onOpenSettings) }
             }
-            item { MonthCard(state, onOpenBudgets) }
+            item { MonthCard(state, onOpenBudgets, onOpenFees) }
             if (state.budgets.isNotEmpty()) {
                 item { SectionHeader("بودجهٔ این ماه", "ویرایش", onOpenBudgets) }
                 items(state.budgets.take(3), key = { it.category.name }) { budget ->
@@ -184,8 +191,9 @@ private fun SmsOffNotice(onOpenSettings: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
+private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit, onOpenFees: ((JalaliMonth) -> Unit)?) {
     val summary = state.summary
     AppCard {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -207,10 +215,22 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Stat("واریزی", formatTomanShort(summary.income), IncomeGreen)
                 Stat("خالص", formatTomanShort(summary.net), MaterialTheme.colorScheme.onSurface)
-                Stat("کارمزد", formatTomanShort(summary.fees), MaterialTheme.colorScheme.onSurfaceVariant)
+                Stat(
+                    "کارمزدهای گزارش‌شده",
+                    summary.reportedFees?.let(::formatTomanShort) ?: "گزارش نشده",
+                    if (summary.reportedFees == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    if (summary.reportedFees != null && onOpenFees != null) {
+                        Modifier.clickable(role = Role.Button, onClickLabel = "دیدن ریز کارمزدهای این ماه") {
+                            onOpenFees(state.month)
+                        }.minimumInteractiveComponentSize()
+                    } else Modifier,
+                )
             }
             if (state.budgets.isEmpty() && summary.transactionCount > 0) {
                 TextButton(onClick = onOpenBudgets, modifier = Modifier.align(Alignment.End)) { Text("تعیین بودجهٔ ماهانه") }
@@ -220,8 +240,8 @@ private fun MonthCard(state: HomeState, onOpenBudgets: () -> Unit) {
 }
 
 @Composable
-private fun Stat(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
-    Column {
+private fun Stat(label: String, value: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = color)
     }

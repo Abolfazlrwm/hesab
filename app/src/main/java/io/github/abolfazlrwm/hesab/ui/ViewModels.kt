@@ -10,6 +10,7 @@ import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.data.AccountBalance
 import io.github.abolfazlrwm.hesab.data.Category
 import io.github.abolfazlrwm.hesab.data.ManualEntry
+import io.github.abolfazlrwm.hesab.data.ParserPreview
 import io.github.abolfazlrwm.hesab.data.PaymentMethod
 import io.github.abolfazlrwm.hesab.data.TransactionDetail
 import io.github.abolfazlrwm.hesab.data.TransactionEntity
@@ -249,6 +250,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _state = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = _state.asStateFlow()
     val isLockEnabled: StateFlow<Boolean> = container.settings.isLockEnabled
+
+    suspend fun previewParserChanges(): ParserPreview = repository.previewParserChanges()
 
     fun consumeMessage() = _state.update { it.copy(message = null) }
 

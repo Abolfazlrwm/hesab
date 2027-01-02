@@ -15,6 +15,7 @@ import io.github.abolfazlrwm.hesab.backup.BackupCrypto
 import io.github.abolfazlrwm.hesab.backup.BackupFile
 import io.github.abolfazlrwm.hesab.domain.JalaliCalendar
 import io.github.abolfazlrwm.hesab.domain.JalaliMonth
+import io.github.abolfazlrwm.hesab.domain.summarize
 import io.github.abolfazlrwm.hesab.sms.DemoData
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import io.github.abolfazlrwm.hesab.sms.SmsIngestor
@@ -26,6 +27,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -78,6 +80,93 @@ class DatabaseTest {
         assertEquals(bank.sender, saved.sender)
         assertEquals(bank.body, saved.body)
         assertEquals(bank.timestamp, saved.timestamp)
+    }
+
+    @Test
+    fun malformedDepositIsNotSavedAsASmallerAmountOrBalance() = runTest {
+        val sms = RawSms("0999 992 0000", "واریز مبلغ ۲۵۰٬۰۰ تومان\nمانده 3,000,000 تومان", 1_000L)
+        assertEquals(0, repository.ingest(listOf(sms)))
+        assertEquals(0, repository.count())
+
+        val valid = sms.copy(body = sms.body.replace("۲۵۰٬۰۰", "۲۵۰٬۰۰۰"))
+        assertEquals(1, repository.ingest(listOf(valid)))
+        assertEquals(2_500_000L, repository.observeAll().first().single().amount)
+    }
+
+    @Test
+    fun repeatedFeeOnlyDebitCountsOnceWithoutASeparateFee() = runTest {
+        val sms = RawSms("0999 992 0000", "کارمزد:۲٬۰۰۰ ریال\nکارمزد:200 تومان\nمانده:900,000 ریال", 1_000L)
+        assertEquals(1, repository.ingest(listOf(sms)))
+        val rows = repository.observeAll().first()
+        val debit = rows.single()
+        assertEquals("out", debit.direction)
+        assertEquals(2_000L, debit.amount)
+        assertNull(debit.fee)
+
+        val month = summarize(rows)
+        assertEquals(1, month.transactionCount)
+        assertEquals(2_000L, month.expense)
+        assertNull(month.reportedFees)
+    }
+
+    @Test
+    fun rescanningATejaratTransferKeepsTheStoredBalanceNotice() = runTest {
+        val sms = RawSms(
+            "TejaratBank",
+            """
+                بانک تجارت
+                کارت: 1305****135083
+                نوع تراکنش: انتقال از شتابي
+                مبلغ: 765,582,828 ريال
+                مانده: 1,784,710,715 ريال
+                1402/07/11 - 15:26
+            """.trimIndent(),
+            1_696_334_160_000L,
+        )
+        assertEquals(1, repository.ingest(listOf(sms)))
+        val fresh = repository.observeAll().first().single()
+        assertEquals("transaction", fresh.kind)
+        assertEquals("out", fresh.direction)
+        assertEquals(765_582_828L, fresh.amount)
+        assertEquals(1_784_710_715L, fresh.balance)
+
+        // 0.3.2 stored this message as a balance notice. Keep its original SMS key independent of today's mapper.
+        val legacy = fresh.copy(
+            smsHash = "41086ce9079eabff2f3a2e9fe2373dbd0d46ee5d19c7df0b8088513d998d4ccc",
+            kind = "balance",
+            direction = null,
+            amount = null,
+            channel = "unknown",
+            category = Category.OTHER_OUT.name,
+            note = "یادداشت قبلی",
+            noteEdited = true,
+        )
+        assertEquals(1, database.transactionDao().updateAll(listOf(legacy)))
+        assertEquals(0, repository.ingest(listOf(sms)))
+        assertEquals(legacy, repository.observeAll().first().single())
+    }
+
+    @Test
+    fun feeRowsMatchTheSummaryForTheRequestedMonth() = runTest {
+        val sms = RawSms("0999 992 0000", "برداشت مبلغ:120,000 ریال", 1_800_000_000_000L)
+        val row = requireNotNull(SmsIngestor.toEntity(sms))
+        val month = JalaliMonth(row.jalaliYear, row.jalaliMonth)
+        val previous = month.previous()
+        val ids = database.transactionDao().insertAll(listOf(
+            row.copy(smsHash = "absent", fee = null),
+            row.copy(smsHash = "free", fee = 0L),
+            row.copy(smsHash = "one-rial", fee = 1L),
+            row.copy(smsHash = "own-transfer", category = Category.OWN_TRANSFER_OUT.name, fee = 5_001L),
+            row.copy(smsHash = "balance", kind = "balance", amount = null, fee = 90L),
+            row.copy(smsHash = "missing-amount", amount = null, fee = 80L),
+            row.copy(smsHash = "last-month", jalaliYear = previous.year, jalaliMonth = previous.month, fee = 70L),
+        ))
+
+        val charges = repository.observeReportedFees(month).first()
+        assertEquals(listOf(ids[3], ids[2], ids[1]), charges.map { it.id })
+        assertEquals(listOf(5_001L, 1L, 0L), charges.map { it.fee })
+        assertEquals(charges.sumOf { it.fee }, repository.observeSummary(month).first().reportedFees)
+        assertEquals(listOf(70L), repository.observeReportedFees(previous).first().map { it.fee })
     }
 
     @Test

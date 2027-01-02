@@ -42,6 +42,7 @@ import io.github.abolfazlrwm.hesab.ui.budgets.BudgetsRoute
 import io.github.abolfazlrwm.hesab.ui.entry.EditEntryRoute
 import io.github.abolfazlrwm.hesab.ui.entry.NewEntryRoute
 import io.github.abolfazlrwm.hesab.ui.home.HomeRoute
+import io.github.abolfazlrwm.hesab.ui.home.ReportedFeesRoute
 import io.github.abolfazlrwm.hesab.ui.lock.LockRoute
 import io.github.abolfazlrwm.hesab.ui.onboarding.OnboardingRoute
 import io.github.abolfazlrwm.hesab.ui.privacy.PrivacyScreen
@@ -126,6 +127,9 @@ internal fun LedgerNavigation(
     val showBar = Tab.entries.any { it.route == currentRoute }
     val openSettings: () -> Unit = { nav.navigate("settings") }
     val openBudgets: () -> Unit = { nav.navigate("budgets") }
+    val openFees: (JalaliMonth) -> Unit = { month ->
+        nav.navigate("fees/${month.year}/${month.month}") { launchSingleTop = true }
+    }
     val addEntry: () -> Unit = { nav.navigate("entry") { launchSingleTop = true } }
     Scaffold(
         bottomBar = {
@@ -158,6 +162,17 @@ internal fun LedgerNavigation(
                     onSeeAll = { nav.switchTab(Tab.TRANSACTIONS.route) },
                     onOpenBudgets = openBudgets,
                     onAddEntry = addEntry,
+                    onOpenFees = openFees,
+                )
+            }
+            composable(
+                "fees/{year}/{month}",
+                arguments = listOf(navArgument("year") { type = NavType.IntType }, navArgument("month") { type = NavType.IntType }),
+            ) { entry ->
+                val args = requireNotNull(entry.arguments)
+                ReportedFeesRoute(
+                    repository, JalaliMonth(args.getInt("year"), args.getInt("month")),
+                    onBack = { nav.popBackStack() }, onOpenTransaction = { nav.navigate("transaction/$it") },
                 )
             }
             composable(Tab.TRANSACTIONS.route) {
@@ -167,6 +182,7 @@ internal fun LedgerNavigation(
                 ReportsRoute(
                     repository = repository,
                     onOpenCategory = { category, month -> nav.navigate("category/${category.name}/${month.number}") },
+                    onOpenFees = openFees,
                     onOpenBudgets = openBudgets,
                 )
             }

@@ -38,6 +38,14 @@ interface TransactionDao {
     @Query("SELECT MIN(timestamp) FROM transactions WHERE kind = 'transaction'")
     fun observeFirstTimestamp(): Flow<Long?>
 
+    @Query(
+        """SELECT id, bankName, timestamp, jalaliDay, fee FROM transactions
+           WHERE jalaliYear = :year AND jalaliMonth = :month
+             AND kind = 'transaction' AND amount IS NOT NULL AND fee IS NOT NULL
+           ORDER BY timestamp DESC, id DESC""",
+    )
+    fun observeReportedFees(year: Int, month: Int): Flow<List<ReportedFee>>
+
     @Query("SELECT * FROM transactions WHERE id = :id")
     fun observeById(id: Long): Flow<TransactionEntity?>
 
@@ -52,6 +60,16 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions ORDER BY timestamp ASC")
     suspend fun getAll(): List<TransactionEntity>
+
+    @Query("SELECT MAX(id) FROM transactions")
+    suspend fun lastEntryId(): Long?
+
+    @Query(
+        """SELECT id, sender, body, timestamp, kind, direction, amount, fee, balance, accountKey FROM transactions
+           WHERE id > :afterId AND id <= :throughId AND channel != 'cash' AND body != ''
+           ORDER BY id LIMIT 100""",
+    )
+    suspend fun storedSmsForPreview(afterId: Long, throughId: Long): List<StoredSmsForPreview>
 
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
