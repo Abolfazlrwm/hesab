@@ -59,7 +59,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: app/build/outputs/roborazzi/*.png
+          path: |
+            app/build/outputs/roborazzi/*.png
+            app/build/outputs/roborazzi/*.xlsx
 
       - name: Check that the exported Room schema is committed
         run: |

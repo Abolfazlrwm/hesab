@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +67,9 @@ import io.github.abolfazlrwm.hesab.ui.smsBlockedHelp
 import io.github.abolfazlrwm.hesab.ui.theme.ExpenseRed
 import io.github.abolfazlrwm.hesab.widget.SpendingWidget
 import kotlinx.coroutines.launch
+import java.util.Locale
+
+private const val EXCEL_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +86,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
     val snackbar = remember { SnackbarHostState() }
     var choosingPassword by remember { mutableStateOf(false) }
     var pendingPassword by remember { mutableStateOf<CharArray?>(null) }
+    var confirmExport by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var smsBlocked by remember { mutableStateOf(false) }
 
@@ -98,6 +103,9 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
         pendingPassword = null
     }
     val restoreBackup = rememberBackupRestore { file, password -> viewModel.importBackup(file, password) }
+    val createSpreadsheet = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(EXCEL_TYPE)) { uri ->
+        if (uri != null) viewModel.exportSpreadsheet(uri)
+    }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -140,6 +148,9 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
                 "تراکنش‌های موجود حفظ می‌شوند",
                 onClick = restoreBackup,
             )
+            SettingRow(Icons.Outlined.TableChart, "خروجی اکسل", "همهٔ تراکنش‌ها و جمع هر ماه، بدون رمز") {
+                confirmExport = true
+            }
             SettingRow(
                 Icons.Outlined.Science,
                 "دیدن داده‌های نمونه",
@@ -195,9 +206,28 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
             onConfirm = { password ->
                 pendingPassword = password
                 choosingPassword = false
-                val today = JalaliCalendar.today()
-                createBackup.launch("hesab-${today.year}-${"%02d".format(today.month)}-${"%02d".format(today.day)}.hesab")
+                createBackup.launch("hesab-${dateForFile()}.hesab")
             },
+        )
+    }
+
+    if (confirmExport) {
+        AlertDialog(
+            onDismissRequest = { confirmExport = false },
+            title = { Text("خروجی اکسل") },
+            text = {
+                Text(
+                    "این فایل رمز ندارد و هر کسی آن را داشته باشد، تراکنش‌هایتان را می‌بیند. متن پیامک‌ها در آن نیست. " +
+                        "برای برگرداندن اطلاعات به برنامه، پشتیبان رمزدار بگیرید.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExport = false
+                    createSpreadsheet.launch("hesab-${dateForFile()}.xlsx")
+                }) { Text("انتخاب محل ذخیره") }
+            },
+            dismissButton = { TextButton(onClick = { confirmExport = false }) { Text("انصراف") } },
         )
     }
 
@@ -231,6 +261,9 @@ fun SettingsRoute(onBack: () -> Unit, onOpenDemo: () -> Unit, onOpenPrivacy: () 
         )
     }
 }
+
+private fun dateForFile(): String =
+    with(JalaliCalendar.today()) { "%04d-%02d-%02d".format(Locale.ROOT, year, month, day) }
 
 @Composable
 private fun SettingRow(

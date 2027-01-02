@@ -39,7 +39,7 @@ With permission, Hesab reads the text, sender and time of **every inbox message*
 
 Only recognized transactions and balance notices from verified bank senders are saved, including the full text, sender and time. Other messages are not saved. If you [decline access][denied], you can go on without SMS.
 
-In [Settings][settings], choose where to save a password-encrypted backup. It includes saved messages, notes, budgets and category rules. If an entry already exists, restoring can recover missing notes and categories without overwriting local edits. [Privacy and deletion](PRIVACY.md) · [Release notes](CHANGELOG.md)
+In [Settings][settings], choose where to save a password-encrypted backup. It includes saved messages, notes, budgets and category rules. If an entry already exists, restoring can recover missing notes and categories without overwriting local edits. **خروجی اکسل** in the same place saves every transaction and the totals of each month as a spreadsheet. It leaves the messages out and has no password. [Privacy and deletion](PRIVACY.md) · [Release notes](CHANGELOG.md)
 
 [Build and tests](#build) · [Roadmap][issues] · [Report a bug][feedback] with [fictional data only](CONTRIBUTING.md)
 
@@ -78,7 +78,7 @@ In [Settings][settings], choose where to save a password-encrypted backup. It in
 
 فقط پیامک‌هایی که برنامه به‌عنوان تراکنش یا اعلام موجودی از فرستنده‌های بانکی تأییدشده تشخیص می‌دهد، با متن کامل، فرستنده و زمان ذخیره می‌شوند. پیامک‌های دیگر ذخیره نمی‌شوند. اگر [اجازه ندهید][denied]، می‌توانید بدون پیامک ادامه دهید.
 
-در [تنظیمات][settings] محل ذخیرهٔ پشتیبان رمزدار را خودتان انتخاب می‌کنید. این فایل پیامک‌های ذخیره‌شده، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را هم دارد. اگر تراکنشی از قبل ثبت شده باشد، «حساب» می‌تواند یادداشت و دستهٔ جاافتاده را از پشتیبان برگرداند و ویرایش‌های شما را نگه دارد. [حریم خصوصی و حذف داده‌ها](PRIVACY.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
+در [تنظیمات][settings] محل ذخیرهٔ پشتیبان رمزدار را خودتان انتخاب می‌کنید. این فایل پیامک‌های ذخیره‌شده، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را هم دارد. اگر تراکنشی از قبل ثبت شده باشد، «حساب» می‌تواند یادداشت و دستهٔ جاافتاده را از پشتیبان برگرداند و ویرایش‌های شما را نگه دارد. «خروجی اکسل» هم در همان‌جا، همهٔ تراکنش‌ها و جمع هر ماه را در یک فایل اکسل ذخیره می‌کند. متن پیامک‌ها در این فایل نیست و رمز هم ندارد. [حریم خصوصی و حذف داده‌ها](PRIVACY.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
 
 [ساخت و آزمون](#build) · [نقشهٔ راه][issues] · [گزارش خطا][feedback] فقط با [اطلاعات ساختگی](CONTRIBUTING.md)
 

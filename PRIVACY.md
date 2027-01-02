@@ -35,7 +35,9 @@
 
 پشتیبان‌گیری ابری و انتقال خودکار داده‌های برنامه به دستگاه دیگر در اندروید غیرفعال شده‌اند. اگر خودتان پشتیبان بگیرید، فایل شامل رکوردها، متن پیامک‌های ذخیره‌شده، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی است. برنامه فایل را با رمز شما و `AES-256-GCM` رمزنگاری می‌کند و در محلی که انتخاب می‌کنید می‌نویسد.
 
-«حذف همه‌ی داده‌ها» رکوردها، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را از برنامه پاک می‌کند، نه پیامک‌های گوشی یا فایل‌های پشتیبان را. برای توقف ثبت پیامک‌های بعدی، دسترسی به پیامک را هم در تنظیمات اندروید لغو کنید.
+خروجی اکسل هم در محلی نوشته می‌شود که انتخاب می‌کنید، ولی رمز ندارد. تاریخ، مبلغ، دسته، یادداشت، بانک، چهار رقم آخر حساب و ماندهٔ هر تراکنش در آن هست و متن پیامک‌ها نیست.
+
+«حذف همه‌ی داده‌ها» رکوردها، یادداشت‌ها، بودجه‌ها و قواعد دسته‌بندی را از برنامه پاک می‌کند، نه پیامک‌های گوشی یا فایل‌های پشتیبان و اکسل را. برای توقف ثبت پیامک‌های بعدی، دسترسی به پیامک را هم در تنظیمات اندروید لغو کنید.
 
 </div>
 
@@ -74,4 +76,6 @@ Older versions did not distinguish sample entries from real transactions. Hesab 
 
 Android cloud backup and automatic device transfer are disabled for app data. If you create a backup, it includes the entries, full saved messages, notes, budgets and category rules. Hesab encrypts the file with your password using `AES-256-GCM` and writes it to the location you choose.
 
-Deleting all data in Hesab removes entries, notes, budgets and category rules from the app. It does not delete messages from your inbox or any backup files. To stop recording new messages, also revoke SMS access in Android settings.
+An Excel export is also written where you choose, but it is not encrypted. It holds the date, amount, category, note, bank, last four account digits and balance of every transaction, and not the messages themselves.
+
+Deleting all data in Hesab removes entries, notes, budgets and category rules from the app. It does not delete messages from your inbox or any backup or Excel files. To stop recording new messages, also revoke SMS access in Android settings.
