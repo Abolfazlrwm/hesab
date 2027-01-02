@@ -7,4 +7,6 @@
     <color name="widget_label">#49454F</color>
     <color name="widget_text">#1D1B20</color>
     <color name="widget_amount">#DC2626</color>
+    <color name="widget_button">#0F766E</color>
+    <color name="widget_on_button">#FFFFFF</color>
 </resources>

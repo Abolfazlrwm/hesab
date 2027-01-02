@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Bundle
 import android.os.Looper
 import android.provider.Telephony
 import android.view.View
@@ -23,7 +24,9 @@ import io.github.abolfazlrwm.hesab.domain.JalaliMonth
 import io.github.abolfazlrwm.hesab.sms.RawSms
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -48,13 +51,14 @@ class SpendingWidgetTest {
     }
 
     private fun widget(): View =
-        runBlocking { spendingViews(app, app.container, JalaliMonth(1405, 9)) }.apply(app, FrameLayout(app))
+        runBlocking { spendingViews(app, app.container, withButton = true, JalaliMonth(1405, 9)) }.apply(app, FrameLayout(app))
 
     private val homeScreen get() = shadowOf(AppWidgetManager.getInstance(app))
 
-    private fun addToHomeScreen() {
+    private fun addToHomeScreen(width: Int) {
         homeScreen.setAllowedToBindAppWidgets(true)
-        AppWidgetManager.getInstance(app).bindAppWidgetIdIfAllowed(7, ComponentName(app, SpendingWidget::class.java))
+        val size = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width) }
+        AppWidgetManager.getInstance(app).bindAppWidgetIdIfAllowed(7, ComponentName(app, SpendingWidget::class.java), size)
     }
 
     private fun waitForWidget(): View {
@@ -79,6 +83,8 @@ class SpendingWidgetTest {
 
     private fun View.shownText(id: Int): String? =
         findViewById<TextView>(id).takeIf { it.visibility == View.VISIBLE }?.text?.toString()
+
+    private val View.hasButton: Boolean get() = findViewById<View>(R.id.add).visibility == View.VISIBLE
 
     private fun View.toBitmap(): Bitmap {
         val density = resources.displayMetrics.density
@@ -114,28 +120,32 @@ class SpendingWidgetTest {
 
         app.container.settings.setLockEnabled(true)
         val locked = widget()
-        assertEquals("«حساب» قفل است", locked.shownText(R.id.message))
+        assertEquals("قفل است", locked.shownText(R.id.message))
         assertEquals("", locked.findViewById<TextView>(R.id.amount).text.toString())
     }
 
     @Test
     fun leavingTheAppRedrawsIt() {
-        addToHomeScreen()
+        addToHomeScreen(width = 130)
         buyTwice(System.currentTimeMillis())
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertNull(homeScreen.getViewFor(7))
             scenario.moveToState(Lifecycle.State.CREATED)
-            assertEquals("۱٬۲۷۵٬۰۰۰ تومان", waitForWidget().shownText(R.id.amount))
+            val widget = waitForWidget()
+            assertEquals("۱٬۲۷۵٬۰۰۰ تومان", widget.shownText(R.id.amount))
+            assertFalse("A narrow widget only has room for the amount", widget.hasButton)
         }
     }
 
     @Test
     fun aNewBankMessageIsRecordedAndRedrawsIt() {
-        addToHomeScreen()
+        addToHomeScreen(width = 220)
         shadowOf(app).grantPermissions(Manifest.permission.BROADCAST_SMS)
         val message = incomingSms("کارت:7731\nخرید شتابي:12,750,000\nمانده:27,968,902")
         app.sendBroadcast(message, Manifest.permission.BROADCAST_SMS)
-        assertEquals("۱٬۲۷۵٬۰۰۰ تومان", waitForWidget().shownText(R.id.amount))
+        val widget = waitForWidget()
+        assertEquals("۱٬۲۷۵٬۰۰۰ تومان", widget.shownText(R.id.amount))
+        assertTrue(widget.hasButton)
     }
 
     @Test

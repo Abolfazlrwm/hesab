@@ -2,7 +2,8 @@
 <resources>
     <string name="app_name">حساب</string>
     <string name="widget_label">خرج این ماه</string>
-    <string name="widget_description">خرج ماه شمسی جاری. با رسیدن هر پیامک بانکی به‌روز می‌شود.</string>
+    <string name="add_entry">ثبت خرج</string>
+    <string name="widget_description">خرج ماه شمسی جاری و دکمهٔ ثبت خرج. با رسیدن هر پیامک بانکی به‌روز می‌شود.</string>
     <string name="sms_access_scope">برای ثبت خودکار واریز و برداشت، «حساب» متن، زمان و فرستندهٔ همهٔ پیامک‌های صندوق ورودی و پیامک‌های جدید را می‌خواند؛ حتی پیامک‌های شخصی.</string>
     <string name="sms_retention">«حساب» فقط پیامک‌های تراکنش و اعلام موجودی از فرستنده‌های بانکی تأییدشده را با متن کامل نگه می‌دارد. پیامک‌های دیگر ذخیره نمی‌شوند.</string>
     <string name="sms_local_processing">نه. پیامک‌ها روی گوشی بررسی می‌شوند و «حساب» مجوز اینترنت ندارد.</string>
